@@ -1,12 +1,14 @@
-# Datei-Version: 1.49 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.51 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.49
+# Version:        1.51
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
+#   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
 #                     Hochladen (Foreign_Upload_Done). Zeilen mit '# v1.49'
 #   1.48  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.48'
@@ -46,8 +48,6 @@
 #   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
 #   1.21  2026-11-26  Ohne gueltige Antwort protokolliert Query_Info alles Empfangene (repr, ungueltige Zeichen gekennzeichnet; ~MLLERR-Zeilen eingeschlossen), ebenso Query_Nano_Info. Zeilen mit '# v1.21'
 #   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
-#   1.19  2026-11-25  Fehler beim Oeffnen oder Abfragen in Query_Info/Query_Nano_Info stehen im Protokoll (INFO). Zeilen mit '# v1.19'
-#   1.18  2026-11-25  Ist ein Anschluss mit dem Hauptprogramm verbunden (Autoconnect der Lichtmaschine), wird er nicht getrennt: Typ/Version (~MLLCFG INFO, ~MLLINFO, Startmeldung des Nano) und MLLIDENT laufen ueber die aktive Verbindung (_Main_Connection). Zeilen mit '# v1.18'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -250,11 +250,23 @@ def Set_Foreign_Confirmed(Port, Confirmed=True, targets=None):  # v1.36  # v1.49
     if Confirmed:
         # _FOREIGN_CONFIRMED.add(key)  # v1.36  # v1.37 (entfallen)
         # _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37  # v1.49 (entfallen)
+        from headless import headless_ports as HP  # v1.50
+        from headless import headless_usb_detect as UD  # v1.50
+        found = HP.find_port(key)  # v1.50: vor dem Eintragen: das Lesen der Liste vergisst Veraltetes
         _FOREIGN_CONFIRMED[key] = {"targets": {"LICHTMASCHINE"} if targets is None else {str(t).upper() for t in targets},  # v1.49
                                    "board": str(M02a.Get_BoardTyp()) if targets is None else None, "done": False}  # v1.49: board None: ohne Blatt bestaetigt
+        _FOREIGN_CONFIRMED[key]["usb"] = UD.usb_signature(found) if found is not None else None  # v1.50
     else:
         # _FOREIGN_CONFIRMED.discard(key)  # v1.36  # v1.37 (entfallen)
         _FOREIGN_CONFIRMED.pop(key, None)  # v1.37
+
+
+def Forget_Stale_Confirmed(present):  # v1.50
+    """Bestaetigungen zu Anschluessen vergessen, die es nicht mehr gibt oder an denen ein anderes Geraet steckt (headless_usb_detect.is_stale)."""  # v1.50
+    from headless import headless_usb_detect as UD  # v1.50
+    for key, entry in list(_FOREIGN_CONFIRMED.items()):  # v1.50
+        if UD.is_stale(key, entry.get("usb"), present):  # v1.50
+            _FOREIGN_CONFIRMED.pop(key, None)  # v1.50
 
 
 def Foreign_Upload_Done(Port):  # v1.49
@@ -952,8 +964,8 @@ def _Reply_Boot_Code(Nano, Fw):  # v1.40
 
 def Nano_Board_From_Reply(Nano, Fw):  # v1.40
     """Board-Option des Nano (BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) aus dem Ergebnis von Query_Nano_Device, ohne weitere Abfrage. None ohne eindeutige Kennung,
-    nach Distrust_Startmessage und wenn die Bootloader-Abfrage in den Einstellungen ausgeschaltet ist: dann gilt der Weg über Query_Nano_Bootloader."""
-    if not _STARTMESSAGE_TRUSTED or not M07.Detect_Bootloader_Enabled():
+    nach Distrust_Startmessage : dann gilt der Weg über Query_Nano_Bootloader."""
+    if not _STARTMESSAGE_TRUSTED:  # v1.51
         return None
     known = Bootloader_From_Fuse(*_Reply_Boot_Code(Nano, Fw))
     return _Nano_Board(known[0], known[1], 0) if known else None
@@ -987,14 +999,11 @@ def _Nano_Board(Baud, Firmware, Signature):  # v1.40: Board-Option zu Baudrate, 
 
 def Query_Nano_Bootloader(Port):  # v1.23
     """Bootloader eines Nano ermitteln (STK500 wie 'Board und USB Port erkennen': 57600 Baud = alter, 115200 Baud = neuer Bootloader, optiboot 108.1 = Full memory).
-    Liefert die Board-Option (M02.BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) oder None (keine Antwort, belegt, Pruefung in den Einstellungen aus, aktive Verbindung).
+    Liefert die Board-Option (M02.BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) oder None (keine Antwort, belegt, aktive Verbindung).
     Folgt der Bootloader schon aus der Startmeldung (Bootloader_From_Startmessage), wird der Arduino nicht zurueckgesetzt.
     Sonst wird er per DTR zurueckgesetzt (so spricht man den Bootloader an); eine aktive Verbindung des Hauptprogramms wird deshalb nicht angefasst."""  # v1.40
     log = logging.getLogger(__name__)
     if not Port or Port in (" ", "999", -1):
-        return None
-    if not M07.Detect_Bootloader_Enabled():
-        log.info("Bootloader-Abfrage %s: in den Einstellungen ausgeschaltet", Port)
         return None
     con, _ser = _Main_Connection(Port)
     if con is not None:

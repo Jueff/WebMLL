@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.41 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.36
-# Last Update:    2026-12-27
+# Version:        1.41
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -33,9 +34,6 @@
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 #   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.06  2026-11-14  Create_HeaderFile(HeaderOnly): nur die Header-Datei erzeugen (ESP32-OTA); Display-Block des ESP32 (UI_MLLTime) nach Bearbeitung im Browser wieder auf mehrere Zeilen (Beitrag von moosbewohner, Pull Request 11)
-#   1.07  2026-11-15  Umschalttaste: Simulator-Option 3 war umgekehrt (VBA: nur ohne Umschalttaste), Wert als bool
-#   1.08  2026-11-15  Simulator-Betriebsart ueber M39.Get_Sim_Mode (Auswahl Kein/Nur/Mit Simulator)
 #   1.09  2026-11-17  Fehlermeldung der House-Zeiten verweist auf die Programm Einstellungen statt auf die Seite Config (die Werte stehen dort)
 #   1.10  2026-11-18  Firmware-Defines aus den ESP-Einstellungen erzeugen (Beitrag von moosbewohner, Pull Request 11)
 #   1.11  2026-11-19  Konfiguration getrennt von der Firmware (ESP32/Pico, Option serial_cfg, M42_Dyn_Config): MLL_DYNAMIC_CONFIG, Tabellen zwischen //MLLDYN_BEGIN und //MLLDYN_END nur fuer CONFIG_ONLY (die Zeilen sind mit '# v1.07' markiert), Finalize mit Rueckfall auf die klassische Kopfdatei; die Startwerte (Set_Start_Values) gehen als Tabelle Start_Values_Tab in die Konfigurationsdatei
@@ -81,6 +79,7 @@
 # 2022-03-13 v4.15 HL: - Update to MLL 3.1.0D
 
 
+import string  # v1.39
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
@@ -104,6 +103,7 @@ import proggen.M02_Public as M02
 import proggen.M02a_Public as M02a
 #import proggen.M03_Dialog as M03
 import proggen.M06_Write_Header_LED2Var as M06LED
+import proggen.M06_LED_Range as M06R  # v1.41
 import proggen.M06_Write_Header_Sound as M06Sound
 import proggen.M06_Write_Header_SW as M06SW
 #import proggen.M07_COM_Port as M07
@@ -759,6 +759,21 @@ def Get_Typ_Const(Inp_Typ):
         M30.EndProg()
     return _fn_return_value
 
+#----------------------------------------------------------------  # v1.41
+def Check_LED_Ranges(r, Config_Txt, NumLeds, LEDNr):  # v1.41
+    """Die Firmware prüft nicht, ob ein Makro leds[] verlässt: Fehler für jeden Zugriff der Zeile außerhalb von leds[0 .. NumLeds-1] (M06_LED_Range)."""
+    if Trim(P01.Cells(r, M25.LEDs____Col)) == M02.SerialChannelPrefix:                                  # Sound Kanal: keine LEDs
+        return
+    Texts = {'count': "Fehler: Die LED Anzahl #2# bei '#3#' in Zeile #1# ist ungültig. Erlaubt sind -127 bis 127.",
+             'write': "Fehler: '#2#' in Zeile #1# schreibt auf die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt).",
+             'read': "Fehler: '#2#' in Zeile #1# liest die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt)."}
+    for Kind, Name, First, Last in M06R.Check(Config_Txt, str(P01.Cells(r, M25.Config__Col)), ConfigTxt, LEDNr, NumLeds):
+        Msg = M09.Get_Language_Str(Texts[Kind])
+        Values = (('#2#', First), ('#3#', Name)) if Kind == 'count' else (('#2#', Name), ('#3#', First), ('#4#', Last), ('#5#', NumLeds - 1))
+        for Key, Value in (('#1#', r),) + Values:
+            Msg = Msg.replace(Key, str(Value))
+        Add_to_Err(P01.Cells(r, M25.Config__Col), Msg)
+
 #----------------------------------------------------------------
 def Add_to_Err(r, Txt):
 #----------------------------------------------------------------
@@ -922,6 +937,7 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
     # 17.04.23 Juergen
     if Res == '#ERROR#':
         return _fn_return_value
+    Check_LED_Ranges(r, Res, int(sum(LEDs_per_Channel(Nr) for Nr in range(M02.LED_CHANNELS))), LEDNr + LEDOffset[LEDs_Channel])  # NUM_LEDS  # v1.41
     ConfigTxt = ConfigTxt + Res
     #begin change 01.05.20: Jürgen
     _select62 = GetMacroStoreType(r)
@@ -1002,8 +1018,10 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         if _with109.Value != '':
             if not IsNumeric(_with109.Value) or P01.val(_with109.Value) < 0 or P01.val(_with109.Value) > 100:
                 _with109.Select()
-                P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + _with109.Value + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))
-                M30.EndProg()
+                # P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + _with109.Value + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))  # v1.38 (entfallen)
+                P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + str(_with109.Value) + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))  # v1.38: str()
+                # M30.EndProg()  # v1.38 (entfallen)
+                return _fn_return_value  # v1.38: ProcessSheet bricht ab, es wird nicht hochgeladen
             else:
                 Channel = Channel + int(_with109.Value)
                 # ToDo: Unterstützung für mehrere Zeilen in einer Zelle ?
@@ -1013,10 +1031,7 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         # has the line a LEdNr?
         # 03.03.23 Juergen: include feature
         if M20.Check_IsSingleChannelCmd(LEDs):
-            if M20.Get_Parameter_from_Leds_Line(LEDs, 1) > 3:
-                LEDCnt = 2
-            else:
-                LEDCnt = 1
+            LEDCnt = max(1, M20.UsedModules(M20.Get_Parameter_from_Leds_Line(LEDs, 1)))                    # C1-9 sind 3 RGB LEDs, nicht 2  # v1.41
         else:
             LEDCnt = M30.CellLinesSum(LEDs)
         if LEDNr > MaxLEDNrInSheet(LEDs_Channel):
@@ -1182,20 +1197,18 @@ def Get_RM_Addr(VarName, r):
     _fn_return_value = - 1
     # Error
     if M06SW.USE_ATTiny_CAN_GBM:
-        Parts = Split(Mid(VarName, 4), '.')
-        if UBound(Parts) != 1:
-            # VB2PY (UntranslatedCode) GoTo GenErrMsg
-            pass
-        Nr = XLWF.CDec('&H' + Parts(0) + Parts(1))
-        if Parts(1) >= 8:
-            M06SW.ATTINY_GBM_CHECK_ERROR = True
+        Parts = Split(Trim(Mid(VarName, 4)), '.')  # v1.39
+        Nr = 0  # v1.39: 0 = ungueltiges Format, wird unten als Fehler gemeldet
+        if UBound(Parts) == 1 and len(Parts(1)) == 1 and all(c in string.hexdigits for c in Parts(0) + Parts(1)):  # v1.39: Modul.Port, beides hexadezimal, Port einstellig
+            Nr = int(Parts(0) + Parts(1), 16)  # v1.39
         # Achtung die Adresse kann maximal 3FFF sein (Siehe "#define ADDR_MSK  0x3FFF  // 14 Bits are used for the Address")
         # Damit könnten bis GBM Messages 6FF verarbeitet werde.
         # Zunächst sollen aber 255 GBM Module reichen (Siehe Write_ATTINY_GBM_H_if_used)
-        if Nr <= XLWF.CDec('&H3000') or Nr > XLWF.CDec('&H3FFF'):
-            # VB2PY (UntranslatedCode) GoTo GenErrMsg
+        if Nr <= 0x3000 or Nr > 0x3FFF:  # v1.39
             Add_to_Err(P01.Cells(r, M25.DCC_or_CAN_Add_Col), Replace(M09.Get_Language_Str('Die Rückmelder Adresse #1# ist nicht ungültig'), '#1#', VarName))
             return _fn_return_value
+        if int(Parts(1), 16) >= 8:  # v1.39
+            M06SW.ATTINY_GBM_CHECK_ERROR = True
         _fn_return_value = Nr - 0x3000
         # Add to ATTINY_GBM_SW_Filter
         SW_Filter_Byte = '0x' + Right(UCase(Parts(0)), 2) + ', '
@@ -1228,7 +1241,7 @@ def Write_ATTINY_GBM_H_if_used(fp):
             for ByteStr in Split(M06SW.ATTINY_GBM_SW_Filter, ','):
                 ByteStr = Trim(ByteStr)
                 if ByteStr != '':
-                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + Nr + Replace(ByteStr, '0x', ' 0x3'), '\n')
+                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + str(Nr) + Replace(ByteStr, '0x', ' 0x3'), '\n')  # v1.39
                 Nr = Nr + 1
         else:
             # Wenn mehr als 4 GBM Module verwendet werden, dann kann man den Filter nicht mehr exakt
@@ -1605,6 +1618,13 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     if ErrorText != '':
         P01.MsgBox(ErrorText + vbCr + vbCr + M09.Get_Language_Str('Ein neues Header file wurde nicht generiert!'), vbCritical, M09.Get_Language_Str('Es sind Fehler aufgetreten'))
         return _fn_return_value
+    House_Min_T = M28.Get_String_Config_Var('MinTime_House')  # v1.38: vor dem Öffnen prüfen, die vorhandene Datei bleibt erhalten
+    House_Max_T = M28.Get_String_Config_Var('MaxTime_House')  # v1.38
+    _min_t = P01.val(House_Min_T) if House_Min_T != '' else 50  # v1.38: 50/150 sind die Werte der Library
+    _max_t = P01.val(House_Max_T) if House_Max_T != '' else 150  # v1.38
+    if _min_t > _max_t or _max_t == 0:  # v1.38
+        P01.MsgBox(M09.Get_Language_Str('Fehler in den Programm Einstellungen (Programm Generator):' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09
+        return False  # v1.38: nicht hochladen
     Name =  M02.Ino_Dir_LED + M02.Include_FileName # 26.12.24: Jürgen set the unchanged name - used in messagebox if detection of local onedrive path fails
     try:
         Name = M08.GetWorkbookPath() + '/' + M02.Ino_Dir_LED + M02.Include_FileName
@@ -1624,9 +1644,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         ShortPath = Mid(M08.GetWorkbookPath(), p + 1, 255) + ' '
     #ShortPath = "Ver_"+ M02.Lib_Version_Nr+" "
     fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    #try:
-    VBFiles.openFile(fp, Name, 'w') 
+    # VBFiles.openFile(fp, Name, 'w')  # v1.37 (entfallen)
+    VBFiles.openMemory(fp)  # v1.37: erst im Speicher sammeln, die Datei wird am Ende in einem Schritt ersetzt (Issue 382)
     VBFiles.writeText(fp, '// This file contains the ' + M25.Page_ID + ' and LED definitions.', '\n')
     VBFiles.writeText(fp, '//', '\n')
     VBFiles.writeText(fp, '// It was automatically generated by the program ' + PG.ThisWorkbook.Name + ' ' + M02.Prog_Version + '      by Hardi', '\n')
@@ -1734,10 +1753,9 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     else:
         House_Max_T = 150
         # Default value used in the library
-    if P01.val(House_Min_T) > P01.val(House_Max_T) or P01.val(House_Max_T) == 0:
-        #XLWA.Sleep(100)
-        P01.MsgBox(M09.Get_Language_Str('Fehler in den Programm Einstellungen (Programm Generator):' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09
-        M30.EndProg()
+    # Die Prüfung der Haus-Zeiten steht seit v1.38 vor dem Öffnen der Datei  # v1.38
+    # if P01.val(House_Min_T) > P01.val(House_Max_T) or P01.val(House_Max_T) == 0:  # v1.38 (entfallen)
+        # P01.MsgBox(...), M30.EndProg()  # v1.38 (entfallen)
     VBFiles.writeText(fp, '', '\n')
     Color_Test_Mode = M28.Get_String_Config_Var('Color_Test_Mode')
     _select64 = Left(UCase(Color_Test_Mode), 1)
@@ -1925,6 +1943,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
             VBFiles.writeText(fp, 'typedef struct { uint16_t Channel; uint8_t Value; } __attribute__ ((packed)) Start_Value_T;', '\n')  # v1.07
             VBFiles.writeText(fp, 'const Start_Value_T Start_Values_Tab[] __attribute__ ((section (".MLLStartConfig"))) =', '\n')  # v1.07
             VBFiles.writeText(fp, '         {' + ', '.join('{' + c + ', ' + v + '}' for c, v in StartList) + '};', '\n')  # v1.07
+        M38.Write_Extension_Par_Table(fp)  # v1.40: Konstruktorargumente der Extensions
         VBFiles.writeText(fp, '#endif', '\n')  # v1.07
         VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.07
     else:  # v1.07
@@ -1991,7 +2010,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.closeFile(fp)
         return _fn_return_value
     # 31.01.22: Juergen add extension support
-    if M38.Write_Header_File_Extension_After_Config(fp) == False:
+    # if M38.Write_Header_File_Extension_After_Config(fp) == False:  # v1.40 (entfallen)
+    if M38.Write_Header_File_Extension_After_Config(fp, DynMode) == False:  # v1.40
         VBFiles.closeFile(fp)
         return _fn_return_value
     VBFiles.writeText(fp, '#endif // CONFIG_ONLY', '\n')
@@ -2002,12 +2022,19 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     VBFiles.writeText(fp, '', '\n')
     VBFiles.writeText(fp, '', '\n')
     VBFiles.writeText(fp, '#endif // __LEDS_AUTOPROG_H__', '\n')
-    VBFiles.closeFile(fp)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
+    # VBFiles.closeFile(fp)  # v1.37 (entfallen)
+    try:  # v1.37
+        VBFiles.saveMemory(fp, Name)  # v1.37
+    except OSError as err:  # v1.37: Datentraeger voll, Datei gesperrt, keine Rechte: die bisherige Kopfdatei bleibt, nichts wird hochgeladen
+        P01.MsgBox(M09.Get_Language_Str('Fehler beim schreiben der Datei \'') + Name + '\'' + vbCr + str(err), vbCritical, M09.Get_Language_Str('Fehler beim erzeugen der MobaLedLib Header Datei'))  # v1.37
+        return False  # v1.37
+    finally:  # v1.37
+        VBFiles.closeFile(fp)  # v1.37
     if Channel - 1 > MaxInput:
         #P01.MsgBox(M09.Get_Language_Str('Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!' + vbCr + 'Es sind maximal 250 verfügbar. Die Konfiguration enthält aber ') + str(Channel - 1) + '.' + vbCr + vbCr + M09.Get_Language_Str('Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. ' + vbCr + 'Außerdem werden sie als interne Zwischenspeicher benötigt.'), vbCritical, M09.Get_Language_Str('Anzahl der InCh Variablen überschritten'))
         P01.MsgBox(Replace(M09.Get_Language_Str("Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!" + vbCr + "Es sind maximal #1# verfügbar. Die Konfiguration enthält aber "), "#1#", str(MaxInput)) + str(Channel) + "." + vbCr + vbCr + M09.Get_Language_Str("Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. " + vbCr + "Außerdem werden sie als interne Zwischenspeicher benötigt."), vbCritical, M09.Get_Language_Str("Anzahl der InCh Variablen überschritten"))  # v1.04
-        M30.EndProg()
+        # M30.EndProg()  # v1.38 (entfallen)
+        return False  # v1.38: EndProg bricht nicht ab; nicht hochladen
         
     if ConfigTxt == "": #*HL and M38.ExtensionsActiveCount == 0:                       # 17.04.22: Juergen improve empty configuration warning
         P01.MsgBox(M09.Get_Language_Str('Achtung: Es ist keine einzige Zeile in der Spalte "Beleuchtung, Sound, oder andere Effekte" aktiv!' + vbCr + '=> Das Programm wird keine LEDs ansteuern'), vbCritical, M09.Get_Language_Str('Achtung: Die Konfiguration ist leer'))
@@ -2035,9 +2062,5 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     M20.ResetTestButtons(M06SW.Store_Status_Enabled)
     _fn_return_value = True
     return _fn_return_value
-    #except:
-    #    # Attention: This could also be an error some where else in the code
-    P01.MsgBox(M09.Get_Language_Str('Fehler beim schreiben der Datei \'') + Name + '\'', vbCritical, M09.Get_Language_Str('Fehler beim erzeugen der MobaLedLib Header Datei'))
-    VBFiles.closeFile(fp)
 
 # VB2PY (UntranslatedCode) Option Explicit

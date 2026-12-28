@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Dein erstes Programm ======
-//Seitenstand 1.19 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.20 (2026-12-28), gilt für Version 6.89//
 
 Auf dieser Seite bringst du eine LED zum Leuchten. Das dauert etwa **15 Minuten**, beim ersten Mal etwas länger. Danach weißt du, wie alles zusammenhängt.
 
@@ -51,7 +51,7 @@ Jetzt sagst du dem Programm, **welche LichtMaschine** du hast und **an welchem U
   - Findet das Programm nichts, kommt ein Hinweis: Prüfe das USB-Kabel und klicke noch einmal auf **Board und USB Port erkennen**. Du kannst das Board auch **von Hand** wählen (**LichtMaschine Classic:** **Nano (neue Version)**, **LichtMaschine Pro:** **ESP32**, **LichtMaschine Pico Zero** und **Molli:** **Raspberry Pico**) und dann **USB Port erkennen** klicken.
   - Schließe das Fenster mit **Schließen**.
 
-**Hinweis:** Der Knopf **Board und USB Port erkennen** ersetzt seit **3.82** den Haken **Automatisch erkennen**. Er sucht selbst an **allen USB-Anschlüssen** (es muss vorher weder ein Board noch ein Anschluss eingestellt sein) und erkennt **Nano**, **ESP32** und **Raspberry Pico**. Bei einem Nano spricht das Programm den **Bootloader** an und erkennt **alt (57600 Baud)** und **neu (115200 Baud)**; es stellt **Nano Normal (old Bootloader)** oder **Nano (neue Version)** passend ein. Findet es mehrere Boards, nimmt es das **erste** und zeigt die anderen im Fenster von **USB Port erkennen** mit an. Das Fenster sagt dir also, was gefunden wurde; du kannst es übernehmen oder einen anderen Typ wählen. Eine Datei, in der noch das alte Merkmal „AutoDet“ gespeichert ist, stellt das Board beim Hochladen **nicht mehr** selbst um. Wer die Abfrage des Bootloaders **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
+**Hinweis:** Der Knopf **Board und USB Port erkennen** ersetzt seit **3.82** den Haken **Automatisch erkennen**. Er sucht selbst an **allen USB-Anschlüssen** (es muss vorher weder ein Board noch ein Anschluss eingestellt sein) und erkennt **Nano**, **ESP32** und **Raspberry Pico**. Bei einem Nano spricht das Programm den **Bootloader** an und erkennt **alt (57600 Baud)** und **neu (115200 Baud)**; es stellt **Nano Normal (old Bootloader)** oder **Nano (neue Version)** passend ein. Findet es mehrere Boards, nimmt es das **erste** und zeigt die anderen im Fenster von **USB Port erkennen** mit an. Das Fenster sagt dir also, was gefunden wurde; du kannst es übernehmen oder einen anderen Typ wählen. Eine Datei, in der noch das alte Merkmal „AutoDet“ gespeichert ist, stellt das Board beim Hochladen **nicht mehr** selbst um. Seit **6.89** prüft das Programm den Bootloader **immer**; den Haken zum Ausschalten gibt es nicht mehr.
 
 {{:bilder:anleitungen:mobaledlibstudio:erst_04_optionen.png?500|Hardware Optionen, Reiter LichtMaschine: Board und USB Port erkennen}}
 

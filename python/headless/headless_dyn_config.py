@@ -1,12 +1,14 @@
-# Datei-Version: 1.17 (2026-12-27) - headless_dyn_config.py
+# Datei-Version: 1.19 (2026-12-27) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.17
+# Version:        1.19
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
+#   1.18  2026-12-27  Konstruktorargumente der Extensions (Abschnitt .MLLExtConfig, Tabelle Ext_Par_Tab) im Abschnitt Parameter, BLOB_VERSION 10, SIG_SALT mlldyn-6. Zeilen mit '# v1.18'
 #   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
 #   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -63,10 +65,13 @@ logger = logging.getLogger("webmobaledlib.arduino")
 SIG_PLACEHOLDER = "@@MLLSIG@@"
 MARK_BEGIN = "//MLLDYN_BEGIN"
 MARK_END = "//MLLDYN_END"
-SIG_SALT = "mlldyn-5"                       # bei Aenderungen am Format der Konfigurationsdatei oder am Protokoll erhoehen  # v1.01
+# SIG_SALT = "mlldyn-5"                       # bei Aenderungen am Format der Konfigurationsdatei oder am Protokoll erhoehen  # v1.01  # v1.18 (entfallen)
+SIG_SALT = "mlldyn-7"                       # bei Änderungen am Format der Konfigurationsdatei oder am Protokoll erhöhen  # v1.19
 BLOB_MAGIC = b"MLLC"
-BLOB_VERSION = 9  # entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.17 (9: Store_Values mit 16 Bit Kanal)
+# BLOB_VERSION = 9  # entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.17 (9: Store_Values mit 16 Bit Kanal)  # v1.18 (entfallen)
+BLOB_VERSION = 11  # v1.19: entspricht MLL_CFG_VERSION in MLLDynConfig.h (10: Konstruktorargumente der Extensions im Abschnitt Parameter, 11: LED2Var_Tab mit 16 Bit Variable)
 MAX_MAINBOARD_LEDS = 8  # v1.09: entspricht MLL_MAX_MB in MLLDynConfig.h
+MAX_EXT_PAR = 64  # v1.18: entspricht MLL_EXT_PAR_MAX in MLLDynConfig.h
 MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)
 SIG_LEN = 16
 BLOB_HEADER = struct.Struct("<4sBBH6II16s")  # Kennung, Version, reserviert, RAM, Laenge Config/Ext/Store/L2V/Startwerte/Parameter, CRC32 der Nutzdaten, Signatur der Firmware  # v1.01
@@ -75,6 +80,7 @@ HEADER_FILE = "LEDs_AutoProg.h"  # v1.01
 CHUNK_BYTES = 96                            # Daten je ~MLLCFG DATA Zeile (die Firmware nimmt bis 130)
 SECTIONS = (".MLLLedConfig", ".MLLAddressConfig", ".MLLStoreConfig", ".MLLL2VConfig", ".MLLStartConfig")
 RAM_SECTION = ".MLLRamSize"
+EXT_SECTION = ".MLLExtConfig"  # v1.18: Tabelle Ext_Par_Tab (Konstruktorargumente der Extensions, je u16)
 HASH_EXT = {".h", ".hpp", ".c", ".cc", ".cpp", ".ino", ".ini", ".json", ".properties", ".txt", ".s"}
 HASH_SKIP_DIRS = {".git", ".pio", ".vs", "__pycache__", "examples", "extras", "docs", "firmware", "Configuration"}
 
@@ -222,6 +228,11 @@ def pack_params(params):  # v1.01
     if len(mainboard) > MAX_MAINBOARD_LEDS or any(not (0 <= pin <= 0xFF and 1 <= nr <= 3 and 0 <= inp <= 0xFFFF) for pin, nr, inp in mainboard):  # v1.09
         raise DynConfigError("Mainboard LEDs der Konfiguration sind ungueltig (%d Eintraege)" % len(mainboard))  # v1.09
     out += struct.pack("<B", len(mainboard)) + b"".join(struct.pack("<BBH", pin, nr, inp) for pin, nr, inp in mainboard)  # v1.09
+    # v1.18: Konstruktorargumente der Extensions: u16 Anzahl, je Argument u16
+    ext_par = params.get("ext_par") or []  # v1.18
+    if len(ext_par) > MAX_EXT_PAR or any(not 0 <= v <= 0xFFFF for v in ext_par):  # v1.18
+        raise DynConfigError("Konstruktorargumente der Extensions sind ungültig (%d Werte)" % len(ext_par))  # v1.18
+    out += struct.pack("<%dH" % (len(ext_par) + 1), len(ext_par), *ext_par)  # v1.18
     for key in ("leds_per_channel", "start_msg"):  # v1.01
         out += str(params.get(key) or "").encode("utf-8") + b"\0"  # v1.01
     return out  # v1.01
@@ -252,6 +263,7 @@ def build_blob(sketch_dir, lib_src, tools, workdir, sig):
             "#if defined(USE_LED_TO_VAR)", "  r += (int)&LED2Var_Tab[0];", "#endif",
             "#if defined(MLL_HAS_STORE_VALUES)", "  r += (int)&Store_Values[0];", "#endif",
             "#if defined(MLL_HAS_START_VALUES)", "  r += (int)&Start_Values_Tab[0];", "#endif",
+            "#if defined(MLL_HAS_EXT_PAR)", "  r += (int)&Ext_Par_Tab[0];", "#endif",  # v1.18
             "  return r;", "}", ""]
     with open(cpp, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(src))
@@ -302,6 +314,8 @@ def build_blob(sketch_dir, lib_src, tools, workdir, sig):
     with open(os.path.join(sketch_dir, HEADER_FILE), "r", encoding="utf-8", errors="replace") as fh:  # v1.01
         params_dict = parse_params(fh.read())  # v1.01
     params_dict["mainboard"] = mainboard  # v1.09
+    ext_raw = section(EXT_SECTION, False)  # v1.18
+    params_dict["ext_par"] = [v for v, in struct.iter_unpack("<H", ext_raw)]  # v1.18: Anzahl prüft pack_params
     params = pack_params(params_dict)  # v1.01
     return pack_blob(config, ext, store, l2v, start, ram_size, sig, params)  # v1.01
 

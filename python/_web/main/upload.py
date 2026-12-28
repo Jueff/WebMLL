@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-27) - upload.py
+# Datei-Version: 1.05 (2026-12-27) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-27  Issue 334: Die minimale Firmware per USB zählt in SHARED_JOBS["flash"] mit, damit dabei keine gemerkten Geräte vergessen werden. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 369 (Jueff): Setup übertragen wird auch abgewiesen, wenn es in einem anderen Browserfenster läuft (SHARED_JOBS). Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Setup übertragen: ein zweiter Aufruf während eines laufenden Vorgangs (Doppelklick, F5) wird ganz abgewiesen; bisher verband er mitten im Hochladen wieder mit der LichtMaschine. Zeilen mit '# v1.03'
 #   1.02  2026-12-26  Issue 333: Diagnose nach 25 s über web_logging.start_hang_dump statt faulthandler.dump_traceback_later (stürzte ab, weil der C-Thread die Aufrufe ohne GIL las). Zeilen mit '# v1.02'
@@ -20,6 +21,7 @@ import logging
 import os
 import re
 import subprocess
+import threading  # v1.05
 
 from nicegui import run, ui
 
@@ -27,6 +29,7 @@ import userdata
 from _web import web_esp32_ota
 from _web import web_logging  # v1.02
 from headless import headless_esp32_ota
+from headless import headless_ports as HP  # v1.05
 try:
     from _web.web_i18n import tr
 except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter
@@ -73,6 +76,7 @@ class Upload:
                 await self.page.connection.restore_connection(was_open)  # v6.30  # v1.03
         finally:  # v1.03
             SHARED_JOBS["transfer"] = max(0, SHARED_JOBS["transfer"] - 1)  # v1.04
+            threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.05
             self.transferring = False  # v1.03
 
     async def _transfer_setup(self):  # v4.14 (vorher transfer_setup)
@@ -201,6 +205,7 @@ class Upload:
             ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")
             return
         self.minimal_state["running"] = True
+        SHARED_JOBS["flash"] = SHARED_JOBS.get("flash", 0) + 1  # v1.05
         ws = self.page.state["ws"]
 
         def work():
@@ -226,5 +231,7 @@ class Upload:
         try:
             await run.io_bound(work)
         finally:
+            SHARED_JOBS["flash"] -= 1  # v1.05
+            threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.05
             self.minimal_state["running"] = False
             self.minimal_state["done_id"] = self.page.ctrl.weblog.run_id  # v4.27: Lauf im Log-Fenster ist zu Ende, auch wenn das Formular noch busy ist

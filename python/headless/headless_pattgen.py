@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-24) - headless_pattgen.py
+# Datei-Version: 1.28 (2026-12-25) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.27
-# Last Update:    2026-12-24
+# Version:        1.28
+# Last Update:    2026-12-25
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28 2026-12-25 moosbewohner: Nach Timeline-Änderungen die Kompatibilitätsgrafik erst beim Öffnen der alten Tabellenansicht aktualisieren.
 #   1.27  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster des Patterngenerators nach _web/forms/ (pattern_select, pattern_params, status_msg) verschoben
 #   1.26  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.25  2026-12-24  Zugriff auf die Einstellungen kommt aus headless_page.GeneratorPageBase statt zur Laufzeit aus der entfernten Tk-Seite (Issue 241, Schritt B). Zeilen mit '# v1.25'
@@ -478,6 +479,10 @@ class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
     def ensure_grafik(self, ws):  # v1.07
         """Balken zeichnen, wenn das Blatt keine hat. Die Formen werden nicht gesichert (LoadWorkbook laedt PatternWorkbook ohne Formen): nach einem
         Neustart haben die wiederhergestellten Blaetter keine Balken, bis jemand Aktualisieren drueckt."""
+        if getattr(ws,"_timeline_graphics_dirty",False):  # v1.28
+            self.update_grafik(ws)  # v1.28
+            ws._timeline_graphics_dirty=False  # v1.28: Nur nach erfolgreichem Zeichnen zurücksetzen.
+            return  # v1.28
         if any(str(getattr(s, "Name", "")).startswith("Analog_Trend")
                for s in (getattr(ws, "shapelist", None) or [])):  # v1.07
             return  # v1.07

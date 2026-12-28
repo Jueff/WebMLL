@@ -1,12 +1,15 @@
-# Datei-Version: 1.74 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.77 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.74
+# Version:        1.77
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.77  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
+#   1.76  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.76'
+#   1.75  2026-12-27  Absturz des alten Dialogs behoben (UnboundLocalError 'tr' seit 1.70), zum Beispiel bei der Meldung, das USB-Kabel an den linken Arduino zu stecken. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.73'
@@ -46,9 +49,6 @@
 #   1.50  2026-11-26  (entfallen, siehe 1.51) Die Gruppe 'Andere MobaLedLib Geraete - nicht als Lichtmaschine waehlbar' bestimmt isCentral der gemeldeten Plattform (csv/Lichtmaschinen_prop.json, M07_COM_Port_New 1.26) statt allein den type. Zeilen mit '# v1.50'
 #   1.49  2026-11-26  Firmware-Auswahl: ein gefundenes Geraet mit derselben Plattform wie die gewaehlte Firmware (platform aus ~MLLINFO) wird bevorzugt vorgewaehlt, solange der Anwender nicht selbst gewaehlt hat (SelectPicoDevice(platform=...)). Zeilen mit '# v1.49'
 #   1.48  2026-11-26  Firmware-Auswahl: das Kontrollkaestchen Unbekannte Ports anzeigen ist wie in der normalen Geraeteauswahl zunaechst aus (v1.46 hatte es eingeschaltet). Zeilen mit '# v1.48'
-#   1.47  2026-11-26  Der Platzhalter COM? (kein Geraet eingetragen) steht nicht mehr als Zeile in der Liste und ist nie gewaehlt; OK ohne gewaehltes Geraet aendert das Blatt nicht (wirkt wie Abbrechen). Zeilen mit '# v1.47'
-#   1.46  2026-11-26  Firmware-Auswahl: das Kontrollkaestchen Unbekannte Ports anzeigen ist aktiv (auch Geraete, die keinem Typ zugeordnet werden koennen); bei der Gruppe Andere MobaLedLib Geraete entfaellt das Bild rechts. Zeilen mit '# v1.46'
-#   1.45  2026-11-26  Geraeteauswahl fuer die Firmware-Installation des Pico (SelectPicoDevice, _fw_mode): nur Pico-Geraete (USB-Kennung 2E8A) werden gelistet, auch solche mit unbekannter Firmware und andere MobaLedLib Geraete (Servo-Module) sind waehlbar; das Blatt (Zentralentyp, Build Optionen, Anschluss) bleibt unveraendert. Zeilen mit '# v1.45'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -356,8 +356,6 @@ async def _comport_async_new(form, spec):  # v1.11
                         return  # v1.54
                     confirmed_ = True  # v1.63
                 # if not form._sheetless():  # v1.63  # v1.74 (entfallen)
-                import proggen.M07_COM_Port_New as _M07C  # v1.63
-                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet
                 if form._is_other_type(row):  # v1.61: Geraet eines anderen Typs: als welcher Typ soll es verwendet werden? Abbrechen: zurueck zur Geraeteauswahl, nichts wird geaendert
                     opts_ = form._type_options(row["dev"])  # v1.61
                     key_ = await ask_type(row["dev"], row["typ"], opts_)  # v1.61
@@ -367,6 +365,8 @@ async def _comport_async_new(form, spec):  # v1.11
                     if not form._apply_device(key_, main_):  # v1.61: Produkt im Blatt speichern, Haupttyp umstellen (erst nach der Bestaetigung)
                         return  # v1.61: Umstellung fehlgeschlagen: Dialog bleibt offen
                     row["typ"] = form._MAIN_GROUP[main_]  # v1.61: Uno gehoert zur Gruppe Classic
+                import proggen.M07_COM_Port_New as _M07C  # v1.63
+                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet  # v1.76: erst nach der Typfrage: ein Abbruch dort hinterlässt keine Bestätigung
                 # if not form._fw_mode:  # v1.45  # v1.63 (entfallen)
                 if form._needs_bootloader(row):  # v1.63: erst jetzt, nachdem der Anwender das Geraet gewaehlt und bestaetigt hat (die Abfrage setzt den Nano zurueck)
                     # ui.notify(_wtr("Der Bootloader wird geprüft ..."), type="info", timeout=8000)  # v1.63  # v1.63 (entfallen: kein Fenster, das Ergebnis steht im Protokoll)
@@ -1129,14 +1129,14 @@ class CSelect_COM_Port_UserForm:
             except Exception:                                           # noqa: BLE001
                 logger.debug("Geraeteliste nach der Bootloader-Abfrage nicht aktualisiert", exc_info=True)
 
-    def _needs_bootloader(self, row):  # v1.63: Bootloader abfragen? Bei OK fuer jedes ATMEGA-Geraet (Hardware AM328), nicht beim Uno, nicht ohne Geraet und nicht, wenn die Einstellung die Abfrage ausschaltet
+    def _needs_bootloader(self, row):  # v1.63: Bootloader abfragen? Bei OK fuer jedes ATMEGA-Geraet (Hardware AM328), nicht beim Uno, nicht ohne Geraet
         if row is None or row["offline"] or str(row["dev"]).upper().startswith("IP:") or row["dev"] in self._boot:
             return False
         if (row.get("hw") or self._select_spec().hardware) != "AM328":
             return False
         if not self._sheetless() and self._sheet_is_uno():
             return False
-        return bool(M07.Detect_Bootloader_Enabled())
+        return True  # v1.77
 
     _start_busy = False  # v1.73: die Startmeldung des gewählten Geräts wird gerade gelesen
 
@@ -1538,7 +1538,8 @@ class CSelect_COM_Port_UserForm:
             self._old_comport = port if port not in (" ", "999") else None  # v1.10
         spec = {"title": Title, "text": Text, "red_hint": Red_Hint, "image": image, "show_port": Show_ComPort,
                 "ports": ports, "port": port if port in ports else None, "avail": avail,
-                "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70
+                # "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70 (entfallen)
+                "unknown_text": M09.Get_Language_Str("Unbekannte Ports anzeigen"),  # v1.75: tr gibt es nur im neuen Dialog
                 "show_unknown": self._show_unknown, "hint": hint, "buttons": buttons,
                 "other_text": M09.Get_Language_Str("Andere Typen:"),
                 "switch_text": M09.Get_Language_Str("Zentrale auf %1 umstellen und %2 verwenden?"),

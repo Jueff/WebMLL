@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - multiplexer_core.py
+# Datei-Version: 1.01 (2026-12-26) - multiplexer_core.py
 # Name: multiplexer_core.py
 # Path: multiplexer_core.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-26
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-26 moosbewohner: PF_SLOW mit Faktor 16 einschließlich numerischer Flags; geteilte Zeiten vor der Skalierung nicht runden.
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 from __future__ import annotations  # v1.00
 
@@ -16,6 +17,7 @@ import math  # v1.00
 import re  # v1.00
 from dataclasses import dataclass, field  # v1.00
 from pathlib import Path  # v1.00
+from pattern_timebase import time_value, timer_factor, encoded_times  # v1.01
 
 
 class ValidationError(ValueError):  # v1.00
@@ -32,16 +34,26 @@ def integer(value, label, low=0, high=65535):  # v1.00
     return n  # v1.00
 
 
+# def time_ms(value):  # v1.00  # v1.01 (entfallen)
+#     text = str(value).strip().replace(',', '.')  # v1.00  # v1.01 (entfallen)
+#     match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(ms|sek|sec|s|min)?', text, re.I)  # v1.00  # v1.01 (entfallen)
+#     if not match:  # v1.00  # v1.01 (entfallen)
+#         raise ValidationError(f'Ungültige Zeit: {value!r}. Beispiel: 500 ms oder 3 Sek.')  # v1.00  # v1.01 (entfallen)
+#     factor = {'ms': 1, 's': 1000, 'sec': 1000, 'sek': 1000, 'min': 60000, '': 1}  # v1.00  # v1.01 (entfallen)
+#     result = round(float(match[1]) * factor[(match[2] or '').lower()])  # v1.00  # v1.01 (entfallen)
+#     if not 0 <= result <= 1048560:  # v1.00  # v1.01 (entfallen)
+#         raise ValidationError('Die Zeit muss zwischen 0 und 1048560 ms liegen.')  # v1.00  # v1.01 (entfallen)
+#     return result  # v1.00  # v1.01 (entfallen)
 def time_ms(value):  # v1.00
-    text = str(value).strip().replace(',', '.')  # v1.00
-    match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(ms|sek|sec|s|min)?', text, re.I)  # v1.00
-    if not match:  # v1.00
+    try:result=time_value(value)  # v1.01
+    except ValueError:  # v1.01
         raise ValidationError(f'Ungültige Zeit: {value!r}. Beispiel: 500 ms oder 3 Sek.')  # v1.00
-    factor = {'ms': 1, 's': 1000, 'sec': 1000, 'sek': 1000, 'min': 60000, '': 1}  # v1.00
-    result = round(float(match[1]) * factor[(match[2] or '').lower()])  # v1.00
-    if not 0 <= result <= 1048560:  # v1.00
-        raise ValidationError('Die Zeit muss zwischen 0 und 1048560 ms liegen.')  # v1.00
-    return result  # v1.00
+    return int(round(result))  # v1.01
+
+def raw_time(value):  # v1.01
+    try:result=time_value(value)  # v1.01
+    except ValueError:raise ValidationError(f'Ungültige Zeit: {value!r}. Beispiel: 500 ms oder 3 Sek.') from None  # v1.01
+    return int(result) if result==int(result) else float(result)  # v1.01
 
 
 def decode_text(data):  # v1.00
@@ -57,7 +69,8 @@ class Pattern:  # v1.00
     family: str  # v1.00
     args: list[str]  # v1.00
     values: list[list[int]]  # v1.00
-    times: list[int]  # v1.00
+    # times: list[int]  # v1.00  # v1.01 (entfallen)
+    times: list[int | float]  # v1.01
     bits: int  # v1.00
     start: int  # v1.00
     colors: list[tuple[int, int, int]] = field(default_factory=list)  # v1.00
@@ -75,8 +88,8 @@ class Pattern:  # v1.00
         return self.family[0] in 'AX'  # v1.00
 
     def effective_times(self):  # v1.00
-        return [max(40, self.times[i % len(self.times)]) * (4 if 'PF_SLOW' in self.args[7] else 1)
-                for i in range(len(self.values))]  # v1.00
+        factor=timer_factor(self.args[7])  # v1.01
+        return [max(40,round(self.times[i % len(self.times)]*factor)) for i in range(len(self.values))]  # v1.01
 
     def order(self):  # v1.00
         order = list(range(len(self.values)))  # v1.00
@@ -158,7 +171,7 @@ def parse_pattern(text, name='Timeline', colors=None):  # v1.00
         raise ValidationError('Goto-Muster werden nicht unterstützt.')  # v1.00
     if 'PM_SEQUENZ' in args[7] or 'PM_SEQUENCE' in args[7]:  # v1.00
         raise ValidationError('Einmalige Abläufe werden in diesem ersten Multiplexer-Prototyp noch nicht unterstützt.')  # v1.00
-    times = [time_ms(x) for x in args[8:8 + time_count]]  # v1.00
+    times = [raw_time(x) for x in args[8:8 + time_count]]  # v1.01
     raw = bytes(integer(x, 'Pattern-Datenbyte', 0, 255) for x in args[8 + time_count:])  # v1.00
     total = len(raw) * 8 - free  # v1.00
     if total < bits * channels or total % (bits * channels):  # v1.00
@@ -186,7 +199,8 @@ def encode_pattern(values, times, name='Timeline', bits=8, start=0, family='Patt
     free = length * 8 - len(values) * channels * bits  # v1.00
     args = ['#LED', str(start + (bits - 1) * 4 + free * 32), '#InCh', str(channels),
             str(minimum), str(maximum), str(off), mode]  # v1.00
-    args += [f'{time_ms(t)} ms' for t in times]  # v1.00
+    # args += [f'{time_ms(t)} ms' for t in times]  # v1.00  # v1.01 (entfallen)
+    args += [f'{raw_time(t) if timer_factor(mode)==16 else time_ms(t)} ms' for t in times]  # v1.01
     args += [str(x) for x in packed.to_bytes(length, 'little')]  # v1.00
     return parse_pattern(f'{family}T{len(times)}({",".join(args)})', name)  # v1.00
 
@@ -414,11 +428,12 @@ def patterns_from_pcf(data):  # v1.00
             if any(not x.strip() for x in durations):  # v1.00
                 raise ValidationError('Die Zeitenfolge enthält eine Lücke; bitte im Timeline-Editor berechnen und erneut exportieren.')  # v1.00
             times = [time_ms(x) for x in durations] or [500]  # v1.00
+            mode,times=encoded_times(times,value('Mode','PM_NORMAL') or 'PM_NORMAL')  # v1.01
             fade = value('Analoges Überblenden').upper()  # v1.00
             family = 'XPattern' if fade == 'X' else 'APattern' if fade == '1' else 'Pattern'  # v1.00
             p = encode_pattern(values, times, value('Makro Name', sheet['name']), bits,
                                integer(value('Startkanal der RGB LED', '0'), 'Startkanal', 0, 2), family,
-                               value('Mode', 'PM_NORMAL') or 'PM_NORMAL', integer(value('Wert Min', '0'), 'Minimum', 0, 255),
+                               mode, integer(value('Wert Min', '0'), 'Minimum', 0, 255),  # v1.01
                                integer(value('Wert Max', '255'), 'Maximum', 0, 255), integer(value('Wert ausgeschaltet', '0'), 'Aus', 0, 255))  # v1.00
             result.append(p)  # v1.00
         except ValidationError as e:  # v1.00

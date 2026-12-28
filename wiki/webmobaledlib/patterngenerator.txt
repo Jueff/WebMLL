@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Timeline Editor ======
-//Seitenstand 1.09 (2026-12-26), gilt für Version 6.82//
+//Seitenstand 1.10 (2026-12-28), gilt für Version 6.90//
 
 Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die LichtMaschine.
 
@@ -10,7 +10,7 @@ Im **Anfänger Modus** fehlt der Reiter **Timeline Editor** (siehe [[anleitungen
 ===== Der Aufbau der Seite =====
 
   * **Oben** steht die **Werkzeugleiste** mit den Knöpfen für die Timelines (siehe unten).
-  * Darunter liegt aufklappbar die **Beschreibung** der Timeline. **Beschreibung bearbeiten** ändert sie.
+  * Unter den Einstellungen liegt aufklappbar die **Beschreibung** der Timeline (seit 6.90 neben dem erzeugten Muster). **Beschreibung bearbeiten** ändert sie.
   * Die vier Felder **Bezeichnung**, **Helligkeit**, **Art des Ablaufs (Mode)** und **Startpunkte im Ablauf (Goto)** enthalten die Einstellungen. **Einstellungen ausblenden** schafft Platz für die Tabelle.
   * **Erzeugtes MobaLedLib Pattern** zeigt aufgeklappt das fertige Makro, du kannst es dort auch kopieren. Darunter steht der **Flash-Bedarf**, also der Speicher, den das Muster in der LichtMaschine braucht. Ab 2000 Bytes wird die Anzeige rot.
   * Die **Tabelle** ist die eigentliche Timeline: Jede **Spalte** ist ein Schritt, jede **Zeile** ein Kanal einer LED.
@@ -33,7 +33,7 @@ Im **Anfänger Modus** fehlt der Reiter **Timeline Editor** (siehe [[anleitungen
 ^ Feld ^ Bedeutung ^
 | **Makroname** | Name des Musters. **Enter** beendet die Eingabe. |
 | **Start-Kanal** | Mit welchem Kanal der ersten RGB-LED das Muster beginnt: Rot, Grün oder Blau. |
-| **Ausgabekanäle** | Wie viele Kanäle das Muster steuert (1 bis 255). Eine RGB-LED hat **drei Kanäle**. |
+| **Ausgabekanäle** | Wie viele Kanäle das Muster steuert (1 bis 255). Eine RGB-LED hat **drei Kanäle**. Seit 6.90 gilt die Zahl mit **Enter** oder beim Verlassen des Felds. Würden ausgefüllte Kanalzeilen entfernt, fragt das Programm vorher und kann die Timeline zur Sicherung duplizieren. |
 | **Grafische Anzeige** | Zeigt die Helligkeiten und Farben in der Tabelle an oder blendet sie aus. |
 | **RGB-Kanäle darstellen** | Zeigt die drei Kanäle einer RGB-LED **separat** oder **gemeinsam**. Ein Rechtsklick auf die **LED-Nummer** ändert das für eine einzelne LED. Das Muster selbst ändert sich dadurch nicht. |
 | **Helligkeitswerte** | Anzahl der Helligkeitsstufen (2 bis 256). Mehr Stufen machen Übergänge feiner, brauchen aber mehr Speicher. **2** bedeutet nur ein und aus. |
@@ -48,7 +48,7 @@ Im **Anfänger Modus** fehlt der Reiter **Timeline Editor** (siehe [[anleitungen
 ===== Ein Muster eingeben =====
 
   - Klicke in eine **Zelle** und schreibe ein **x** (volle Helligkeit) oder einen **Zahlenwert**. **Enter** springt in die Zelle darunter. Eine leere Zelle heißt: aus.
-  - Trage in der Zeile **Dauer (ms)** ein, wie lange ein Schritt dauert, zum Beispiel ''500'', ''1 Sek'' oder ''1 Min''. Lässt du die folgenden Felder leer, **wiederholt sich der Rhythmus** von selbst. Ein **rotes** Feld enthält eine ungültige Zeit.
+  - Trage in der Zeile **Dauer (ms)** ein, wie lange ein Schritt dauert, zum Beispiel ''500'', ''1 Sek'' oder ''1 Min'' (ohne Einheit gelten Millisekunden, höchstens 17 Minuten). Lässt du die folgenden Felder leer, **wiederholt sich der Rhythmus** von selbst. Ein **rotes** Feld enthält eine ungültige Zeit.
   - Schreibe in die Spalte **Bezeichnung**, welche LED gemeint ist, zum Beispiel „Rot“ oder „Fahrtrichtung links“.
 
 Mit der **rechten Maustaste** geht noch mehr:
@@ -90,7 +90,7 @@ Am schnellsten lernst du an einem fertigen Beispiel:
 Ein Muster kann **mehrere Startpunkte** haben, zum Beispiel ein Signal mit mehreren Bildern. Wähle dafür bei **Startpunkte aktivieren**, was den Startpunkt auswählt:
 
 ^ Auswahl ^ Bedeutung ^
-| **ohne (nur eine Sequenz)** | Ein durchgehender Ablauf ohne Startpunkte |
+| **Keine Startpunkte** | Ein durchgehender Ablauf ohne Startpunkte |
 | **Taster** | Der zuletzt gedrückte Taster wählt den Startpunkt. Noch einmal drücken startet neu. |
 | **Einmal-Taster** | Wie Taster, wiederholtes Drücken wird ignoriert |
 | **Schalter** | Fasst mehrere Zustände auf einer Adresse zusammen |

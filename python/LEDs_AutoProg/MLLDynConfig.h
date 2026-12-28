@@ -1,8 +1,11 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.13 (2026-12-27, Jürgen Winkler): Issue 324: vor dem Neustart nach dem Laden der Konfiguration werden vorgemerkte Zustände geschrieben (persistence.h). Zeilen mit '// v1.13'.
+// Version 1.12 (2026-12-27, Jürgen Winkler): Dateiformat 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '// v6.89'. Entfallen: MLL_CFG_VERSION 9.
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
 //                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
 // Version 1.10 (2026-12-27, Jürgen Winkler): Dateiformat 9 (Issue 335): Store_Values mit 16 Bit Kanal. Zeilen mit '// v6.85'.
+// Version 1.11 (2026-12-27, Jürgen Winkler): Dateiformat 10: Konstruktorargumente der Extensions im Abschnitt Parameter (u16 Anzahl nach den Mainboard LEDs, je Argument u16, mllExtPar). SETUP_EXTENSIONS() in LEDs_AutoProg.h legt die Extensions damit an. Zeilen mit '// v1.11'. Entfallen: MLL_CFG_VERSION 9.
 // Version 1.08 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs (MLLAdminCommunication.h 1.02). ~MLLCFG INFO und ACK werden direkt formatiert,
 //                            ohne eigene Puffer (entfallen: s[120] und Ack[32]). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-14, Jürgen Winkler): Die Antworten ~MLLCFG INFO, READY, ACK und OK senden ueber MllReplyLine (ein write mit flush, MLLAdminCommunication.h 1.01): die USB-Seriell/JTAG-
@@ -29,7 +32,7 @@
 //
 // Dateiformat (little endian):
 //   0  "MLLC"
-//   4  Version (8)                                                                                              // v1.02  // v1.05  // v1.06
+//   4  Version (11)                                                                                             // v6.89
 //   5  reserviert
 //   6  Groesse von Config_RAM (u16)
 //   8  Laenge Config (u32)
@@ -84,6 +87,13 @@ typedef struct { uint8_t Pin; uint8_t Nr; uint16_t Input; } MllMainboardLed_T;  
 static MllMainboardLed_T mllMainboard[MLL_MAX_MB];                                                              // v1.06
 static uint8_t           mllMainboardCount = 0;                                                                 // v1.06
 
+// Konstruktorargumente der Extensions aus der Konfigurationsdatei (SETUP_EXTENSIONS() in LEDs_AutoProg.h)                                    // v1.11
+#define MLL_EXT_PAR_MAX      64                                                                                  // v1.11 (MAX_EXT_PAR in headless_dyn_config.py)
+static uint16_t          mllExtPar[MLL_EXT_PAR_MAX];                                                             // v1.11
+static uint16_t          mllExtParCount = 0;                                                                     // v1.11
+#define MllExtPar(i)         (mllExtPar[i])                                                                      // v1.11
+#define MLL_EXT_PAR_OK(n)    (mllDyn.valid && mllExtParCount == (n))                                             // v1.11: nur mit passender Konfigurationsdatei
+
 // Forward declaration for MllCfgProcessLine (used in MLLAdminCommunication.h)  // v1.05
 static void MllCfgProcessLine(Stream &port, char *Line);  // v1.05
 
@@ -96,7 +106,7 @@ static void MllCfgProcessLine(Stream &port, char *Line);  // v1.05
 #define MLL_CFG_PATH         "/mllcfg.bin"
 #define MLL_CFG_TMP          "/mllcfg.tmp"
 #define MLL_CFG_SIG_LEN      16
-#define MLL_CFG_VERSION      9                                                                                   // v6.85 (vorher 8: Store_Values mit 8 Bit Kanal)
+#define MLL_CFG_VERSION      11                                                                                  // v6.89 (10: Argumente der Extensions, 11: LED2Var_Tab mit 16 Bit Variable)
 #define MLL_CFG_PARTS        6                                                                                   // v1.01
 #define MLL_CFG_CRC_OFS      (8 + 4 * MLL_CFG_PARTS)                                                             // v1.01
 #define MLL_CFG_SIG_OFS      (MLL_CFG_CRC_OFS + 4)                                                               // v1.01
@@ -246,6 +256,11 @@ static bool MllParseParams(const uint8_t *p, uint32_t len)                      
      Pos += 4;
      if (Mb[i].Nr < 1 || Mb[i].Nr > 3) return false;
      }
+  if (len < Pos + 2) return false;                                                                               // v1.11: Konstruktorargumente der Extensions
+  uint16_t ExtCount;                                                                                             // v1.11
+  memcpy(&ExtCount, p + Pos, 2); Pos += 2;                                                                       // v1.11
+  if (ExtCount > MLL_EXT_PAR_MAX || len < Pos + 2UL * ExtCount + 2) return false;                                // v1.11
+  const uint8_t *Ext = p + Pos; Pos += 2UL * ExtCount;                                                           // v1.11
   const char *Txt[2];
   for (uint8_t t = 0; t < 2; t++)                                                                                // zwei Texte, mit 0 abgeschlossen
      {
@@ -259,6 +274,7 @@ static bool MllParseParams(const uint8_t *p, uint32_t len)                      
   mllControllerCount = ControllerCount;
   memcpy(mllMainboard, Mb, sizeof(Mb));                                                                          // v1.06
   mllMainboardCount = MbCount;                                                                                   // v1.06
+  memcpy(mllExtPar, Ext, 2 * ExtCount); mllExtParCount = ExtCount;                                               // v1.11
   mllNumLeds = Leds;
   mllStartSend = Start; mllTotalSend = Total;
   mllLedsPerChannelTxt = Txt[0]; mllStartMsgTxt = Txt[1];
@@ -408,7 +424,11 @@ static uint32_t mllCfgRestartAt = 0; // v1.04
 static void MllCfgPollRestart() // v1.04
 {
 #ifdef ESP32
-  if (mllCfgRestartPending && (int32_t)(millis() - mllCfgRestartAt) >= 0) ESP.restart(); // v1.04
+  if (mllCfgRestartPending && (int32_t)(millis() - mllCfgRestartAt) >= 0) // v1.04
+     {                                                                    // v1.13
+     persistence_flush();                                                 // v1.13
+     ESP.restart();                                                       // v1.04
+     }                                                                    // v1.13
 #endif
 }
 
@@ -420,6 +440,7 @@ static void MllRestart(Stream &port) // v1.04
   mllCfgRestartPending = true; // v1.04: nach dem Termin setzen
 #else
   delay(300);
+  persistence_flush(); // v1.13
   rp2040.restart();
 #endif
 }

@@ -1,9 +1,56 @@
-Datei-Version: 1.287 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.87
+Datei-Version: 1.290 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.90
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.90 (2026-12-28): Timeline Editor schneller und sicherer
+
+Neue Funktionen:
+- Werden im Timeline Editor ausgefüllte Kanalzeilen entfernt, fragt das Programm vorher und kann die Timeline zur Sicherung duplizieren.
+- Zeiteingaben werden geprüft: Ohne Einheit gelten Millisekunden, die Obergrenze ist 17 Minuten.
+- Die Goto-Auswahl erklärt die Aktivierungsarten direkt im Menü.
+- Timeline Editor, Multiplexer und Zugzielanzeiger zeigen bei längeren Vorgängen „Bitte warten …“.
+
+Korrekturen:
+- Der Timeline Editor reagiert bei Änderungen und großen Tabellen schneller.
+- Die Kanalanzahl wird erst nach abgeschlossener Eingabe übernommen.
+- Lange Zeiten (PF_SLOW) werden im Multiplexer mit der richtigen Zeitbasis verarbeitet.
+- Die Übergangsoptionen schalten den nötigen weichen Übergang automatisch ein.
+- Die Symbolleiste des Zugzielanzeigers ist im Studio bündig ausgerichtet.
+
+## Version 6.89 (2026-12-28): Extensions schneller ändern, Schaltzustände schonender speichern
+
+Hinweis: Bei ESP32 und Pico wird nach dem Update beim ersten Hochladen einmal die ganze Firmware übertragen.
+
+Neue Funktionen:
+- ESP32 und Pico: Geänderte Zahlen und Kanäle einer Extension, zum Beispiel die Uhrzeiten des Zeitplans (P_Schedule), werden in wenigen Sekunden übertragen.
+- Reichen die LEDs einer Zeile über das Ende der vorhandenen LEDs hinaus, kommt vor dem Hochladen eine Meldung mit der Zeile.
+- Der Bootloader des Arduino Nano wird immer geprüft. Die Einstellung „Bootloader des Nano beim Prüfen erkennen“ entfällt.
+
+Korrekturen:
+- ESP32 und Pico: LED_to_Var funktioniert auch mit Variablen über 255.
+- ESP32 und Pico: Gespeicherte Schaltzustände werden gesammelt geschrieben. Das schont den Speicher und vermeidet kurze Aussetzer der LEDs. Nach dem Schalten bis zu 10 Sekunden warten, bevor der Strom abgeschaltet wird.
+- Zeilen mit mehr als 6 Einzelkanälen zählen die belegten LEDs am Ende der Kette richtig.
+
+## Version 6.88 (2026-12-28): Korrekturen
+
+Hinweis: Damit die Korrekturen der LichtMaschine wirken, das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Nach dem Hochladen zum rechten Arduino erscheint die Meldung zum Umstecken wieder, und die LichtMaschine wird danach übertragen.
+- Nach Fehlern in der Konfiguration (Haus-Zeiten, zu viele Eingangskanäle, InCnt) wird nicht mehr hochgeladen.
+- Lässt sich die Kopfdatei nicht schreiben, kommt eine Meldung und die bisherige Datei bleibt erhalten.
+- Anlagen, die länger als 49 Tage ohne Neustart laufen: Sound-Module, Tag/Nacht-Zeitgeber und Status-LED arbeiten weiter richtig.
+- Arduino Nano: Gespeicherte Schaltzustände werden auch bei mehr als 14 Tastern oder Schaltern in einer Zeile wiederhergestellt.
+- DMX am ESP32: Bei vielen Kanälen werden die letzten Kanäle nicht mehr verfälscht.
+- Wird ein Gerät abgezogen und ein anderes am selben Anschluss angesteckt, prüft das Programm das neue Gerät.
+- macOS: Der Bootloader des Nano wird erkannt.
+- Rückmelder Adressen für den ATTiny CAN GBM werden wieder verarbeitet.
 
 ## Version 6.87 (2026-12-27): Geräteauswahl und rechter Arduino
 

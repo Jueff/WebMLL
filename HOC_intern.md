@@ -1,5 +1,5 @@
-Datei-Version: 1.293 (2026-12-27) - HOC_intern.md
-Stand: Version 6.87
+Datei-Version: 1.297 (2026-12-28) - HOC_intern.md
+Stand: Version 6.90
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,146 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.90 (2026-12-28): Pull Request 406 (moosbewohner), Editoren
+
+**Anlass.** Dritter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests, mit Korrektur der Zeitprüfung.
+
+**Umsetzung.**
+- **Schneller:** Eine Änderung in der Timeline berechnet die Ausgabe einmal statt mehrfach. Die Kompatibilitätsgrafik entsteht bei Bedarf, die Kontextmenüs der Zellen erst beim Öffnen.
+- **Kanalanzahl:** Übernahme mit Enter oder beim Verlassen des Felds, bei Mauspfeilen zwei Sekunden nach dem letzten Klick. Würden belegte Kanalzeilen entfernt, fragt das Programm: „Duplizieren und reduzieren“, „Trotzdem reduzieren“, „Abbrechen“. Die Kopie ist eine weitere Timeline in derselben Arbeitsmappe.
+- **Zeiten:** Neue Eingaben werden geprüft, höchstens 17 Minuten. Ungültige Eingaben überschreiben den letzten gültigen Wert nicht.
+- **Multiplexer:** PF_SLOW wird mit Faktor 16 ausgewertet, auch bei numerischen Flags (`pattern_timebase.py`).
+- **Anzeige:** Gemeinsame Meldung „Bitte warten …“ (`web_busy.py`) in Timeline Editor, Multiplexer und Zugzielanzeiger. Beschreibung unter den Einstellungen neben der Pattern-Ausgabe, Erklärungen in der Goto-Auswahl, eingerückte Übergangsoptionen.
+- **Beim Übernehmen geändert:** Der Pull Request verlangte immer eine Einheit und nahm nur ms, sec, sek und min an. Bisher gültige Eingaben wie `500`, `2 s` und `1 Minute` wurden damit abgelehnt. Jetzt gelten dieselben Einheiten wie in `parse_duration`, eine Zahl ohne Einheit gilt als ms. Fehlertext, Tooltip und Standardhilfe sind in allen sieben Sprachen angepasst.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Timeline Editor im Browser (Chromium, englische Oberfläche) mit NiceGUI 4.1.0 geprüft: `500` wird zu `500 ms`, `2 s` und `1 Minute` werden angenommen, `18 Min` wird mit Meldung abgelehnt; Rückfrage beim Verringern der Kanäle, Abbrechen lässt die Kanalzahl stehen. Eingabe und Rückfrage auch mit NiceGUI 3.19.0 (Python 3.10) im Browser geprüft. Fünf Tests laufen nur mit NiceGUI 4 (`test_editor_waiting`, `test_timeline_channel_reduction`, `test_timeline_description_layout`, `test_timeline_performance`, `test_zugziel_toolbar`), weil NiceGUI 3 im Test eine laufende Ereignisschleife verlangt. `test_firmware_build` am 2026-12-28 im Container auf Stand 6.90: 17 von 17 (nur Übersetzen, enthält auch die Firmware-Änderungen aus 6.88 und 6.89). Nicht geprüft: Hardware, Linux-Desktop, macOS, iPad, Übersetzungen durch Muttersprachler.
+
+**Neue Punkte für die Checkliste:**
+- Mehrstellige Kanalanzahl eintippen: Übernahme erst mit Enter oder beim Verlassen, bei Mauspfeilen zwei Sekunden nach dem letzten Klick.
+- Kanalanzahl verringern, wenn die unteren Zeilen belegt sind: Rückfrage mit drei Möglichkeiten. Abbrechen erhält alles, Duplizieren legt eine vollständige Kopie an.
+- Zeiten `500`, `100ms`, `2 s`, `2Sek`, `1 Minute` und `17 Min` eingeben: alle gültig. `17.1 Min` wird mit Erklärung abgelehnt.
+- Pattern mit langen Schritten in den Multiplexer übernehmen: Die Ablaufdauer bleibt erhalten.
+- Eigene Beschreibung bearbeiten, Blatt wechseln und wieder öffnen: genau ein Editor, eigene Notizen bleiben.
+- Bei ausgeschaltetem Übergang eine graue Unteroption anklicken: Der weiche Übergang wird eingeschaltet.
+- Beispiele laden, Multiplexer-Import und Geräteabfrage des Zugzielanzeigers starten: „Bitte warten“ erscheint und verschwindet danach wieder.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/timeline_editor.py` | 1.14 | Kanalanzahl, Zeitprüfung, Goto-Hilfen, Anordnung; 1.14 = Korrektur der Zeitprüfung |
+| `_web/web_timeline.py` | 1.20 | Ladeanzeige, Beschreibung, Sicherungskopie, Standardhilfe |
+| `_web/timeline_bridge.py`, `timeline_cells.py` | 1.04, 1.03 | einmalige Berechnung, Kontextmenüs bei Bedarf |
+| `_web/web_busy.py` | 1.00 | neu: „Bitte warten …“ |
+| `_web/multiplexer_app.py`, `multiplexer_core.py` | 1.01, 1.01 | Ladeanzeige, PF_SLOW |
+| `pattern_timebase.py` | 1.00 | neu: gemeinsame Zeitbasis |
+| `_web/web_zugziel.py`, `web_zugziel_tools.py` | 1.02, 1.01 | Ladeanzeige, Symbolleiste |
+| `headless/headless_pattgen.py` | 1.28 | Grafik bei Bedarf |
+| `ExcelAPI/P01_Worksheetcalc.py` | 1.01 | Eingangsparameter im ersten Durchlauf |
+| `csv/Web_Languages.csv` | | neue Texte |
+| `images_btn/Timeline_import.png`, `Timeline_export.png` | | neue Symbole |
+| Wiki: `patterngenerator` 1.10, `seiten_update` 1.43 | | Kanalanzahl, Zeiten, Beschreibung |
+| `webmobaledlib.py` | 6.90 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | zehn neue Testdateien zu Timeline, Zeitbasis und Ladeanzeige; angepasst: `test_multiplexer`, `test_zugziel_toolbar` |
+
+## 6.89 (2026-12-28): Pull Requests 388, 396, 398, 399, 405 (Jueff)
+
+**Anlass.** Zweiter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests: Firmware und Generator.
+
+**Umsetzung.**
+- **388 (Issue 383):** ESP32 und Pico: Die Argumente der Extensions (zum Beispiel die Uhrzeiten von P_Schedule) stehen in der Konfigurationsdatei (`Ext_Par_Tab`, höchstens 64). Die Firmware legt die Extensions mit `SETUP_EXTENSIONS()` nach dem Laden der Datei an. Bei den Typen Var, InpVar und # kommen Zahlen und Namen in die Datei, bei leerem Typ und PinNr nur Zahlen. Ausdrücke wie `14+1` und Pin-Namen bleiben im Programm und brauchen weiter den vollen Upload.
+- **398:** `LED2Var_Tab_T.Var_Nr` hat auf ESP32 und Pico 16 Bit. Vorher brach der normale Build bei Variablen über 255 ab, beim schnellen Upload wurde die falsche Variable geschaltet.
+- **Dateiformat 11, `SIG_SALT` mlldyn-7** (388 und 398 zusammen): ESP32 und Pico brauchen nach dem Update einmal einen vollen Upload.
+- **405 (Issue 324):** ESP32 und Pico merken geänderte Schaltzustände vor und schreiben sie gesammelt: nach 2 s ohne Änderung, spätestens nach 10 s, mit mindestens 10 s Abstand. `persistence_flush()` schreibt sofort vor jedem gewollten Neustart und vor `EEPROM.begin()`. Bei Stromausfall oder Reset von außen können die letzten 2 s fehlen, bei häufigem Schalten bis zu 10 s. Der Nano schreibt nur geänderte Bytes.
+- **396:** Der Haken „Bootloader des Nano beim Prüfen erkennen“ entfällt, der Bootloader wird immer geprüft.
+- **399:** `M06_LED_Range.py` prüft für jedes Makro, ob es LEDs außerhalb von `leds[]` liest oder schreibt, auch `LED_to_Var`. Meldung mit Zeile, dann keine Kopfdatei. Zeilen mit mehr als 6 Einzelkanälen (`ConstrWarnLight9`) zählen jetzt 3 statt 2 LEDs (nur die Gesamtzahl, LED-Nummern verschieben sich nicht).
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 388 = 1.40, 399 = 1.41; `headless_dyn_config.py`: 398 = 1.19; `MLLDynConfig.h`: 398 = 1.12, 405 = 1.13; `MLLAdminCommunication.h`: 405 = 1.08; `select_com_port.py`, `M07_COM_Port.py`, `M07_COM_Port_New.py`: 396 = 1.77, 1.34, 1.51). Zwei Tests an den gemeinsamen Stand angeglichen. Wiki und Checkliste (Punkte 162 bis 164, 166) ohne den Haken.
+
+**Bekannte Grenzen.**
+- `Herz_BiRelais_V1_CD` und `Herz_BiRelais_I_V1_CD` schreiben in die folgende LED, gezählt wird eine. Als letzte Zeile kommt jetzt die Fehlermeldung, Abhilfe ist eine Reserve-LED dahinter.
+- Steht ein Kanal-Name in einem Ausdruck (`Var1+1`) und ändert sich nur seine Nummer, kann die Firmware den alten Wert behalten (wie bisher).
+- `Update_LED2Var()` zählt mit 8 Bit: mehr als 255 Zeilen mit `LED_to_Var` sind nicht möglich (wie bisher).
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Prüflauf von 399 über 154 Makros aus `Lib_Macros.csv` ohne unberechtigte Meldung außer bei CopyLED mit eingesetzten Maximalwerten. Angaben von Jueff: 388 an Nano, Pico und ESP32 geprüft. Nicht geprüft: Hardware für 398, 405 und den gemeinsamen Stand.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 oder Pico: Zeitplan (P_Schedule) hochladen, dann nur eine Uhrzeit ändern und wieder hochladen: Nur die Konfiguration wird übertragen, die LichtMaschine schaltet zur neuen Uhrzeit. Mit `14+1` statt `15` wird die ganze Firmware übertragen.
+- Zeitplan am Nano: Der Upload läuft wie bisher.
+- `LED_to_Var` mit einer Variable über 255 auf ESP32 oder Pico, normal und mit schnellem Upload: Die Zeile, die auf die Variable reagiert, schaltet beide Male.
+- Schaltzustände speichern, ESP32 und Pico: 10 s nichts schalten, einen Ausgang schalten, 3 s warten, Strom aus und an: Der Zustand ist wieder da. Mit und ohne DCC.
+- Ausgang schalten und sofort eine Konfiguration mit dem schnellen Upload laden: Der Zustand bleibt erhalten.
+- Schaltzustände speichern, Nano: Der Zustand ist nach Strom aus und an wieder da.
+- Makro mit mehreren LEDs über das Ende der LEDs hinaus eintragen: Meldung mit Zeile, es wird nicht hochgeladen.
+- Nano mit altem und neuem Bootloader: Beide werden erkannt, den Haken in den Spezialeinstellungen gibt es nicht mehr.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.89 | 388, 398, 405 |
+| `LEDs_AutoProg/LEDs_AutoProg.h` | // v6.89 | mitgelieferte Kopfdatei (398) |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.13 | Argumente der Extensions (388), Format 11 (398), Speichern vor dem Neustart (405) |
+| `LEDs_AutoProg/persistence.h` | 1.01 | gesammelt schreiben (405) |
+| `LEDs_AutoProg/MLLAdminCommunication.h`, `ESP32Extensions.h` | 1.08, 1.05 | Speichern vor dem Neustart (405) |
+| `headless/headless_dyn_config.py` | 1.19 | Format 11 (388, 398) |
+| `proggen/M38_Extensions.py` | 1.12 | `SETUP_EXTENSIONS()`, `Ext_Par_Tab` (388) |
+| `proggen/M10_Par_Description.py` | 1.04 | `Get_Par_Type` (388) |
+| `proggen/M06_Write_Header.py` | 1.41 | 388, 399 |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.05 | `inch_t` (398) |
+| `proggen/M06_LED_Range.py` | 1.00 | neu (399) |
+| `proggen/M07_COM_Port.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py` | 1.34, 1.51, 1.74 | Haken entfällt (396) |
+| `_web/forms/select_com_port.py`, `_web/web_tabs.py` | 1.77, 1.54 | ebenso (396) |
+| `csv/Languages.csv`, `csv/Web_Languages.csv` | | Texte zu 396 und 399 |
+| `install/ANLEITUNG_Installation.md` | 6.89 | ohne den Haken |
+| `install/BETATEST_Checkliste.md` | 5.00 | ohne den Haken |
+| Wiki: `wz_programm_einstellungen` 1.33, `pg_arduino` 1.32, `fehlersuche` 1.26, `erstes_programm` 1.20, `seiten_update` 1.42 | | ohne den Haken |
+| `webmobaledlib.py` | 6.89 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | neu: `test_dyn_config_ext`, `test_led2var_varnr`, `test_led_bereiche` (ersetzt `test_copynleds`), `test_status_gesammelt_speichern`; angepasst: `test_dyn_config`, `test_dyn_config_stromausfall`, `test_detect_baudrate_platform` und die Tests zu 396 |
+
+## 6.88 (2026-12-28): Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff)
+
+**Anlass.** Harold, 2026-12-28: alle neuen Pull Requests außer 407 in drei Versionen übernehmen. 6.88 enthält die Korrekturen. 407 (Fake-Geräte) bleibt offen.
+
+**Umsetzung.**
+- **385 (Issue 373):** Zeitvergleiche der Form `millis() >= Ziel` waren nach dem Überlauf von `millis()` (49,7 Tage) falsch. Jetzt `millis() - Start >= Dauer`. Der Tag/Nacht-Zeitgeber rechnet mit ganzen Millisekunden.
+- **386:** `ShowDialog` benutzte im alten Dialog `tr`, das es nur im neuen Dialog gibt (`UnboundLocalError`, seit 1.70). Betroffen war die Meldung zum Umstecken nach dem Upload auf den rechten Arduino.
+- **387:** Nano: Der gespeicherte Wert wird je Typ geprüft (Taster kleiner `InCnt`, Ein/Aus ohne Bits außerhalb der Eingänge). Vorher konnte ein zu großer Tasterwert eine andere Gruppe überschreiben, ab 15 Eingängen wurde nichts wiederhergestellt.
+- **389 (Issue 326):** DMX am ESP32: UART vollständig eingerichtet, ab Core 2.x mit Sendepuffer über `Serial1.setTxBufferSize()`. Das nächste Telegramm wartet auf das Ende des vorigen, ohne zu blockieren.
+- **390 (Issue 382):** Die Kopfdatei entsteht im Speicher (`VBFiles.openMemory`, `saveMemory`) und ersetzt die alte in einem Schritt. Bei einem Schreibfehler kommt die Meldung, die alte Datei bleibt, es wird nicht hochgeladen.
+- **391 (Issue 381):** `M30.EndProg()` bricht in Python nicht ab. Nach Fehlern bei Haus-Zeiten, Eingangskanälen und InCnt wird jetzt nicht mehr hochgeladen.
+- **392:** `Get_RM_Addr` und `Write_ATTINY_GBM_H_if_used` brachen bei Adressen `RM Modul.Port` mit `ValueError` und `TypeError` ab.
+- **393 (Issue 329):** macOS: Die feste Baudrate 19200 bei der Erkennung des Bootloaders ist entfernt.
+- **395 (Issue 334):** Gemerktes zu einem Anschluss (Chip, Prüfung mit esptool, Bestätigung eines anderen Geräts) wird beim Abziehen vergessen. Das Betriebssystem meldet das An- und Abstecken (`headless_port_events.py`), ohne Abfragen in Zeitabständen.
+- **397:** ESP32 und Pico: `Get_Input()` und `Set_Input()` prüfen die Kanalgrenze.
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 390 = 1.37, 391 = 1.38, 392 = 1.39; `select_com_port.py`: 386 = 1.75, 395 = 1.76). History dort auf 30 Einträge begrenzt.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Die Meldung beim An- und Abstecken lässt sich unter Linux einrichten. Angaben von Jueff: 387 am Nano geprüft, 389 am ESP32 und ESP32-S3 gemessen, 395 unter Windows am Gerät geprüft. Nicht geprüft: Übersetzen der Firmware (385, 389, 397), macOS (393, 395), Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Konfiguration mit Sound-Modul und Tag/Nacht-Zeitgeber hochladen: Die Töne kommen wie bisher, ein Modelltag dauert so lange wie eingestellt.
+- DMX am ESP32 mit 512 Kanälen, DMX-Gerät auf einer der letzten Adressen (zum Beispiel 510): kein Flackern, richtige Werte.
+- Programm für den rechten Arduino hochladen: Danach kommt die Meldung zum Umstecken, dann wird die LichtMaschine übertragen.
+- Minimale Zeit größer als maximale Zeit bei den Haus-Zeiten eintragen und hochladen: Fehlermeldung, es wird nicht hochgeladen.
+- ESP32 abziehen und ein anderes Gerät am selben Anschluss anstecken, dann Setup übertragen: Das neue Gerät wird geprüft (Windows, Linux, macOS).
+- macOS mit Nano (alter und neuer Bootloader): „Board und USB Port erkennen“ stellt die richtige Variante ein.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.88 | Tag/Nacht-Zeitgeber (385), gespeicherte Werte am Nano (387) |
+| `LEDs_AutoProg/SoundPlayer.h`, `JQ6500SoundPlayer.h`, `MP3TF16PSoundPlayer.h` | // v6.88 | `setWait()` statt `waitUntil` (385) |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.07 | Zeitgrenze beim Empfang (385) |
+| `libraries/MobaLedLib/src/CommInterface.cpp`, `Check_UpdateTime.h`, `examples/23_A.DCC_Interface` | // v6.88 | Status-LED, Messintervall (385) |
+| `libraries/MobaLedLib/src/DMXInterface.cpp` | 27.12.26 | UART und Telegrammabstand (389) |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp` | 27.12.26 | Kanalgrenze (397) |
+| `sicherungsverteiler/firmware/src/main.cpp` | // v6.88 | Farbleiste (385) |
+| `simulator_linux/sim_ext_gen.py` | 1.03 | Zeitgeber wie in der `.ino` (385) |
+| `proggen/M06_Write_Header.py` | 1.39 | 390, 391, 392 |
+| `vb2py/vbclasses.py` | 1.07 | `openMemory`, `saveMemory` (390) |
+| `proggen/M07_COM_Port.py` | 1.33 | Baudrate unter macOS (393) |
+| `proggen/M07_COM_Port_New.py` | 1.50 | `Forget_Stale_Confirmed` (395) |
+| `_web/forms/select_com_port.py` | 1.76 | Absturz (386), Bestätigung erst nach der Typfrage (395) |
+| `headless/headless_port_events.py` | 1.00 | neu (395) |
+| `headless/headless_ports.py`, `headless_usb_detect.py` | 1.01, 1.11 | Gemerktes vergessen (395) |
+| `_web/main/main_page.py`, `upload.py`, `_web/web_serial.py` | 1.08, 1.05, 1.55 | ebenso (395) |
+| `webmobaledlib.py` | 6.88 | Start der Meldungen (395), `VERSION`, `REQUIRED_FILES` |
+| Tests | 1.00 | neu: `test_millis_ueberlauf`, `test_dmx_interface`, `test_header_schreibfehler`, `test_header_abbruch`, `test_attiny_gbm_filter`, `test_detect_baudrate_platform`, `test_geraete_vergessen`; geändert: `test_dcc_geraeteauswahl`, `test_status_speichern`, `test_headless_ports` |
 
 ## 6.87 (2026-12-27): Pull Requests 376 bis 379 (Jueff), Issue 282
 
@@ -24,7 +164,7 @@ Pfade beziehen sich auf den Ordner `python`.
   - 377: ein doppelt stehendes `self.Show()` in `options.py` entfernt.
   - Dateiversionen und Markierungen neu nummeriert (`M07_COM_Port_New.py`: 376 = 1.47, 377 = 1.48, 378 = 1.49; `select_com_port.py`: 1.72, 1.73, 1.74).
 
-**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Nicht geprüft: Übersetzen der Firmware (379), Oberfläche im Browser, alles an Hardware.
+**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Firmware-Build-Test unter Linux: 17 von 17 Varianten übersetzt, darunter ESP32 und ESP32-S3 mit OTA (dort ist die Änderung aus 379 enthalten). Nicht geprüft: Oberfläche im Browser, alles an Hardware.
 
 **Neue Punkte für die Checkliste:**
 - Geräteauswahl mit Nano, ESP32 und Pico öffnen: Die Typen erscheinen nach höchstens etwa 2 s.

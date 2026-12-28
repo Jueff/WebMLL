@@ -1,18 +1,12 @@
-# Datei-Version: 6.87 (2026-12-27) - webmobaledlib.py
+# Datei-Version: 6.90 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.87
-# Last Update:    2026-12-27
+# Version:        6.90
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
-#                     Nur VERSION und REQUIRED_FILES.
-#   6.59  2026-12-23  PR 292: Geraeteauswahl mit einer generischen Regel (web_device_rules 1.00, web_form_comport 1.63, web_startpage 1.21, M07_COM_Port_New 1.37, M08_ARDUINO 1.61).
-#                     Nur VERSION und REQUIRED_FILES.
-#   6.60  2026-12-23  PR 293: Reiter Sicherungsverteiler PRO (web_sicherungsverteiler 1.00, headless_sicherungsverteiler 1.04, M08_ARDUINO 1.62), Erkennungsregeln bei den Plattformen (headless_usb_detect 1.07).
-#                     Reiter eingehaengt, gemeinsame Funktion apply_size der Werkzeugleiste. Zeilen mit '# v6.60'
 #   6.61  2026-12-23  PR 297 (Jueff): Sketch LEDs_AutoProg braucht auf dem Nano rund 1,9 kByte weniger Flash, 'Alle LEDs aus' im Farbtest wirkt auch am Nano
 #                     (LEDs_AutoProg.ino Speicher 1.00). Nur VERSION. Zeilen mit '# v6.61'
 #   6.62  2026-12-23  Issue 241, Schritt A: 109 nicht mehr benutzte Dateien des alten Tk-Programms entfernt (XLA_Application 1.29).
@@ -42,6 +36,9 @@
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 #   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 #   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
+#   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
+#   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
+#   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -422,6 +419,17 @@ REQUIRED_FILES = {  # v1.75
     "_web/forms/options.py": "1.107", "_web/forms/select_com_port.py": "1.74",
     "headless/headless_esp32_ota.py": "1.26", "headless/headless_firmware_identity.py": "1.01", "proggen/M07_COM_Port.py": "1.32", "proggen/M07_COM_Port_New.py": "1.49",
     "proggen/M08_ARDUINO.py": "1.73", "proggen/M08_Install_FastBootLoader.py": "1.06",  # v6.87 (Pull Requests 376 bis 379, Issue 282)
+    "_web/forms/select_com_port.py": "1.76", "_web/main/main_page.py": "1.08", "_web/main/upload.py": "1.05", "_web/web_serial.py": "1.55",
+    "headless/headless_port_events.py": "1.00", "headless/headless_ports.py": "1.01", "headless/headless_usb_detect.py": "1.11",
+    "proggen/M06_Write_Header.py": "1.39", "proggen/M07_COM_Port.py": "1.33", "proggen/M07_COM_Port_New.py": "1.50",
+    "simulator_linux/sim_ext_gen.py": "1.03", "vb2py/vbclasses.py": "1.07",  # v6.88 (Pull Requests 385 bis 387, 389 bis 393, 395, 397)
+    "_web/forms/select_com_port.py": "1.77", "_web/web_tabs.py": "1.54", "headless/headless_dyn_config.py": "1.19",
+    "proggen/M06_LED_Range.py": "1.00", "proggen/M06_Write_Header.py": "1.41", "proggen/M06_Write_Header_LED2Var.py": "1.05",
+    "proggen/M07_COM_Port.py": "1.34", "proggen/M07_COM_Port_New.py": "1.51", "proggen/M08_ARDUINO.py": "1.74",
+    "proggen/M10_Par_Description.py": "1.04", "proggen/M38_Extensions.py": "1.12",  # v6.89 (Pull Requests 388, 396, 398, 399, 405)
+    "ExcelAPI/P01_Worksheetcalc.py": "1.01", "_web/multiplexer_app.py": "1.01", "_web/timeline_bridge.py": "1.04", "_web/timeline_cells.py": "1.03",
+    "_web/timeline_editor.py": "1.14", "_web/web_busy.py": "1.00", "_web/web_timeline.py": "1.20", "_web/web_zugziel.py": "1.02",
+    "_web/web_zugziel_tools.py": "1.01", "headless/headless_pattgen.py": "1.28", "multiplexer_core.py": "1.01", "pattern_timebase.py": "1.00",  # v6.90 (Pull Request 406)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -971,7 +979,10 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
 # VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
 # VERSION = "6.86 (2026-12-27)"  # v6.86 (entfallen)
-VERSION = "6.87 (2026-12-27)"  # v6.87
+# VERSION = "6.87 (2026-12-27)"  # v6.87 (entfallen)
+# VERSION = "6.88 (2026-12-28)"  # v6.88 (entfallen)
+# VERSION = "6.89 (2026-12-28)"  # v6.89 (entfallen)
+VERSION = "6.90 (2026-12-28)"  # v6.90
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1631,6 +1642,8 @@ def main():
         run_args["reconnect_timeout"] = RECONNECT_TIMEOUT
     import proggen.M39_Simulator as M39sim  # v6.28
     M39sim.PrepareCacheAtStart(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration"))  # v6.28: Cache-Ordner aufraeumen
+    from headless import headless_port_events, headless_ports  # v6.88: Issue 334
+    headless_port_events.start(headless_ports.recheck)  # v6.88: Issue 334: beim An- oder Abstecken gemerkte Geräte vergessen
     try:  # v5.42
         ui.run(**run_args)
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)

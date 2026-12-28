@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-26) - headless_usb_detect.py
+# Datei-Version: 1.11 (2026-12-27) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.10
-# Last Update:    2026-12-26
+# Version:        1.11
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-27  Issue 334: Gemerktes zu einem Anschluss (bestätigter Chip, CHIP_CHECKED) wird vergessen, wenn der Anschluss verschwindet oder dort andere USB-Daten stehen (usb_signature, forget_stale). Zeilen mit '# v1.11'
 #   1.10  2026-12-26  Issue 328: chip_for_device sucht den Anschluss in der gemeinsamen Anschlussliste (headless_ports), comports bleibt für Tests. Zeilen mit '# v1.10'
 #   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -278,12 +279,39 @@ def chip_for_port(port, base_dir=None):  # v1.04
 
 
 VERIFIED = {}  # v1.04: Anschluss (gross) -> mit esptool bestaetigter Chip (ESP32 oder ESP32S3) fuer diesen Programmlauf
+CHIP_CHECKED = set()  # v1.11: Anschlüsse (groß), an denen esptool den Chip schon geprüft hat (web_serial.chip_check_needed)
+_SIGNATURES = {}  # v1.11: Anschluss (groß) -> USB-Daten des Geräts, zu dem der Chip bestätigt wurde
+
+
+def usb_signature(port):  # v1.11
+    """USB-Daten, an denen ein anderes Gerät unter demselben Anschlussnamen auffällt. Viele USB-Wandler haben keine eigene Seriennummer: sicher ist nur das Abziehen."""  # v1.11
+    return tuple(getattr(port, name, None) for name in ("vid", "pid", "serial_number", "location"))  # v1.11
+
+
+def is_stale(key, signature, present) -> bool:  # v1.11
+    """Gilt Gemerktes zum Anschluss key nicht mehr? present: {Anschluss (groß): usb_signature} aller vorhandenen Anschlüsse.
+    WLAN-Adressen und Links (/dev/serial/...) stehen nie in der Liste und bleiben."""  # v1.11
+    if key.startswith(("IP:", "/DEV/SERIAL/")):  # v1.11
+        return False  # v1.11
+    return key not in present or signature not in (None, present[key])  # v1.11
+
+
+def forget_stale(present):  # v1.11
+    """Bestätigten Chip und esptool-Prüfung zu Anschlüssen vergessen, die es nicht mehr gibt oder an denen ein anderes Gerät steckt"""  # v1.11
+    for key in set(VERIFIED) | set(CHIP_CHECKED):  # v1.11
+        if is_stale(key, _SIGNATURES.get(key), present):  # v1.11
+            VERIFIED.pop(key, None)  # v1.11
+            CHIP_CHECKED.discard(key)  # v1.11
+            _SIGNATURES.pop(key, None)  # v1.11
 
 
 def set_verified_chip(device, chip):  # v1.04
     """Chip eines Anschlusses, den esptool bestaetigt hat ('ESP32' oder 'ESP32S3'); leer oder None loescht den Eintrag"""  # v1.04
     key = str(device or "").upper()  # v1.04
     if chip in ("ESP32", "ESP32S3"):  # v1.04
+        from headless import headless_ports as HP  # erst hier: headless_ports importiert dieses Modul  # v1.11
+        found = HP.find_port(key)  # v1.11: vor dem Eintragen: das Lesen der Liste vergisst Veraltetes
+        _SIGNATURES[key] = usb_signature(found) if found is not None else None  # v1.11
         VERIFIED[key] = chip  # v1.04
     else:  # v1.04
         VERIFIED.pop(key, None)  # v1.04
