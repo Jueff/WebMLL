@@ -1,3 +1,5 @@
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Tag/Nacht-Zeitgeber und LDR-Testausgabe überlaufsicher (millis() nach 49,7 Tagen, Issue 373). Zeilen mit '// v6.88'.
+//                Entfallen: Next_Time_Update, Next_LDR_Update.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
 //                Eingangskanäle über 255 stehen mit 16 Bit in Store_Values. Ungültige Werte werden je Typ geprüft, RestoreStatus() schreibt nichts. Zeilen mit '// v6.85'. Nano unverändert.
 // Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
@@ -2077,10 +2079,10 @@ void setup(){
   //---------------------------
   {
     // Debug print the LDR values
-    static uint32_t Next_LDR_Update = 1000;
-    if (millis() > Next_LDR_Update)
+    static uint32_t Last_LDR_Update = 0;                                                                      // v6.88
+    if (millis() - Last_LDR_Update >= 1000)                                                                   // v6.88
        {
-       Next_LDR_Update = millis() + 1000;
+       Last_LDR_Update = millis();                                                                            // v6.88
        char ds = '-';
        switch (DayState)
          {
@@ -2237,10 +2239,11 @@ void Set_Mainboard_LEDs()
          }
     #endif
 
-    static uint32_t Next_Time_Update = DayAndNightTimer_Period;
-    if (millis() > Next_Time_Update)
+    static uint32_t Last_Time_Update = 0;                                                                     // v6.88
+    const  uint32_t Period = (uint32_t)DayAndNightTimer_Period;   // ganze ms, float wird am Nano ungenau     // v6.88
+    if (millis() - Last_Time_Update >= Period)                    // Differenz: gilt auch über den Überlauf   // v6.88
        {
-       Next_Time_Update += DayAndNightTimer_Period;
+       Last_Time_Update += Period;                                                                            // v6.88
        if (DayState == SunSet)
             {
             if (Darkness < 255)
