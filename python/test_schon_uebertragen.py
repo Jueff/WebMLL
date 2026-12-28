@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - test_schon_uebertragen.py
+# Datei-Version: 1.02 (2026-12-28) - test_schon_uebertragen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_schon_uebertragen.py
 # Path:           test_schon_uebertragen.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  ESP32-Setup steht in proggen/M43_ESP32_OTA.py (Issue 65, Schritt 3)
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-17  Neu (6.41): Schnelles Update, Konfiguration schon aktuell: M42.Already_Current (einmal lesbar), web_log.hold_open
 #                     (Fenster bleibt mindestens 10 s offen, auch bei 'sofort schliessen'), M08.Show_Already_Current (Meldung 10 s), Uebersetzung
@@ -122,6 +123,8 @@ class ShowAlreadyCurrentTests(unittest.TestCase):
     def test_both_paths_call_it(self):
         with open(os.path.join(ROOT, "proggen", "M08_ARDUINO.py"), encoding="utf-8") as fh:
             src = fh.read()
+        with open(os.path.join(ROOT, "proggen", "M43_ESP32_OTA.py"), encoding="utf-8") as fh:  # v1.02: ESP32-Setup
+            src += fh.read()
         self.assertEqual(src.count("if M42.Already_Current():"), 2, "USB (Setup uebertragen) und ESP32-Setup")
 
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.30 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.29
+# Version:        1.30
 # Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30  2026-12-28  Issue 65, Schritt 3: resolve_host aus upload herausgelöst, M43 prüft damit das WLAN-Ziel vor dem Kompilieren. Zeilen mit '# v1.30'
 #   1.29  2026-12-28  Issue 65, Schritt 2: pio, Pakete, Build-Ordner, esptool und espota kommen aus headless_pio.py. Zeilen mit '# v1.29'
 #   1.28  2026-12-28  Issue 65, Schritt 1: run_streaming und cancel_running laufen ueber headless_process.py (UTF-8, Prozessgruppe). WLAN-Upload (espota) zeigt den Fortschritt und laesst sich abbrechen (upload, Parameter report); flash_usb: Abbrechen wirkt auch beim Lesen der Partitionstabelle. Zeilen mit '# v1.28'
 #   1.27  2026-12-27  Testwerkzeug: bei einem Fake wird das Dateisystem nicht gelöscht. Zeilen mit '# v1.27'
@@ -31,7 +32,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.00  2026-11-14  Neu: ESP32-WLAN und OTA ohne Oberflaeche (OTA-Upload mit espota, Build mit PlatformIO oder Arduino Builder, USB-Upload, WLAN-Einrichtung ueber USB, Einstellungen esp32-ota.json)
 #   1.01  2026-11-14  wifi_usb: nach dem Oeffnen des Anschlusses 2,5 s warten (ESP32 startet neu) und den Scan-Befehl bis zur ersten Antwort alle 6 s wiederholen
 #   1.02  2026-11-14  wifi_usb: alles Empfangene wird ins Protokoll geschrieben und in der Fehlermeldung angezeigt (Diagnose: Neustart, Absturz, stille Firmware)
 #   1.03  2026-11-14  wifi_usb: ESP32 vor dem Befehl ueber RTS neu starten (EN) und den Start mitlesen; war er still, kam sonst keine Antwort
@@ -145,6 +145,17 @@ def back_port():  # v1.24
     return HOST_PORT
 
 
+def resolve_host(host):  # v1.30: aus upload, auch fuer die Pruefung vor dem Kompilieren (M43)
+    """IP-Adresse des ESP32; ValueError, wenn der Name nicht aufgeloest wird"""
+    try:
+        address = socket.gethostbyname(host.strip()) if host.strip() else None
+    except (OSError, UnicodeError):  # UnicodeError: Hostname mit zu langem Namensteil
+        address = None
+    if address is None:
+        raise ValueError("IP-Adresse oder Hostname des ESP32 ist ungültig oder nicht erreichbar.")
+    return address
+
+
 @headless_process.operation()  # v1.28: ein Vorgang, Abbrechen wirkt auch vor, zwischen und nach den Versuchen
 def upload(host, password, filename, image, *, pio=None, report=None):  # v1.28
     """Firmware mit espota uebertragen. report bekommt die Ausgabe sofort (mit Fortschritt). Rueckgabe: Rueckgabewert und ganze Ausgabe.
@@ -156,12 +167,7 @@ def upload(host, password, filename, image, *, pio=None, report=None):  # v1.28
         or image[0] != 0xE9
     ):
         raise ValueError("Bitte die kompilierte ESP32-Anwendungsdatei (.bin) auswählen.")
-    try:
-        address = socket.gethostbyname(host.strip()) if host.strip() else None
-    except (OSError, UnicodeError):  # UnicodeError: Hostname mit zu langem Namensteil
-        address = None
-    if address is None:
-        raise ValueError("IP-Adresse oder Hostname des ESP32 ist ungültig oder nicht erreichbar.")
+    address = resolve_host(host)  # v1.30
     from headless.headless_firmware_identity import ensure_target  # v1.22
     ensure_target(address, 'LICHTMASCHINE', wlan=True, password=password)  # v1.22
     if pio:

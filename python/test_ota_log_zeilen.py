@@ -1,26 +1,25 @@
-# Datei-Version: 1.01 (2026-12-28) - test_ota_log_zeilen.py
+# Datei-Version: 1.02 (2026-12-28) - test_ota_log_zeilen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_ota_log_zeilen.py
 # Path:           test_ota_log_zeilen.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  ESP32-Setup steht in proggen/M43_ESP32_OTA.py (Issue 65, Schritt 3). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Die Ausgabe von espota kommt über report (Issue 65, Schritt 1)
 #   1.00  2026-12-20  Neu (Version 6.51): Fehlerzeile von espota ('Error Uploading') und 'OTA-Upload fehlgeschlagen.' stehen in der Logdatei (M08_ARDUINO 1.58)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_ota_log_zeilen.py
 
-Schickt die Ausgaben des OTA-Uploads (M08_ARDUINO, Compile_and_Upload_ESP32_Setup) durch das echte Protokollfenster (WebLog, ohne Browser)
+Schickt die Ausgaben des OTA-Uploads (M43_ESP32_OTA, _upload_wlan) durch das echte Protokollfenster (WebLog, ohne Browser)
 und prueft, welche Zeilen im Logger webmobaledlib.arduino ankommen."""
-import ast
 import logging
 import os
 import sys
-import textwrap
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
@@ -28,6 +27,7 @@ for _m in ("nicegui", "nicegui.ui", "nicegui.run"):
     sys.modules.setdefault(_m, MagicMock())
 
 from _web import web_log  # noqa: E402
+import proggen.M43_ESP32_OTA as M43  # noqa: E402  # v1.02
 
 ESPOTA_FEHLER = ("16:03:23 [INFO]: Upload size: 971552\nSending invitation to 192.168.2.20\nAuthenticating...OK\n"
                  "16:03:24 [INFO]: Waiting for device...\nUploading" + "." * 550 + "\n16:04:07 [ERROR]: Error Uploading")
@@ -44,17 +44,6 @@ class _Sammler(logging.Handler):
         self.zeilen.append(record.getMessage())
 
 
-def _ota_block():
-    """Die Zeilen des OTA-Blocks aus M08_ARDUINO (Aufrufe von log.add_text_to_textwindow) als Quelltext."""
-    with open(os.path.join(ROOT, "proggen", "M08_ARDUINO.py"), encoding="utf-8") as fh:
-        text = fh.read()
-    start = text.index('log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"), "\\n")')
-    start = text.rindex("\n", 0, start) + 1
-    ende = text.index("config_ok = result == 0 and", start)
-    ende = text.rindex("\n", 0, ende) + 1
-    return textwrap.dedent(text[start:ende])
-
-
 def _ausfuehren(result, output):
     log = web_log.WebLog(MagicMock())
     sammler = _Sammler()
@@ -67,10 +56,8 @@ def _ausfuehren(result, output):
                 report(part)
             return result, output
         ota = MagicMock(upload=upload, NO_RESPONSE="No response from device", HOST_PORT=32323)
-        code = _ota_block()
-        ast.parse(code)
-        exec(code, {"log": log, "tr": lambda t, **kw: t.format(**kw) if kw else t, "headless_esp32_ota": ota,
-                    "host": "192.168.2.20", "upload_password": "", "image": b"", "pio": None, "firewall_hint": "Firewall {port}"})
+        with patch.object(M43, "headless_esp32_ota", ota), patch.object(M43, "_tr", lambda t, **kw: t.format(**kw) if kw else t):  # v1.02
+            M43._upload_wlan(log, "192.168.2.20", "", b"", None, "Firewall {port}")  # v1.02
     finally:
         web_log.arduino_log.removeHandler(sammler)
         web_log.arduino_log.setLevel(old_level)
