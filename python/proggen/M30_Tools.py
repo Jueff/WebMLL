@@ -1,9 +1,9 @@
-# Datei-Version: 1.05 (2026-12-25) - M30_Tools.py
+# Datei-Version: 1.06 (2026-12-28) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.05
-# Last Update:    2026-12-25
+# Version:        1.06
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.03  2026-12-15  Kommentar in Test_Get_Platform_String: Pin-Listen brauchen keine Leerzeichen am Anfang und Ende mehr (M06_Write_Header_SW 1.20). Zeile mit '# v1.03'
 #   1.04  2026-12-15  Get_Current_Platform_String/Bool/Int lesen die Spalte nach M02a.Get_PlatformKey (ESP32S3 hat eigene Pins); Plattformen, die im Blatt Platform_Parameters fehlen (ESP32S3), werden aus csv/Platform_Parameters.csv gelesen (Csv_Platform_Value); die Zeile Parent nennt die Eltern-Plattform (ESP32S3: ESP32), deren Wert fuer jede leere Zelle gilt. Pin-Listen (*_Pins) duerfen Bereiche x-y enthalten (Expand_Pin_Ranges). Zeilen mit '# v1.04'
 #   1.05  2026-12-25  Get_Platform_String merkt sich auch fehlende Parameter (Aufrufe mit Silent): vorher wurde das ganze Blatt Platform_Parameters bei jedem Senden an die LichtMaschine elfmal durchsucht, Farb Test und Reiterwechsel waren langsam. Zeilen mit '# v1.05'
+#   1.06  2026-12-28  Issue 400: Get_Platform_String liest alle Plattformen aus csv/Platform_Parameters.csv (mit Vererbung über Parent). Zeilen mit '# v1.06'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1461,7 +1462,7 @@ def _Csv_Platform_Load():  # v1.04: liest csv/Platform_Parameters.csv einmal (Ca
             Debug.Print(r'csv/Platform_Parameters.csv nicht gelesen')  # v1.04
 
 def Csv_Platform_Value(PlatformKey, ParName):  # v1.04
-    # Wert einer Plattform, die nur in csv/Platform_Parameters.csv steht (zum Beispiel ESP32S3: das Blatt Platform_Parameters in Prog_Generator_MobaLedLib.xlsm hat nur AM328, ESP32 und PICO).
+    # Wert einer Plattform aus csv/Platform_Parameters.csv, der einzigen Quelle der Plattform-Parameter (Issue 400).  # v1.06
     # Rueckgabe: der Text der Zelle, None wenn es die Spalte oder den Parameter nicht gibt. Ist die Zelle leer und hat die Plattform in der Zeile Parent eine Eltern-Plattform (ESP32S3: ESP32), gilt der Wert der Eltern-Plattform (auch ueber mehrere Stufen).  # v1.04
     # Ein Wert mit = wird erst in Get_Platform_String aufgeloest, und zwar in der Plattform, nach der gefragt wurde (nicht in der Eltern-Plattform).  # v1.04
     _Csv_Platform_Load()  # v1.04
@@ -1543,40 +1544,59 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     MissingKey = r'?' + PlatformKey + r'|' + ParName  # v1.05: Merker fuer einen Parameter, der im Blatt fehlt oder leer ist
     if Silent and MissingKey in PlatformParams:  # v1.05: ohne Silent weiter suchen, damit die Fehlermeldung kommt
         return fn_return_value  # v1.05
-    Sh = PG.ThisWorkbook.Sheets(M02.PLATFORMS_SH)
-    r = Sh.Range(Sh.Cells(PlatformKey_ROW, PlatformKey_COL), Sh.Cells(PlatformKey_ROW, PlatformKey_COL + 99))
-    f = r.Find(What= PlatformKey, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
-    if f is None:
-        csv_value = Csv_Platform_Value(PlatformKey, ParName)  # v1.04: Plattform nur in csv/Platform_Parameters.csv (ESP32S3)
-        if csv_value is not None:  # v1.04
-            if EmptyCheck and csv_value == r'':  # v1.04
-                Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')  # v1.04
-                if not Silent:  # v1.04
-                    Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)  # v1.04
-                return fn_return_value  # v1.04
-            if Left(csv_value, 1) == r'=':  # v1.04: Verweis auf einen anderen Parameter derselben Plattform
-                csv_value = Get_Platform_String(PlatformKey, Mid(csv_value, 2), EmptyCheck, Silent)  # v1.04
-            PlatformParams[PlatformKey + r'|' + ParName] = csv_value  # v1.04
-            return csv_value  # v1.04
-        Debug.Print(r'Fehlende Plattform ' + PlatformKey)
-        if not Silent:
-            P01.MsgBox(Replace(M09.Get_Language_Str(r'Fehler: Die Plattform "#1#" ist nicht definiert.'), r'#1#', PlatformKey), vbCritical, M09.Get_Language_Str(r'Internal Error'))
-        return fn_return_value
-    Platform_COL = f.Column
-    r = Sh.Range(Sh.Cells(PlatformKey_ROW + 1, PlatformParName_COL), Sh.Cells(LastUsedRowIn(Sh), PlatformParName_COL))
-    f = r.Find(What= ParName, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
-    if f is None:
-        PlatformParams[MissingKey] = True  # v1.05
-        if not Silent:
-            Show_Missing_Platform_Parameter_Error(PlatformKey, ParName)
-        return fn_return_value
-    if EmptyCheck and Sh.Cells(f.Row, Platform_COL) == r'':
-        PlatformParams[MissingKey] = True  # v1.05
-        Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')
-        if not Silent:
-            Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)
-        return fn_return_value
-    fn_return_value = Expand_Pin_Ranges(ParName, Sh.Cells(f.Row, Platform_COL))  # v1.04: Bereiche x-y in Pin-Listen
+    # Sh = PG.ThisWorkbook.Sheets(M02.PLATFORMS_SH)  # v1.06 (entfallen)
+    # r = Sh.Range(Sh.Cells(PlatformKey_ROW, PlatformKey_COL), Sh.Cells(PlatformKey_ROW, PlatformKey_COL + 99))  # v1.06 (entfallen)
+    # f = r.Find(What= PlatformKey, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)  # v1.06 (entfallen)
+    # if f is None:  # v1.06 (entfallen)
+        # csv_value = Csv_Platform_Value(PlatformKey, ParName)  # v1.04: Plattform nur in csv/Platform_Parameters.csv (ESP32S3)  # v1.06 (entfallen)
+        # if csv_value is not None:  # v1.04  # v1.06 (entfallen)
+            # if EmptyCheck and csv_value == r'':  # v1.04  # v1.06 (entfallen)
+                # Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')  # v1.04  # v1.06 (entfallen)
+                # if not Silent:  # v1.04  # v1.06 (entfallen)
+                    # Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)  # v1.04  # v1.06 (entfallen)
+                # return fn_return_value  # v1.04  # v1.06 (entfallen)
+            # if Left(csv_value, 1) == r'=':  # v1.04: Verweis auf einen anderen Parameter derselben Plattform  # v1.06 (entfallen)
+                # csv_value = Get_Platform_String(PlatformKey, Mid(csv_value, 2), EmptyCheck, Silent)  # v1.04  # v1.06 (entfallen)
+            # PlatformParams[PlatformKey + r'|' + ParName] = csv_value  # v1.04  # v1.06 (entfallen)
+            # return csv_value  # v1.04  # v1.06 (entfallen)
+        # Debug.Print(r'Fehlende Plattform ' + PlatformKey)  # v1.06 (entfallen)
+        # if not Silent:  # v1.06 (entfallen)
+            # P01.MsgBox(Replace(M09.Get_Language_Str(r'Fehler: Die Plattform "#1#" ist nicht definiert.'), r'#1#', PlatformKey), vbCritical, M09.Get_Language_Str(r'Internal Error'))  # v1.06 (entfallen)
+        # return fn_return_value  # v1.06 (entfallen)
+    # Platform_COL = f.Column  # v1.06 (entfallen)
+    # r = Sh.Range(Sh.Cells(PlatformKey_ROW + 1, PlatformParName_COL), Sh.Cells(LastUsedRowIn(Sh), PlatformParName_COL))  # v1.06 (entfallen)
+    # f = r.Find(What= ParName, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)  # v1.06 (entfallen)
+    # if f is None:  # v1.06 (entfallen)
+        # PlatformParams[MissingKey] = True  # v1.05  # v1.06 (entfallen)
+        # if not Silent:  # v1.06 (entfallen)
+            # Show_Missing_Platform_Parameter_Error(PlatformKey, ParName)  # v1.06 (entfallen)
+        # return fn_return_value  # v1.06 (entfallen)
+    # if EmptyCheck and Sh.Cells(f.Row, Platform_COL) == r'':  # v1.06 (entfallen)
+        # PlatformParams[MissingKey] = True  # v1.05  # v1.06 (entfallen)
+        # Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')  # v1.06 (entfallen)
+        # if not Silent:  # v1.06 (entfallen)
+            # Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)  # v1.06 (entfallen)
+        # return fn_return_value  # v1.06 (entfallen)
+    # fn_return_value = Expand_Pin_Ranges(ParName, Sh.Cells(f.Row, Platform_COL))  # v1.04: Bereiche x-y in Pin-Listen  # v1.06 (entfallen)
+    _Csv_Platform_Load()  # v1.06: alle Plattformen aus csv/Platform_Parameters.csv (Issue 400)
+    if PlatformKey not in _Csv_Platform_Rows['header']:  # v1.06
+        Debug.Print(r'Fehlende Plattform ' + PlatformKey)  # v1.06
+        if not Silent:  # v1.06
+            P01.MsgBox(Replace(M09.Get_Language_Str(r'Fehler: Die Plattform "#1#" ist nicht definiert.'), r'#1#', PlatformKey), vbCritical, M09.Get_Language_Str(r'Internal Error'))  # v1.06
+        return fn_return_value  # v1.06
+    csv_value = Csv_Platform_Value(PlatformKey, ParName)  # v1.06: leere Zellen mit dem Wert der Eltern-Plattform (Zeile Parent)
+    if csv_value is None:  # v1.06
+        PlatformParams[MissingKey] = True  # v1.06
+        if not Silent:  # v1.06
+            Show_Missing_Platform_Parameter_Error(PlatformKey, ParName)  # v1.06
+        return fn_return_value  # v1.06
+    if EmptyCheck and csv_value == r'':  # v1.06
+        PlatformParams[MissingKey] = True  # v1.06
+        Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')  # v1.06
+        if not Silent:  # v1.06
+            Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)  # v1.06
+        return fn_return_value  # v1.06
+    fn_return_value = csv_value  # v1.06
     # values starting with "=" indicate an indirection, get the referenced value
     if Left(fn_return_value, 1) == r'=': #*HL
         fn_return_value = Get_Platform_String(PlatformKey, Mid(fn_return_value, 2), EmptyCheck, Silent) #*HL

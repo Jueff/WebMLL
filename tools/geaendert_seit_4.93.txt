@@ -659,3 +659,5 @@ python/test_timeline_goto_help.py
 python/test_timeline_performance.py
 python/test_timeline_reload.py
 python/test_timeline_transition_options.py
+python/csv/Libraries.csv
+python/test_tabellen_csv.py
