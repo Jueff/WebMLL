@@ -1,9 +1,17 @@
-Datei-Version: 1.308 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.08
+Datei-Version: 1.309 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.09
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Bibliotheken für die Firmware werden immer im selben, geprüften Stand geladen. Neue Fassungen aus dem Internet können das Hochladen nicht mehr stören. Beim ersten Hochladen werden sie einmal neu geladen.
 
 ## Version 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
 

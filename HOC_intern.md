@@ -1,5 +1,5 @@
-Datei-Version: 1.316 (2026-12-28) - HOC_intern.md
-Stand: Version 7.08
+Datei-Version: 1.317 (2026-12-29) - HOC_intern.md
+Stand: Version 7.09
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,28 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
+
+**Anlass.** Rest von Issue 454 aus dem Code-Review von Jürgen. Harold hat dafür den Firmware-Build-Test beauftragt (2026-12-29).
+
+**Umsetzung.**
+- `WiFiManager`, `LocoNet2` und `AnalogScanner` stehen mit einem festen Commit in der `platformio.ini`, in allen Umgebungen. Es sind die Stände, die PlatformIO am 2026-12-29 ohne Angabe geladen hat, der Inhalt ist verglichen und gleich.
+- `NmraDcc` hat seit 7.08 die feste Version 2.0.17.
+- Die Stände stehen oben in `M08_ARDUINO.py` (`NMRADCC_VERSION`, `WIFIMANAGER_LIB`, `LOCONET2_LIB`, `ANALOGSCANNER_LIB`).
+- PlatformIO lädt die drei Bibliotheken beim ersten Hochladen einmal neu.
+
+**Prüfung.** `test_firmware_build.py` mit PlatformIO 6.1.18: 17 von 17 Varianten bauen (Nano 3, Pico 2, ESP32 8, ESP32-S3 4), damit sind auch die Firmware-Änderungen aus 7.07 übersetzt. @@SUITE@@ **Nicht geprüft:** Hochladen und Betrieb an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Mit PlatformIO auf ESP32 und Pico hochladen (Internet nötig): Die Bibliotheken werden einmal neu geladen, danach geht alles wie bisher.
+- ESP32: WLAN über das Einrichtungsportal einrichten, geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.82 | 454 |
+| `test_codereview_aufraeumen.py` | 1.01 | 454 |
+| `webmobaledlib.py` | 7.09 | VERSION, REQUIRED_FILES |
 
 ## 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
 

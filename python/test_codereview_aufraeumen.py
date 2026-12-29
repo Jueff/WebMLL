@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_codereview_aufraeumen.py
+# Datei-Version: 1.01 (2026-12-29) - test_codereview_aufraeumen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_codereview_aufraeumen.py
 # Path:           test_codereview_aufraeumen.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-29
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-29  Issue 454: alle Bibliotheken der platformio.ini mit festem Stand (Version 7.09). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.08): Issues 454, 459, 460
 # ----------------------------------------------------------------------------------------------
 """Eine Zuordnung von der Platine zur PlatformIO-Umgebung, feste Version von NmraDcc, ParseJSONFile ohne Datei."""
@@ -59,9 +60,14 @@ class Boards(unittest.TestCase):
 
 
 class Rest(unittest.TestCase):
-    def test_nmradcc_has_a_version(self):
+    def test_libraries_have_a_fixed_version(self):  # v1.01
+        for lib in (M08.WIFIMANAGER_LIB, M08.LOCONET2_LIB, M08.ANALOGSCANNER_LIB):  # v1.01
+            self.assertRegex(lib, r"^\w+=https://github\.com/\w+/\w+/archive/[0-9a-f]{40}\.zip$")  # v1.01
         with open(os.path.join(HERE, "proggen", "M08_ARDUINO.py"), encoding="utf-8") as fh:
-            lines = [line for line in fh if "'    NmraDcc" in line and not line.lstrip().startswith("#")]
+            code = [line for line in fh if "VBFiles.writeText" in line and not line.lstrip().startswith("#")]  # v1.01
+        self.assertEqual([line for line in code if "https://github.com" in line and re.search(r"WiFiManager|LocoNet2|AnalogScanner", line)], [])  # v1.01
+        self.assertEqual([sum(name in line for line in code) for name in ("WIFIMANAGER_LIB", "LOCONET2_LIB", "ANALOGSCANNER_LIB")], [2, 2, 3])  # v1.01
+        lines = [line for line in code if "'    NmraDcc" in line]  # v1.01
         self.assertEqual(len(lines), 2)
         self.assertTrue(all("NmraDcc@' + NMRADCC_VERSION" in line for line in lines))
 

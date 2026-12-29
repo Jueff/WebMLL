@@ -1,12 +1,13 @@
-# Datei-Version: 7.08 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.09 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.08
-# Last Update:    2026-12-28
+# Version:        7.09
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.09  2026-12-29  Version 7.09: Bibliotheken für PlatformIO mit festem Stand (Issue 454) Zeilen mit '# v7.09'
 #   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
 #   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
@@ -36,7 +37,6 @@
 #   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
 #   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
 #   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
-#   6.79  2026-12-26  Version 6.79: Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze unter Windows (Issue 333), doppeltes Übertragen, Geräteauswahl. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.79'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -345,7 +345,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_SW.py": "1.24",
     "proggen/M07_COM_Port.py": "1.35",
     "proggen/M07_COM_Port_New.py": "1.51",
-    "proggen/M08_ARDUINO.py": "1.81",
+    "proggen/M08_ARDUINO.py": "1.82",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -971,7 +971,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.05 (2026-12-28)"  # v7.05  # v7.06 (entfallen)
 # VERSION = "7.06 (2026-12-28)"  # v7.06  # v7.07 (entfallen)
 # VERSION = "7.07 (2026-12-28)"  # v7.07  # v7.08 (entfallen)
-VERSION = "7.08 (2026-12-28)"  # v7.08
+# VERSION = "7.08 (2026-12-28)"  # v7.08  # v7.09 (entfallen)
+VERSION = "7.09 (2026-12-29)"  # v7.09
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

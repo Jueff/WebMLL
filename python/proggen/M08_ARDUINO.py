@@ -1,12 +1,13 @@
-# Datei-Version: 1.81 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.82 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.81
-# Last Update:    2026-12-28
+# Version:        1.82
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.82  2026-12-29  Issue 454: WiFiManager, LocoNet2 und AnalogScanner mit festem Stand (Commit) in der platformio.ini. Zeilen mit '# v1.82'
 #   1.81  2026-12-28  Issue 459: die PlatformIO-Umgebung zur Platine kommt überall aus PIO_Environment, eine unbekannte Platine wird gemeldet. Issue 461: nicht benutzte Funktion Create_Start_ESP32_Sub_Linux gelöscht. Zeilen mit '# v1.81'
 #   1.80  2026-12-28  Issues 424 und 425: nach „Ino-Programm nicht vorhanden“ kein Bauen mehr, Name des rechten Arduinos, Abbrechen bei der Frage zum rechten Arduino beendet das Hochladen. Zeilen mit '# v1.80'
 #   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
@@ -41,7 +42,6 @@
 #   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
 #   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
 #   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
-#   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -213,6 +213,10 @@ def Use_Excel_Console():
     return fn_return_value
 
 NMRADCC_VERSION = '2.0.17'  # Issue 454: feste Version, nur bewusst anheben  # v1.81
+# Issue 454: Bibliotheken von GitHub mit festem Commit. Nur bewusst anheben und danach test_firmware_build.py laufen lassen  # v1.82
+WIFIMANAGER_LIB = 'WiFiManager=https://github.com/tzapu/WiFiManager/archive/4131fe617d01d746677e8b909379597162c2ca58.zip'      # Version 2.0.17 und spätere Korrekturen, Stand 2026-02-24  # v1.82
+LOCONET2_LIB = 'LocoNet2=https://github.com/Jueff/LocoNet2/archive/e07ef73af75d55def83f9f1afc6b866b1ab52957.zip'               # Version 2.2.3, Marke master  # v1.82
+ANALOGSCANNER_LIB = 'AnalogScanner=https://github.com/merose/AnalogScanner/archive/dde45a757120abfa91260ea96c66135866b0af83.zip'  # v1.82
 
 def LEDNr_Display_Type():
     #---------------------------------------------
@@ -986,9 +990,11 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'Board = esp32dev', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')  # ' 24.09.24: Hardi: Added "build_" to this and the following lines because the "src_filter" is deprecated
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
-    VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')
+    # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')
-    VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
     
@@ -1004,9 +1010,11 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         if not M38.Write_PIO_Extension(fp2):  # v1.52: die Erweiterungen wie in [env]
             VBFiles.closeFile(fp2)  # v1.52
             return fn_return_value  # v1.52
-        VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]
+        # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]  # v1.82 (entfallen)
+        VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.52: wie [env:esp32]  # v1.82
         VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52
-        VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52
+        # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52  # v1.82 (entfallen)
+        VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.52  # v1.82
         VBFiles.writeText(fp2, 'build_flags =', '\n')  # v1.52
         VBFiles.writeText(fp2, '    -DARDUINO_USB_MODE=1', '\n')  # v1.52
         VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=0', '\n')  # v1.52: Serial am UART-Anschluss (USB-UART-Bruecke)
@@ -1042,7 +1050,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
@@ -1057,7 +1066,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
@@ -1073,7 +1083,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
