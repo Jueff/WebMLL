@@ -1,12 +1,13 @@
-# Datei-Version: 1.56 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.57 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.56
+# Version:        1.57
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.57  2026-12-29  Pico: Start-Firmware mit picotool (headless_pico.flash_uf2) statt Kopieren auf das Laufwerk RPI-RP2. Zeilen mit '# v1.57'
 #   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
 #   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
 #   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
@@ -1296,7 +1297,6 @@ def __Test_Check_If_Arduino_could_be_programmed_and_set_Board_type():
 def Test_IsPicoInBootMode():                                                          # 28.11.2025 Juergen
     """Ist ein Pico im Bootmodus (Laufwerk RPI-RP2) angeschlossen? Dann fragen, ob er mit der Start-Firmware (Boards/Heartbeat.uf2) initialisiert werden soll."""  # v1.01
     import time  # v1.01
-    import proggen.M12_Copy_Prog as M12                                              # hier, nicht oben: sonst ein Kreis der Importe  # v1.02
     if not M08.AskBootPico:
         return
     drive_letters, drive_names, cnt = M30.enum_disk_drives(False)  # v1.01
@@ -1307,9 +1307,10 @@ def Test_IsPicoInBootMode():                                                    
             M08.AskBootPico = False  # v1.01
             return  # v1.01
         M08.AskBootPico = False                                                       # nur einmal fragen; das Laufwerk verschwindet, wenn der Pico neu startet  # v1.01
+        import headless.headless_pico as HP_  # v1.57  # hier, nicht oben: sonst ein Kreis der Importe
         try:  # v1.01
-            M12.FileCopy_with_Check(drive_letters[i] + "/", "Heartbeat.uf2", M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.01
-        except Exception as ex:                                                       # noqa: BLE001  # v1.01
+            HP_.flash_uf2(M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.57  immer picotool, kein Kopieren auf das Laufwerk RPI-RP2
+        except RuntimeError as ex:  # v1.52
             P01.MsgBox(M09.Get_Language_Str("Die Start-Firmware konnte nicht geschrieben werden: ") + str(ex), vbCritical, title)  # v1.01
             return  # v1.01
         time.sleep(3)                                                                 # warten, bis der Pico neu gestartet hat  # v1.01
