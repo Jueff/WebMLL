@@ -1,12 +1,13 @@
-# Datei-Version: 1.63 (2026-12-29) - web_serial.py
+# Datei-Version: 1.64 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.63
+# Version:        1.64
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.64  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.64'
 #   1.63  2026-12-29  Issue 531: connect_monitor gibt den Anschluss bei einem Fehlschlag unter der Verbindungssperre frei (vorher danach, ein parallel geöffneter Anschluss blieb verwaist). Zeilen mit '# v1.63'
 #   1.62  2026-12-29  Issue 531: die automatische Neuverbindung setzt quiet nur noch unter der Verbindungssperre (vorher ohne Sperre, konnte einen Dialog des Anwenders stummschalten). Zeilen mit '# v1.62'
 #   1.61  2026-12-29  Issue 531: connect_if_not_connected prüft unter der Verbindungssperre, verbindet aber außerhalb davon; Fehlermeldungen und Geräteauswahl halten die Sperre nicht mehr. Zeilen mit '# v1.61'
@@ -1805,6 +1806,9 @@ class SerialMixin:
         """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
         wieder aus wie nach dem Öffnen. Pico: siehe _reset_pico. Rückgabe True, wenn der Reset ausgelöst wurde; False bei WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
         with self._conn_lock:  # v1.47
+            if self.cfg_lines is not None:  # v1.64: die Konfiguration wird gerade übertragen; ein Reset würde sie abbrechen (für alle Geräte, nicht nur Pico)
+                logger.info("Reset abgelehnt: die Konfiguration wird gerade übertragen")  # v1.64
+                return False  # v1.64
             kind = self.reset_kind()  # v1.47
             if not kind:  # v1.47
                 return False  # v1.47
