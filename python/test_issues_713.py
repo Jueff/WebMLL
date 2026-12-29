@@ -226,17 +226,17 @@ class SavedWifiTests(unittest.TestCase):
                     f.write(text)
             shutil.copy(os.path.join(HERE, "LEDs_AutoProg", "ESP32WifiUsb.h"), folder)
             write("MLLAdminCommunication.h", "#pragma once\n#include <cstdarg>\n#include <cstdio>\n#define MllReplyLine(port, ...) (printf(__VA_ARGS__), printf(\"\\n\"))\n")
-            write("esp_wifi.h", "#pragma once\ntypedef struct { struct { uint8_t ssid[32]; uint8_t password[64]; } sta; } wifi_config_t;\nenum { WIFI_IF_STA, ESP_OK = 0 };\n"
-                                "extern const char *Name;\ninline int esp_wifi_get_config(int, wifi_config_t *c) { if (!Name) return 1; memcpy(c->sta.ssid, Name, strlen(Name)); strcpy((char *)c->sta.password, \"geheim\"); return ESP_OK; }\n")
             write("WiFi.h", "#pragma once\n#include <cstdint>\n#include <cstring>\n#include <cstdlib>\n#include <cstdio>\n#include <string>\n"
                             "struct String : std::string { using std::string::string; String(const std::string &s) : std::string(s) {} };\n"
                             "struct IPAddress { int a, b, c, d; IPAddress(int a, int b, int c, int d) : a(a), b(b), c(c), d(d) {} bool operator!=(const IPAddress &o) const { return a != o.a || d != o.d; }\n"
                             " String toString() const { return std::to_string(a) + \".\" + std::to_string(b) + \".\" + std::to_string(c) + \".\" + std::to_string(d); } };\n"
                             "enum { WL_CONNECTED = 3, WIFI_MODE_STA = 1, WIFI_STA = 1 };\nextern bool Up;\n"
+                            "typedef struct { struct { uint8_t ssid[32]; uint8_t password[64]; } sta; } wifi_config_t;\ntypedef int esp_err_t;\ntypedef int wifi_interface_t;\nenum { WIFI_IF_STA, ESP_OK = 0 };\n"
                             "struct { int status() { return Up ? 3 : 6; } IPAddress localIP() { return {192, 0, 2, 5}; } int getMode() { return 1; } void mode(int) {} int scanNetworks(bool, bool) { return 0; }\n"
                             " void disconnect() {} String SSID(int) { return \"x\"; } int RSSI(int) { return 0; } void scanDelete() {} void reconnect() {} void persistent(bool) {} void begin(const char *, const char *) {} } WiFi;\n"
                             "inline unsigned long millis() { return 1; }\ninline void delay(int) {}\n")
             write("t.cpp", '#include "WiFi.h"\nconst char *Name; bool Up;\n#include "ESP32WifiUsb.h"\n'
+                           'esp_err_t esp_wifi_get_config(wifi_interface_t, wifi_config_t *c) { if (!Name) return 1; memcpy(c->sta.ssid, Name, strlen(Name)); strcpy((char *)c->sta.password, "geheim"); return ESP_OK; }\n'
                            'static void Ask() { for (const char *p = "!MLLWIFI INFO\\n"; *p; ++p) WifiUsbReceive(*p); }\n'
                            'int main() { Ask(); Name = "Mein \\xc3\\xbc"; Ask(); Up = true; Ask(); Name = "12345678901234567890123456789012"; Ask(); }\n')
             exe = os.path.join(folder, "t")

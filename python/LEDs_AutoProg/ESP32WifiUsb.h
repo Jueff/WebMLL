@@ -13,7 +13,7 @@
 #pragma once
 
 #include <WiFi.h>  // v1.01
-#include <esp_wifi.h>  // v1.05: esp_wifi_get_config
+extern "C" esp_err_t esp_wifi_get_config(wifi_interface_t interface, wifi_config_t *conf);  // v1.05: statt esp_wifi.h, dort heissen Parameter sec wie das Makro in MobaLedLib.h
 #include "MLLAdminCommunication.h"  // v1.02: MllReplyLine (auch ohne MLL_DYNAMIC_CONFIG und MLL_IDENTIFY)
 
 // USB-only provisioning. Hex encoding keeps SSIDs and passwords out of the line framing.

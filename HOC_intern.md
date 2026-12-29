@@ -22,7 +22,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Nicht umgesetzt:** 93 (Signatur), 264 und 268 (Geräteauswahl und Menü zusammenführen), 461 (lange Funktionen teilen).
 
-**Prüfung.** @@PRUEFUNG@@ **Nicht geprüft:** echte Hardware.
+**Prüfung.** Gesamtlauf mit 204 Testdateien: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner), `test_sprachcode` ist einzeln in Ordnung. Firmware-Build-Test (nur Übersetzen, im Container): 15 von 17 im ersten Lauf in Ordnung, die beiden OTA-Varianten (ESP32, ESP32-S3) scheiterten an der neuen WLAN-Abfrage (Makro `sec` in `MobaLedLib.h` gegen `esp_wifi.h`) und laufen nach der Korrektur. Dazu die minimale ESP32-Firmware über `build_platformio_project`. Das Programm des DCC-Arduinos (`23_A.DCC_Interface.ino`) gehört nicht zu diesem Test, die Hex-Dateien stammen aus Pull Request 492. **Nicht geprüft:** echte Hardware.
 
 **Neue Punkte für die Checkliste:**
 - ESP32 mit neuer Firmware, WLAN eingerichtet: „WLAN über USB einrichten“ zeigt WLAN-Name und IP-Adresse. Ohne erreichbares WLAN erscheint die Liste der WLANs.

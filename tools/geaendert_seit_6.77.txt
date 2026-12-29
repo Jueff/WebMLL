@@ -321,3 +321,4 @@ python/libraries/MobaLedLib/src/Right_Arduino_Serial.h
 python/proggen/M32_DCC.py
 python/test_firmware_local_zip.py
 python/test_rechter_arduino.py
+python/test_issues_713.py
