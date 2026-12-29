@@ -1,3 +1,5 @@
+// Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
+//                den GPIO direkt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: Grenzen 1.00 (2026-12-28, Harold Linke): Send_Inputs() und Update_LED2Var() (ESP32, Pico) mit 16-Bit-Zähler, vorher endlos ab 253 Eingängen bzw. 256 Einträgen
 //                (Issues 422, 442). CAN: RTR-Rahmen und zu kurze Nachrichten werden verworfen, Länge höchstens 8 (Issue 441). Zeilen mit '// v7.07'.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
@@ -2020,6 +2022,10 @@ void setup(){
   #if defined(Mainboard_LED16) || defined(Mainboard_LED_A0)
     FastPin<LED16_PIN>::setOutput();
   #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SETUP(Pin, Input) pinMode(Pin, OUTPUT);
+    MLL_MB_PINS(MLL_MB_PIN_SETUP)
+  #endif
 #ifdef USE_DCC_INTERFACE
   #ifndef DCC_STATUS_PIN
     #ifdef __AVR__											     // 02.01.22: Juergen add support for DCC receive on LED Arduino
@@ -2202,6 +2208,10 @@ void Set_Mainboard_LEDs()
   #endif
   #if defined(Mainboard_LED16)
     FAST_SET_MAINBOARDLED(16);
+  #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SET(Pin, Input) digitalWrite(Pin, MobaLedLib.Get_Input(Input) ? HIGH : LOW);
+    MLL_MB_PINS(MLL_MB_PIN_SET)
   #endif
 
 
