@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-27) - M28_Diverse.py
+# Datei-Version: 1.07 (2026-12-27) - M28_Diverse.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M28_Diverse.py
 # Path:           proggen/M28_Diverse.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.06  2026-12-27  Issue 332: Replace_WLAN_Pico stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-11  __Clear_COM_Port_Check: der Start macht die Anschluesse der Blaetter nicht mehr zu negativen Zahlen (Erbe des Excel-Programms: Anschluss je Sitzung neu abfragen). Der Geraetetyp wird stattdessen einmal je Blatt geprueft (M07_COM_Port 1.24). Zeilen mit '# v1.04'
@@ -269,6 +270,28 @@ def Get_Bool_Config_Var(Name):
     P01.MsgBox('Interner Fehler: Die Konfigurationsvariable \'' + Name + '\' wurde nicht im Sheet \'' + M02.ConfigSheet + '\' gefunden', vbCritical, 'Interner Fehler in Get_Bool_Config_Var')
     M30.EndProg()
     return _fn_return_value
+
+# "Taste losgelassen" selbst erzeugen (GEN_BUTTON_RELEASE_COM): Einstellung -> Zusatz im Namen der fertigen Datei des DCC Arduino
+BUTTON_RELEASE_SUFFIX = {1: '', 2: '.AUTOMATIC', 3: '.ON'}  # 1 = GEN_OFF, 2 = GEN_AUTOMATIC, 3 = GEN_ON
+BUTTON_RELEASE_DEFAULT = 2
+
+
+def Get_Button_Release_Option():
+    """1 bis 3 wie oben; 0 = bei Selectrix und LNet: deren Programm kennt den Schalter nicht, dort erzeugt die LichtMaschine das Loslassen"""
+    import proggen.M25_Columns as M25
+    if str(M25.Page_ID) != 'DCC':
+        return 0
+    ctrl = _settings_controller()
+    value = P01.val(ctrl.getConfigData('GEN_BUTTON_RELEASE_COM') or 0) if ctrl is not None else 0
+    return int(value) if value in BUTTON_RELEASE_SUFFIX else BUTTON_RELEASE_DEFAULT
+
+
+def Set_Button_Release_Option(value):
+    ctrl = _settings_controller()
+    if ctrl is not None:
+        ctrl.setConfigData('GEN_BUTTON_RELEASE_COM', int(value))
+        ctrl.SaveConfigData()
+
 
 def Get_Num_Config_Var(Name):
     _ret = -1

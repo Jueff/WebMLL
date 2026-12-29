@@ -1,12 +1,13 @@
-# Datei-Version: 1.58 (2026-12-29) - web_serial.py
+# Datei-Version: 1.59 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.58
+# Version:        1.59
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
 #   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.57  2026-12-28  Issues 429 und 430: die letzte Nachricht vor dem Trennen geht nicht mehr verloren, Meldungen beim Verbinden halten die Verbindungssperre nicht mehr. Zeilen mit '# v1.57'
 #   1.56  2026-12-28  Issue 450: Meldung des Serial Monitors zu einem belegten Anschluss wird übersetzt. Zeilen mit '# v1.56'
@@ -98,6 +99,7 @@ from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEU
                                        is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 from headless import headless_ports as HP  # v1.53
 from headless import headless_usb_detect as _UD  # v1.55
+from headless import headless_right_arduino as RA  # v1.59
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -453,6 +455,71 @@ class SerialMixin:
         self._rx_thread = None
         self._conn_lock = threading.RLock()
         self._write_lock = threading.RLock()  # v1.52: hält der Sendethread, solange er auf einen Anschluss schreibt
+
+    # ------------------------------------------------------------------ Rechter Arduino (DCC, Selectrix, LNet)  # v1.59
+    right_arduino = None  # v1.59: letztes Ergebnis (headless_right_arduino.Found) am offenen Anschluss, None = nicht abgefragt
+    _right_arduino_new = None  # v1.59: Ergebnis, das die Oberfläche noch nicht ausgewertet hat
+    right_arduino_wanted = None  # v1.59: Funktion ohne Argument: Braucht das Protokoll des Blatts einen rechten Arduino (nicht bei CAN)? None = immer abfragen
+    right_arduino_reconnect = None  # v1.59: danach wieder zu diesem Anschluss verbinden
+    right_arduino_recheck = False  # v1.59: Protokoll geändert, die Oberfläche soll neu abfragen lassen
+    _right_arduino_known = None  # v1.59: Anschluss -> Ergebnis: je Anschluss nur bei der ersten Verbindung abfragen
+
+    def send_break(self, duration=0.05, pause=0.05):  # v1.59
+        """Break senden (Leitung auf low): der rechte Arduino meldet darauf seine Version. Über die Sendewarteschlange, damit während des Breaks und der Antwort (pause) nichts anderes gesendet wird."""
+        port = self.arduino
+        if not port or isinstance(port, TcpPort):
+            return
+        self._ensure_tx_thread()
+        self.send_active = True
+        self._tx_queue.put(TxItem(port, "", after_pause=pause, break_time=duration))
+
+    def _query_right_arduino(self, port):  # v1.59
+        """Nach dem Verbinden mit einem Nano per USB: Version des rechten Arduino abfragen, je Anschluss nur bei der ersten Verbindung. Gibt die LichtMaschine die Meldung nicht weiter
+        (ältere Firmware), wird bei der nächsten Verbindung wieder gefragt (nach dem Hochladen kann sie es)."""
+        self.right_arduino = None
+        if connected_type_from_startmessage(getattr(self, "ARDUINO_startmessage", "")) != BOARD_NANO:
+            return
+        if self.right_arduino_wanted is not None and not self.right_arduino_wanted():
+            return
+        if self._right_arduino_known is None:
+            self._right_arduino_known = {}
+        key = str(port).upper()
+        found = self._right_arduino_known.get(key)
+        if found is None:
+            try:
+                found = RA.query(self)
+            except Exception:                             # noqa: BLE001  die Verbindung selbst ist in Ordnung
+                logger.warning("Version des rechten Arduino nicht abgefragt", exc_info=True)
+                return
+            if not self.is_connection_open():             # während der Abfrage getrennt: kein Ergebnis
+                return
+            logger.info("Rechter Arduino an der LichtMaschine %s: %s %s", port, found.state, found.text)
+            if found.state != RA.LED_OLD:
+                self._right_arduino_known[key] = found
+            self._right_arduino_new = found
+        self.right_arduino = found
+
+    def take_right_arduino(self):  # v1.59
+        """Neues Ergebnis der Abfrage, nur einmal (für die Oberfläche), sonst None"""
+        found, self._right_arduino_new = self._right_arduino_new, None
+        return found
+
+    def forget_right_arduino(self):  # v1.59
+        """Nach dem Hochladen zum rechten Arduino: bei der nächsten Verbindung neu abfragen"""
+        self._right_arduino_known = None
+        self.right_arduino = None  # nach dem Hochladen ist die alte Angabe falsch
+
+    def recheck_right_arduino(self, reconnect=None):  # v1.59
+        """Das Protokoll des Blatts wurde geändert: neu abfragen. Bei offener Verbindung veranlasst das die Oberfläche (query_right_arduino_again), sobald der Vorgang beendet ist."""
+        self.forget_right_arduino()
+        self.right_arduino_recheck = True
+        self.right_arduino_reconnect = reconnect  # Anschluss der LichtMaschine, wenn das Hochladen die Verbindung getrennt hat
+
+    def query_right_arduino_again(self):  # v1.59
+        """Über die offene Verbindung noch einmal abfragen; das Ergebnis holt take_right_arduino. Nicht im Thread der Oberfläche aufrufen."""
+        with self._conn_lock:
+            if self.is_connection_open() and not self.ARDUINO_IP:
+                self._query_right_arduino(self.ARDUINO_current_portname)
 
     # ------------------------------------------------------------------ Empfang
     def _on_rx_line(self, text: str):
@@ -1196,6 +1263,7 @@ class SerialMixin:
         status, err = self._open_and_handshake(port)  # v1.20: Oeffnen und Handshake exklusiv (PORT_ACCESS_LOCK)
         if status == "ok":  # v1.20
             self._remember_port(port)  # v1.46
+            self._query_right_arduino(port)  # v1.59
             return True  # v1.20
         if status == "open_error":  # v1.20: Fehlerdialog AUSSERHALB der Sperre (der Dialog Geraeteauswahl braucht sie fuer seine Abfragen)
             macro = self.MacroDef.data.get("StartPage", {}) if getattr(self, "MacroDef", None) else {}

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - dcc_buttons.py
+# Datei-Version: 1.02 (2026-12-27) - dcc_buttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           dcc_buttons.py
 # Path:           _web/main/dcc_buttons.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.73, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -63,7 +64,7 @@ class DccButtons:
         addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))  # v6.28
         import proggen.M39_Simulator as M39sim  # v6.28
         M39sim.ReleaseTestButton(addr)  # v6.28: Simulator benachrichtigen
-        if M28.Get_Num_Config_Var("GEN_BUTTON_RELEASE_COM") <= 0:  # v6.28
+        if M28.Get_Button_Release_Option() <= 0:  # v6.28
             return  # v6.28
         direction = int(X02.val(name[6:8]))
         com = X02.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)

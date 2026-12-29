@@ -1,12 +1,13 @@
-# Datei-Version: 1.46 (2026-12-29) - M06_Write_Header.py
+# Datei-Version: 1.47 (2026-12-29) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.46
+# Version:        1.47
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.47  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.46  2026-12-28  Konfiguration getrennt von der Firmware: USE_EXT_ADDR und die Typen der Adresstabelle stehen immer in der Kopfdatei, ohne Adressen ist Ext_Addr leer (Ausnahme: CAN-Blatt mit ESP32-S3, dort gibt es keinen CAN-Treiber). Die erste Adresse ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.46'
 #   1.45  2026-12-28  Konfiguration getrennt von der Firmware: die Typen und Konstanten für Store_Values stehen immer in der Kopfdatei, nur MLL_HAS_STORE_VALUES und die Tabelle (zwischen den Marken) hängen vom Inhalt ab. ENABLE_STORE_STATUS wird dort nicht mehr mit #undef abgeschaltet. Der erste Speicherwert ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.45'
 #   1.44  2026-12-28  Mainboard_LED: Pin-Alias (zum Beispiel KEY80_P1) auf allen Plattformen und GPIO17 auf ESP32 und Pico, aufgelöst über Platform_Parameters (Mainboard_LED_Pins, Write_Mainboard_Pin_List). Zeilen mit '# v1.44'
@@ -1805,7 +1806,7 @@ def _Write_Protocol_Defines(fp):  # v1.42
                 VBFiles.writeText(fp, '#define LED_HEARTBEAT_PIN -1           // Disable the heartbeat pin because it\'s used for the SwitchB or SwitchC', '\n')
             else:
                 VBFiles.writeText(fp, '#define LED_HEARTBEAT_PIN A3           // Don\'t use the internal heartbeat LED because the D13 pins between LED and DCC arduin are connected together', '\n')
-    if M28.Get_Num_Config_Var('GEN_BUTTON_RELEASE_COM') == 0 or M25.Page_ID == 'SX':
+    if M28.Get_Button_Release_Option() == 0 or M25.Page_ID == 'SX':
         # 09.04.23: GEN BUTTON RELEASE HANDLING if set to 0 (=legacy) or SX as input
         VBFiles.writeText(fp, '#define GEN_BUTTON_RELEASE', '\n')
     M08.WriteGenButtonReleaseDefine(( fp ))

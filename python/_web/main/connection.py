@@ -1,12 +1,14 @@
-# Datei-Version: 1.07 (2026-12-29) - connection.py
+# Datei-Version: 1.09 (2026-12-29) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.07
+# Version:        1.09
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-27  Nach dem angebotenen Update des rechten Arduino wird gleich das Programm der LichtMaschine übertragen Den rechten Arduino prüft nur das bediente Browserfenster, mit dessen Blatt; 'ignoriert' wird nur nach dem Klick auf Ignorieren gespeichert.
+#   1.08  2026-12-26  Nach der ersten Verbindung mit dem Nano die Firmware des rechten Arduino prüfen und das Aktualisieren anbieten (check_right_arduino); Version in der Verbindungsanzeige. Nach einem Wechsel des Protokolls neu prüfen, bei CAN nicht; 'Ignorieren' wird sofort gespeichert. Zeilen mit '# v1.04'
 #   1.07  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.06  2026-12-28  Nach dem Hochladen per USB (Nano, ESP32, Pico): 0,3 s statt 2 s warten, mindestens drei Versuche im Abstand 0,5 s (statt zwei mit 2 s); schlagen sie sofort fehl (Anschluss fehlt noch, Pico startet neu), weitere Versuche bis USB_RETRY_SECONDS (Pull Request 462, Jueff). Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Issue 65, Schritt 6: Verbinden nach der Wahl des Blatts statt mit Rückfrage. Zeilen mit '# v1.05'
@@ -30,6 +32,7 @@ import time
 from nicegui import run, ui
 
 from _web import web_esp32_ota
+from _web import web_active_window  # v1.09
 from _web import web_startpage  # v1.05
 from _web import web_tabs as _web_tabs
 from _web.web_logic import (
@@ -37,6 +40,7 @@ from _web.web_logic import (
 )
 from headless import headless_esp32_ota
 from headless import headless_ports as HP  # v1.03
+from headless import headless_right_arduino as RA  # v1.08
 try:
     from _web.web_i18n import tr
 except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter
@@ -47,6 +51,7 @@ logger = logging.getLogger("webmobaledlib")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # v1.05: Ordner python
 
 USB_RETRY_SECONDS = 4.0  # v1.06: so lange wird nach dem Hochladen per USB weiter versucht zu verbinden (Dauer der beiden früheren Pausen)
+RIGHT_ARDUINO_IGNORED = "RightArduinoIgnored"  # v1.08: Einstellung: Befund, den der Anwender ignoriert hat
 STATUS_TTL = 10.0                                             # Sekunden, die eine Meldung nach der letzten Aenderung stehen bleibt
 STATUS_COLORS = {"green": "#2e7d32", "red": "#c62828", "orange": "#ef6c00", "blue": "#1565c0", "darkgreen": "#1b5e20"}
 
@@ -56,9 +61,12 @@ class Connection:
 
     def __init__(self, page):
         self.page = page
+        self.right_arduino_running = False  # v1.08
+        self.right_arduino_asked = set()  # v1.08: in dieser Sitzung schon gefragt
 
     def refresh_status(self):
         """Alte Meldungen ausblenden: Waehrend ein Befehl laeuft bleibt die Meldung stehen, danach noch STATUS_TTL Sekunden."""
+        self.check_right_arduino()  # v1.08
         now = time.monotonic()
         if self.page.state["busy"]:
             self.page.state["status_active"] = now
@@ -82,6 +90,9 @@ class Connection:
         except Exception:                                  # noqa: BLE001  # v5.42
             _sheet_port = ""  # v5.42
         conn = translate_connect_status(getattr(self.page.ctrl, "connectstatus_text", ""), connect_device_label(self.page.ctrl, _conn_now, _sheet_port))  # v2.91, v5.27, v5.42: Typ und Anschluss immer sichtbar
+        _right = RA.current(self.page.ctrl) if _conn_now else None  # v1.08: Programm und Version des rechten Arduino, wenn bekannt
+        if _right is not None and _right.version:  # v1.08
+            conn += " (" + _right.text + ")"  # v1.08
         if self.page.conn_label.text != conn:
             self.page.conn_label.set_text(conn)
         self.page.conn_label.style("color: " + STATUS_COLORS.get(str(getattr(self.page.ctrl, "connectstatus_fg", "")).lower(), "#616161"))
@@ -122,6 +133,93 @@ class Connection:
                     ui.notify(tr("Die Tastenkombination „{taste}“ für das inkrementelle Speichern ist ungültig. Beispiel: Strg+Umschalt+S. Es gilt keine Tastenkombination, der Menüpunkt geht weiter.", taste=keytext), type="warning")  # v4.17
         except Exception:                                  # noqa: BLE001  # v4.17
             logger.debug("Tastenkombination nicht gemeldet", exc_info=True)  # v4.17
+
+    def check_right_arduino(self):  # v1.08
+        """Liegt nach dem Verbinden ein neues Ergebnis der Abfrage des rechten Arduino vor (web_serial), es bewerten. Aufruf alle 0,5 s: so gilt es für jeden Weg des Verbindens."""
+        if self.page.state["busy"] or self.page.state.get("ws") is None or self.right_arduino_running or getattr(getattr(self.page, "upload", None), "transferring", False):
+            return
+        if not web_active_window.is_current(getattr(self.page, "client", None)):  # v1.09: Ergebnis und erneutes Prüfen gehören dem bedienten Fenster
+            return
+        if getattr(self.page.ctrl, "right_arduino_recheck", False) and not self.page.ctrl.direct_mode_active:  # nach einem Wechsel des Protokolls; im Direktmodus später
+            self.page.ctrl.right_arduino_recheck = False
+            self.right_arduino_running = True
+            ui.timer(0, self._right_arduino_recheck, once=True)
+            return
+        take = getattr(self.page.ctrl, "take_right_arduino", None)
+        found = take() if take is not None else None
+        if found is not None:
+            self.right_arduino_running = True
+            ui.timer(0, lambda: self._right_arduino_task(found), once=True)
+
+    def right_arduino_wanted(self) -> bool:  # v1.08
+        """Braucht das Protokoll des aktiven Blatts einen rechten Arduino? Bei CAN nicht."""
+        import proggen.M02_Public as M02
+        try:
+            return str(self.page.state["ws"].Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL).Value).strip() in RA.TYPES
+        except Exception:                                  # noqa: BLE001
+            logger.debug("Protokoll des Blatts nicht lesbar", exc_info=True)
+            return False
+
+    def _save_right_arduino_ignored(self, key):  # v1.08
+        self.page.ctrl.setConfigData(RIGHT_ARDUINO_IGNORED, key)
+        self.page.ctrl.SaveConfigData()
+
+    async def _right_arduino_recheck(self):  # v1.08
+        """Der Anwender hat das Protokoll geändert: neu abfragen und auch dann wieder fragen, wenn er denselben Befund früher ignoriert hat."""
+        try:
+            self.right_arduino_asked.clear()
+            self._save_right_arduino_ignored("")
+            port = getattr(self.page.ctrl, "right_arduino_reconnect", None)
+            self.page.ctrl.right_arduino_reconnect = None
+            if port and not self.page.ctrl.is_connection_open():
+                await asyncio.sleep(2)                     # der Arduino startet nach dem Hochladen neu
+                await self.restore_connection({"target": port})  # beim Verbinden wird abgefragt
+            else:
+                await run.io_bound(self.page.ctrl.query_right_arduino_again)
+        except Exception:                                  # noqa: BLE001
+            logger.warning("Rechter Arduino nach dem Wechsel des Protokolls nicht geprüft", exc_info=True)
+        finally:
+            self.right_arduino_running = False             # das Ergebnis wertet der nächste Takt von check_right_arduino aus
+
+    async def _right_arduino_task(self, found):  # v1.08
+        import proggen.M08_ARDUINO as M08
+        try:
+            activate = getattr(self.page.state.get("ws"), "Activate", None)
+            if activate is not None:
+                activate()  # v1.09: bewertet wird das aktive Blatt, ein anderes Fenster kann ein anderes aktiviert haben
+            problem = await run.io_bound(M08.Right_Arduino_Problem, found)
+            if problem is None:
+                return
+            key, text = problem
+            if key == RA.LED_OLD or key in self.right_arduino_asked:  # nur Hinweis: zuerst die LichtMaschine, oder in dieser Sitzung schon gefragt (zum Beispiel gleich nach dem Hochladen)
+                if key != RA.LED_OLD or key not in self.right_arduino_asked:
+                    ui.notify(text, type="warning", timeout=10000)
+                self.right_arduino_asked.add(key)
+                return
+            if str(self.page.ctrl.getConfigData(RIGHT_ARDUINO_IGNORED) or "") == key:
+                logger.info("Rechter Arduino: %s, vom Anwender ignoriert", key)
+                return
+            self.right_arduino_asked.add(key)
+            logger.info("Rechter Arduino: %s, Aktualisieren wird angeboten", key)
+            before, answer = self._open_connection(), []
+            await self.page.commands.run_command(lambda: answer.append(M08.Offer_Right_Arduino_Update(text)), "Rechten Arduino aktualisieren")()
+            if answer == ["ignored"]:
+                self._save_right_arduino_ignored(key)
+                return
+            if answer == ["not_needed"]:  # v1.09: nicht gefragt, also nichts merken
+                self.right_arduino_asked.discard(key)
+                return
+            if answer in (["ok"], ["uploaded"]):
+                self.page.ctrl.forget_right_arduino()  # beim Verbinden gleich noch einmal prüfen
+            if answer == ["ok"]:  # das Programm der LichtMaschine passt zum neuen Stand des rechten Arduino übertragen: wie der Knopf Setup übertragen, der danach verbindet
+                await self.page.upload.transfer_setup()
+            if before is not None and not self.page.ctrl.is_connection_open():
+                await asyncio.sleep(2)  # der Arduino startet nach dem Hochladen neu
+                await self.restore_connection(before)
+        except Exception:                                  # noqa: BLE001
+            logger.warning("Prüfung des rechten Arduino fehlgeschlagen", exc_info=True)
+        finally:
+            self.right_arduino_running = False
 
     async def _connect_command(self):
         await self.page.commands.run_command(lambda: self.page.ctrl.connect(), "Verbinden")()  # v1.01

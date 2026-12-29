@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-27) - web_device_rules.py
+# Datei-Version: 1.04 (2026-12-29) - web_device_rules.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_device_rules.py
 # Path:           _web/web_device_rules.py
-# Version:        1.03
-# Last Update:    2026-12-27
+# Version:        1.04
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  identity darf mehrere Namen enthalten, durch Leerzeichen getrennt (build_spec). Zeilen mit '# v1.04'
 #   1.03  2026-12-27  Auch ein sicher erkannter ESP32 bestimmt für diesen Programmlauf die Plattform des Anschlusses (port['detected']) (Zeilen mit '# v1.03')
 #   1.02  2026-12-26  Issue 290: Ein USB-Chip, den es auf Nano- und auf ESP32-Platinen gibt (port['possible']), ist ohne Antwort der Firmware bei beiden wählbar (unsure). Die Antwort der Firmware entscheidet. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
@@ -67,7 +68,7 @@ def build_spec(key, devices, stored_port="", allow_identity_change=True, allow_k
                           allow_key_change=allow_key_change, confirm_identity_change=confirm_identity_change, stored_port=stored_port, text=text, name=str(key))
     hw = (dev.get("platform") or "AM328").upper()
     lm = dev.get("type", "lichtmaschine") == "lichtmaschine"
-    ident = {str(dev.get("identity") or key).upper()} | {str(x).upper() for x in extra_identities if x}
+    ident = set(str(dev.get("identity") or key).upper().split()) | {str(x).upper() for x in extra_identities if x}  # v1.04
     return SelectSpec(key=key, hardware=hw, group=HW_GROUP.get(hw, "Classic") if lm else key, identities=frozenset(ident), sets=frozenset(sets or ()),
                       allow_identity_change=allow_identity_change, allow_key_change=allow_key_change and lm, confirm_identity_change=confirm_identity_change,
                       stored_port=stored_port, is_lichtmaschine=lm, text=text, name=str(dev.get("name") or key))

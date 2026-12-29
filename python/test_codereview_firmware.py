@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_codereview_firmware.py
+# Datei-Version: 1.02 (2026-12-29) - test_codereview_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_codereview_firmware.py
 # Path:           test_codereview_firmware.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-29
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-29  Pull Request 492: das Programm des DCC Arduinos fragt in loop() nach Befehlen vom PC (Poll_Identity), im Test ohne Wirkung. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 458: die DCC-Automatik der LichtMaschine und des DCC Arduinos im Vergleich. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.07): Issues 422, 439 bis 443
 # ----------------------------------------------------------------------------------------------
@@ -245,7 +246,7 @@ int main() {
 }'''  # v1.01
         head = STUBS + "\n#define GEN_BUTTON_RELEASE_COM 1\n"  # v1.01
         results = []  # v1.01
-        for code in ('#include <EEPROM.h>\nstatic void AddToSendBuffer(const char *s) { printf("%u %s", now, s); }\nvoid sendToLEDArduino(uint16_t, uint8_t, uint8_t);\n' + old,  # v1.01
+        for code in ('#include <EEPROM.h>\nstatic void AddToSendBuffer(const char *s) { printf("%u %s", now, s); }\nvoid sendToLEDArduino(uint16_t, uint8_t, uint8_t);\nvoid Poll_Identity() {}\n' + old,  # v1.01  # v1.02
                      '#include "DCCInterface.cpp"\nstatic DCCInterface dcc; static InMemoryStream stream; static void loop() { dcc.process(); }\n'  # v1.01
                      "static void start() { DCCInterface::DCCLastTime = 0; DCCInterface::recentButtonPressTime = 0; dcc.setup(1, 2, stream, true, GEN_AUTOMATIC); }\n"):  # v1.01
             files = dict(DCC_FILES)  # v1.01

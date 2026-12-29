@@ -1,3 +1,4 @@
+// Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
 // Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
 //                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
@@ -1442,6 +1443,10 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                     return;
                     }
                  break;
+#ifdef SEND_DISABLE_PIN
+       case '!': Serial.println(Buffer);                          // Die Version an den PC weitergeben          // v7.12
+                 return;
+#endif
 #if defined SEND_INPUTS
        case '?': Send_Inputs(Buffer[1], true);
                  return;
@@ -1559,6 +1564,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
             case '?':
 #endif
+#ifdef SEND_DISABLE_PIN
+            case '!':                                                                                         // v7.12: Version des DCC-, Selectrix- oder LNet-Arduino
+#endif
             case '$': if (*Buffer[Buff_Nr]) Serial.println(F(" Unterm. Error"));                              // 13.05.20:  Added [Buff_Nr] to all Buffer usages in this and the following lines
                       *Buffer[Buff_Nr] = c; Buffer[Buff_Nr][1] = '\0';
                       break;
@@ -1568,6 +1576,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                          {
                          case '@': ExpLen = 11; break;
                          case '$': ExpLen =  8; break;
+#ifdef SEND_DISABLE_PIN
+                         case '!': ExpLen =  9; break;   // "!DCC 1.62"                                         // v7.12
+#endif
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
                          case '?': ExpLen =  2; break;
 #endif
