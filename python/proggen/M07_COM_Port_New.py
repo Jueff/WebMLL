@@ -1,12 +1,13 @@
-# Datei-Version: 1.58 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.59 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.58
+# Version:        1.59
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.59  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, steht der Anschluss in DEVICE_ERROR_PORTS statt in BLOCKED_PORTS. No_Access_Ports. Zeilen mit '# v1.59'
 #   1.58  2026-12-29  Pico: Während die Start-Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window), bis der Pico wieder als Anschluss da ist (statt der festen Pause von 3 s). Zeilen mit '# v1.58'
 #   1.57  2026-12-29  Pico: Start-Firmware mit picotool (headless_pico.flash_uf2) statt Kopieren auf das Laufwerk RPI-RP2. Zeilen mit '# v1.57'
 #   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
@@ -48,7 +49,6 @@
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
 #   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
-#   1.26  2026-11-26  Ob ein Geraet als 'Andere MobaLedLib Geraete' (nicht als Lichtmaschine waehlbar) gilt, entscheidet das Feld isCentral der Plattform in csv/Lichtmaschinen_prop.json (Platform_Is_Central, Is_Other_Device); unbekannte Plattformen wie bisher nach type. Zeilen mit '# v1.26'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -227,6 +227,7 @@ __CheckCOMPort_Res = Long()
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
 NO_RIGHTS_PORTS = set()  # v1.56: Anschlüsse, auf die der Benutzer nicht zugreifen darf (Linux: Gruppe dialout fehlt)
+DEVICE_ERROR_PORTS = {}  # v1.59: Anschluss -> Windows-Fehlernummer: nicht belegt, das Gerät oder sein Treiber meldet einen Fehler
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
@@ -549,9 +550,14 @@ def Ident_Send_Keepalive(Port):  # v1.05
         _Ident_Post(Port, Board, "~MLLIDENT 1")  # v1.11: nicht blockierend (Zeitgeber)
 
 def _Note_Open_Error(Port, e):  # v1.56
-    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt oder das Recht fehlt"""
+    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt, das Recht fehlt oder das Gerät einen Fehler meldet"""  # v1.59
     import serial_transport
     kind = serial_transport.open_error_kind(e, Port)
+    if kind in ("busy", "rights"):  # v1.59: es gilt nur der letzte Grund
+        DEVICE_ERROR_PORTS.pop(str(Port), None)  # v1.59
+    if kind == "device":  # v1.59
+        _Port_Opened(Port)  # v1.59: weder belegt noch ohne Rechte
+        DEVICE_ERROR_PORTS[str(Port)] = serial_transport.windows_error_number(e)  # v1.59
     if kind == "busy":
         BLOCKED_PORTS.add(str(Port))
         NO_RIGHTS_PORTS.discard(str(Port))
@@ -563,6 +569,12 @@ def _Note_Open_Error(Port, e):  # v1.56
 def _Port_Opened(Port):  # v1.56
     BLOCKED_PORTS.discard(str(Port))
     NO_RIGHTS_PORTS.discard(str(Port))
+    DEVICE_ERROR_PORTS.pop(str(Port), None)  # v1.59
+
+
+def No_Access_Ports():  # v1.59
+    """Anschlüsse, die sich zuletzt nicht öffnen ließen: belegt, ohne Rechte oder mit einem Fehler des Geräts"""
+    return BLOCKED_PORTS | NO_RIGHTS_PORTS | set(DEVICE_ERROR_PORTS)
 
 
 def _Main_Connection(Port):  # v1.18

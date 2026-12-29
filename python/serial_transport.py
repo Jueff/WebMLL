@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-29) - serial_transport.py
+# Datei-Version: 1.09 (2026-12-29) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-29  Issue 500: open_error_kind wertet unter Windows die Fehlernummer aus (windows_error_number), ein Fehler des Geräts ist 'device' statt 'busy'. Zeilen mit '# v1.09'
 #   1.08  2026-12-29  Issue 330: open_error_kind (Grund, warum sich ein Anschluss nicht öffnen lässt) und port_group. Zeilen mit '# v1.08'
 #   1.07  2026-12-26  TxItem mit break_time (Break auf der Sendeleitung) und wait_for_line (auf eine Antwortzeile warten, auch für M07_COM_Port_New._Main_Ask). Zeilen mit '# v1.05'
 #   1.06  2026-12-28  Eine Aufzaehlung der Anschluesse zur Zeit: list_com_ports nimmt _COMPORTS_LOCK (Zeitgeber der Geraeteauswahl, Chip-Pruefung, Optionen laufen sonst parallel). Nach COMPORTS_TIMEOUT Sekunden ohne Sperre wie frueher ohne Sperre. Zeilen mit '# v1.06'
@@ -424,11 +425,27 @@ def clear_queue(q: "queue.Queue") -> int:
 
 
 # ------------------------------------------------------------------------------------------ Öffnen und Schließen
+WINDOWS_BUSY_ERRORS = (5, 32, 33, 170)  # v1.09: Zugriff verweigert, von einem anderen Prozess benutzt, gesperrt, Ressource wird verwendet
+WINDOWS_MISSING_ERRORS = (2, 3)  # v1.09: Datei oder Pfad nicht gefunden
+
+
+def windows_error_number(error) -> int:  # v1.09
+    """Windows-Fehlernummer eines Fehlers beim Öffnen, 0 ohne Nummer. pyserial gibt den ursprünglichen Fehler nur als Text weiter: "... PermissionError(13, 'Text', None, 31)"."""
+    number = getattr(error, "winerror", None)
+    if number:
+        return int(number)
+    found = re.findall(r"error\(\d+,.*?, none, (\d+)\)|\[winerror (\d+)\]", str(error), re.IGNORECASE | re.DOTALL)
+    return int(found[-1][0] or found[-1][1]) if found else 0
+
+
 def open_error_kind(error, port="") -> str:  # v1.08
-    """Grund, warum sich ein Anschluss nicht öffnen lässt: 'missing', 'rights', 'busy' oder 'other'. 'Zugriff verweigert' heißt unter Windows belegt, unter Linux und macOS fehlt das Recht."""
+    """Grund, warum sich ein Anschluss nicht öffnen lässt: 'missing', 'rights', 'busy', 'device' (Windows: das Gerät oder sein Treiber meldet einen Fehler, v1.09) oder 'other'. 'Zugriff verweigert' heißt unter Windows belegt, unter Linux und macOS fehlt das Recht."""
     text, code = str(error).lower(), getattr(error, "errno", None)
     if os.name == "nt":
-        if isinstance(error, PermissionError) or any(k in text for k in ("permissionerror", "access is denied", "zugriff", "errno 13", "busy")):
+        number = windows_error_number(error)  # v1.09: Python macht auch aus 21, 22 und 31 (Gerät nicht bereit, funktioniert nicht) einen PermissionError
+        if number and number not in WINDOWS_BUSY_ERRORS + WINDOWS_MISSING_ERRORS:  # v1.09
+            return "device"  # v1.09
+        if number in WINDOWS_BUSY_ERRORS or isinstance(error, PermissionError) or any(k in text for k in ("permissionerror", "access is denied", "zugriff", "errno 13", "busy")):
             return "busy"
         return "missing" if "filenotfounderror" in text else "other"
     if port and str(port).startswith("/") and not os.path.exists(port):

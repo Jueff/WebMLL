@@ -1,12 +1,13 @@
-# Datei-Version: 1.64 (2026-12-29) - web_serial.py
+# Datei-Version: 1.65 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.64
+# Version:        1.65
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.65  2026-12-29  Issue 500: eigene Meldung beim Verbinden, wenn das Gerät unter Windows einen Fehler meldet (bisher: von einem anderen Programm benutzt). Zeilen mit '# v1.65'
 #   1.64  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.64'
 #   1.63  2026-12-29  Issue 531: connect_monitor gibt den Anschluss bei einem Fehlschlag unter der Verbindungssperre frei (vorher danach, ein parallel geöffneter Anschluss blieb verwaist). Zeilen mit '# v1.63'
 #   1.62  2026-12-29  Issue 531: die automatische Neuverbindung setzt quiet nur noch unter der Verbindungssperre (vorher ohne Sperre, konnte einen Dialog des Anwenders stummschalten). Zeilen mit '# v1.62'
@@ -58,7 +59,6 @@
 #                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
 #   1.46  2026-12-18  Jeder erfolgreich geöffnete USB-Anschluss wird als Einstellung serportname gemerkt (_remember_port; bei durchgefallener Prüfung in connect_silent wieder der alte Wert): sie stand nach einem Gerätewechsel noch auf dem früheren Anschluss. Zeilen mit '# v1.46'
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
-#   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -98,7 +98,7 @@ logger = logging.getLogger(__name__)
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
-                                       is_value_text, lines_off, open_error_kind, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+                                       is_value_text, lines_off, open_error_kind, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, windows_error_number, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 from headless import headless_ports as HP  # v1.53
 from headless import headless_usb_detect as _UD  # v1.55
 from headless import headless_right_arduino as RA  # v1.59
@@ -1318,8 +1318,11 @@ class SerialMixin:
                 return later(lambda: self._other_port())  # v1.57
             # Anschluss vorhanden, aber nicht zu oeffnen (meist von einem anderen Programm belegt): Grund nennen, Ja/Nein  # v1.57
             logger.info("Verbinden: Anschluss %s ist vorhanden, liess sich aber nicht oeffnen: %s", port, err)  # v1.34  # v1.57
-            if open_error_kind(err, port) == "rights":  # v1.60
+            kind = open_error_kind(err, port)  # v1.65
+            if kind == "rights":  # v1.60  # v1.65
                 text = text + "\n\n" + HP.rights_text(port)  # v1.60
+            elif kind == "device":  # v1.65
+                text = text + "\n\n" + HP.device_error_text(port, windows_error_number(err))  # v1.65
             else:  # v1.60
                 text = text + "\n\n" + tr("Der Port ist vorhanden, lässt sich aber nicht öffnen. Wahrscheinlich benutzt ihn gerade ein anderes Programm (zum Beispiel ein Serial Monitor oder die ARDUINO IDE).")  # v1.34  # v1.57
             self._fail_connect()  # v1.34  # v1.57
