@@ -1,3 +1,5 @@
+// Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
+//                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
 //                den GPIO direkt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: Grenzen 1.00 (2026-12-28, Harold Linke): Send_Inputs() und Update_LED2Var() (ESP32, Pico) mit 16-Bit-Zähler, vorher endlos ab 253 Eingängen bzw. 256 Einträgen
@@ -582,6 +584,14 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
     #include "MLLAdminCommunication.h"                                                                                // v1.07
   #endif                                                                                                      // v1.07
 #endif
+
+// Mit Konfigurationsdatei ist USE_EXT_ADDR immer gesetzt, die Adresstabelle kann leer sein. Pin A1 (beim Pico GP27)                 // v7.10
+// bleibt dann frei, er darf zum Beispiel an einen Schalter angeschlossen sein.                                                      // v7.10
+#ifdef MLL_DYNAMIC_CONFIG                                                                                     // v7.10
+  #define SEND_DISABLE_USED  (MLL_EXT_ADDR_SIZE > 0)                                                          // v7.10
+#else                                                                                                         // v7.10
+  #define SEND_DISABLE_USED  true                                                                             // v7.10
+#endif                                                                                                        // v7.10
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
@@ -1846,8 +1856,11 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_SETUP();                                                                                     // v6.78
-    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
+    if (SEND_DISABLE_USED)                                                                                    // v7.10
+       {                                                                                                      // v7.10
+       SEND_DISABLE_SETUP();                                                                                  // v7.10
+       SEND_DISABLE_WRITE(0);                                                                                 // v7.10
+       }                                                                                                      // v7.10
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -2467,7 +2480,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v7.10
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2491,7 +2504,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again             // v7.10
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG
