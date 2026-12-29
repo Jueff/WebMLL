@@ -1,12 +1,13 @@
-# Datei-Version: 1.60 (2026-12-29) - web_serial.py
+# Datei-Version: 1.61 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.60
+# Version:        1.61
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-29  Verbinden mit der LichtMaschine Pro unter Linux: startet das Gerät beim Öffnen neu, wartet das Verbinden bis zu 4 s auf die Startmeldung (vorher 2 s, der ESP32 braucht bis zu 2,5 s). Zeilen mit '# v1.61'
 #   1.60  2026-12-29  Issue 487: Rückmeldungen mit falscher Prüfsumme werden verworfen und die gelesenen Bytes neu ausgewertet, die ganze Nachricht hat eine Frist, nur 0xD0 beginnt eine Rückmeldung. Issue 330: eigene Meldung, wenn unter Linux das Recht auf den Anschluss fehlt. Zeilen mit '# v1.60'
 #   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
 #   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
@@ -24,7 +25,6 @@
 #   1.28  2026-11-27  Der Serial Monitor liest nur mit und zeigt deshalb 'Verbunden mit COMx - DIRECT Mode' (nicht EFFECT Mode). Zeilen mit '# v1.28'
 #   1.27  2026-11-27  Automatisch neu verbinden: nach einem Verbindungsverlust wartet ein Hintergrundthread, bis der Anschluss wieder in der Portliste steht, und verbindet dann ohne Dialoge wieder (Serial Monitor: mitlesen, sonst wie beim Autoconnect). Trennen durch den Anwender beendet das Warten. Zeilen mit '# v1.27'
 #   1.26  2026-11-27  lost_port: der verlorene Anschluss, damit die Statusanzeige Typ und Anschluss nennt (Verbindung verloren - Pro/COM3). Zeilen mit '# v1.26'
-#   1.25  2026-11-27  Verbindungsverlust (USB abgezogen): ein Lesefehler des Empfangsthreads schliesst die Verbindung auch bei einem seriellen Anschluss (vorher nur bei WLAN); Status 'Verbindung verloren' (rot) und eine Zeile im Serial Monitor. Zeilen mit '# v1.25'
 #   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
 #   1.38  2026-12-11  Version 6.21, Issue 129 (LM Pro haengt nach Trennen/Neu verbinden im Reset): vor dem Schliessen des Anschlusses werden DTR und RTS ausgeschaltet
 #                     (ausser beim Pico), damit kein Reset-Pegel am Geraet stehen bleibt (_close_serial)
@@ -93,7 +93,7 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, RESET_ANSWER_TIMEOUT, TX_QUEUE_MAX, TxItem, board_key, boot_seen, resets_on_open, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_error_kind, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 from headless import headless_ports as HP  # v1.53
 from headless import headless_usb_detect as _UD  # v1.55
@@ -1603,6 +1603,8 @@ class SerialMixin:
             trials, start = 0, time.time()
             retry_interval, max_tries = connect_values()  # v1.42: Abstand und Höchstzahl der Anfragen '#?' aus Platform_Parameters.csv (100 ms, 20)
             t_query = start  # v1.39
+            min_wait = RESET_ANSWER_TIMEOUT if resets_on_open(self._dtr_on_open is not False) else 0.0  # v1.61: so lange mindestens fragen, auch nach max_tries Versuchen
+            tail = b""  # v1.61: Ende des vorigen Blocks, eine Bootmeldung kann auf zwei Blöcke verteilt sein
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
                 # while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt  # v1.40 (entfallen)
                 while True:                                   # v1.40, v1.42: Anfrage im Abstand retry_interval, höchstens max_tries Versuche (Plattform-Parameter)
@@ -1614,6 +1616,9 @@ class SerialMixin:
                         _raw = self.arduino.read(self.arduino.in_waiting)  # v1.33
                         self._rx_info = (self._rx_info[0] + len(_raw), self._rx_info[1] or any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in _raw))  # v1.33
                         txt += _raw.decode(errors="ignore")  # v1.33
+                        if not min_wait and boot_seen(tail + _raw):  # v1.61: das Gerät startet gerade (auch unter Windows, zum Beispiel nach dem Hochladen)
+                            min_wait = RESET_ANSWER_TIMEOUT  # v1.61
+                        tail = (tail + _raw)[-32:]  # v1.61
                         if b"rst:" in _raw or b"waiting for download" in _raw:  # v1.39: Meldung des Boot-ROM des ESP32 (Grund des Resets, Startmodus)
                             logger.info("Verbinden %s: Reset-Meldung des ESP32 (Boot-ROM, %.2f s nach der ersten Anfrage): %s", port, time.time() - t_query, _raw.decode(errors="replace").strip().replace("\r\n", " | ")[:300])  # v1.39
                         pos = txt.find(t1)
@@ -1628,7 +1633,8 @@ class SerialMixin:
                     if time.time() - start >= retry_interval:  # v1.40, v1.42
                         trials += 1
                         # if trials > 3:  # v1.40 (entfallen)
-                        if trials >= max_tries:  # v1.40, v1.42
+                        # if trials >= max_tries:  # v1.40, v1.42  # v1.61 (entfallen)
+                        if trials >= max_tries and time.time() - t_query >= min_wait:  # v1.61
                             read_error = True
                             break
                         start = time.time()

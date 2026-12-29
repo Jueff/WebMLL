@@ -1,9 +1,15 @@
-Datei-Version: 1.313 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.13
+Datei-Version: 1.314 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.14
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.14 (2026-12-29): LichtMaschine Pro am Raspberry Pi
+
+Korrekturen:
+- Raspberry Pi und Linux: Die LichtMaschine Pro verbindet sich zuverlässig über USB. Bisher wartete das Programm nicht lange genug auf ihre Antwort.
+- Raspberry Pi und Linux: Die Geräteauswahl erkennt die LichtMaschine Pro zuverlässiger.
 
 ## Version 7.13 (2026-12-29): ESP32, WLAN und USB-Anschlüsse
 

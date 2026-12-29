@@ -1,5 +1,5 @@
-Datei-Version: 1.322 (2026-12-29) - HOC_intern.md
-Stand: Version 7.13
+Datei-Version: 1.323 (2026-12-29) - HOC_intern.md
+Stand: Version 7.14
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,34 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.14 (2026-12-29): LichtMaschine Pro an USB unter Linux verbinden
+
+**Anlass.** Fehlermeldung eines Testers zu 7.02 (Raspberry Pi 400): Verbinden mit der LM Pro über USB scheitert mit „Das Gerät antwortet, aber nicht mit der erwarteten Startmeldung“, Hochladen und WLAN gehen.
+
+**Ursache.** Linux schaltet DTR und RTS beim Öffnen des Anschlusses kurz ein, der ESP32 startet dabei neu. Laut Protokoll beantwortet die Firmware Anfragen erst 2,1 bis 2,5 s nach dem Öffnen, `_open_and_handshake_core` gab nach 2,05 s auf. Empfangen waren genau 353 Bytes: die Meldung des Boot-ROM (304) und die Startmeldung ohne „#?“ (49). Die Konfiguration kommt an, weil `headless_dyn_config` länger fragt. Kein Rückschritt seit 6.94: Auch mit 6.94 scheitern im selben Protokoll alle vier Versuche über USB, verbunden war der Tester dort über WLAN. Mit 6.49 gelang ein Versuch nach 2,10 s.
+
+**Umsetzung.**
+- `serial_transport`: `RESET_ANSWER_TIMEOUT` (4 s), `boot_seen` (Bootmeldung im Empfang), `resets_on_open` (Linux und macOS, nicht beim Pico).
+- Verbinden: Startet das Gerät beim Öffnen neu oder kommt eine Bootmeldung, fragt das Programm bis zu 4 s statt 2 s. Mit Antwort geht es sofort weiter. Unter Windows bleibt es ohne Bootmeldung bei 2 s.
+- Geräteauswahl und Prüfung der Firmware (`_Exchange`, nur ESP32): Nach einer Bootmeldung gilt ebenfalls die Frist von 4 s, die Anfrage wird alle 0,3 s wiederholt. Vorher stand im Protokoll „keine Antwort“.
+
+**Nebenwirkung.** Unter Linux und macOS dauert ein Versuch bei einem stummen Gerät an einem Anschluss für Nano oder ESP32 jetzt 4 s statt 2 s.
+
+**Prüfung.** `test_esp32_linux_verbinden.py` bildet den Neustart mit den Zeiten aus dem Protokoll nach. Gesamtlauf ohne Firmware-Build-Test: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). An Hardware noch nicht geprüft.
+
+**Neue Punkte für die Checkliste:**
+- Raspberry Pi oder Linux, LM Pro an USB: Verbinden gelingt, auch nach „Setup übertragen“ und beim automatischen Verbinden.
+- Raspberry Pi oder Linux: Die Geräteauswahl zeigt die LM Pro mit Typ und Version.
+- Raspberry Pi oder Linux: Nano und Pico verbinden sich wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `serial_transport.py` | 1.09 | Frist und Erkennung des Neustarts |
+| `_web/web_serial.py` | 1.61 | länger auf die Startmeldung warten |
+| `proggen/M07_COM_Port_New.py` | 1.57 | länger auf die Antwort des ESP32 warten |
+| `test_esp32_linux_verbinden.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.14 | VERSION, REQUIRED_FILES |
 
 ## 7.13 (2026-12-29): Issues 330, 479, 480, 487 und 490
 
