@@ -1,12 +1,13 @@
-# Datei-Version: 1.112 (2026-12-29) - options.py
+# Datei-Version: 1.113 (2026-12-29) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.112
+# Version:        1.113
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.113  2026-12-29  Issue 480: Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster Firmware installieren statt im Reiter WLAN (OTA). Zeilen mit '# v1.113'
 #   1.112  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
 #   1.111  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.110  2026-12-27  Nach einem Wechsel des Protokolls wird die Firmware des rechten Arduino neu geprüft (_web_recheck_right_arduino); der Reiter des rechten Arduino zeigt dessen Firmware-Version (right_arduino_version_text). Zeilen mit '# v1.110'
@@ -736,8 +737,6 @@ async def _options_async(spec: dict, st: dict):
                     wifi_cb, wlan["may_leave"] = settings_panel()  # v1.108  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
                     if wifi_cb is not None:  # v1.66
                         wifi_cb.on_value_change(lambda e: wifi_state["apply"] and wifi_state["apply"](bool(e.value)))  # v1.66
-                    if ota_upload_handler is not None:  # v1.40
-                        ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.40
                 for t, tab in zip(spec["tabs"], tab_objs):
                     with ui.tab_panel(tab).classes("mll-hw-panel" if t["kind"] == "arduino" and t["side"] == "left" and has_summary else ""):  # v1.59
                         if t["kind"] == "arduino" and t["side"] == "left" and spec["pages"]["left"].get("summary"):  # v1.49: nur Anzeige, die Auswahl steht im Dialog des Knopfes Suchen
@@ -823,6 +822,8 @@ async def _options_async(spec: dict, st: dict):
                         else:
                             for b in t["buttons"]:
                                 button_row(b)
+                            if t.get("ota_upload") and ota_upload_handler is not None:  # v1.113
+                                ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.113
                             for text in t.get("texts", []):
                                 ui.label(text).classes("text-grey-8").style("white-space: pre-line")
             with ui.row().classes("justify-end w-full"):
@@ -1296,6 +1297,7 @@ class CUserForm_Options:
                       "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
             tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
                 ["__FastBootloader_Button_Click"]),  # v1.07
+                "ota_upload": True,  # v1.113
                 "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
         if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren

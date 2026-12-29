@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-28) - test_pico_driver.py
+# Datei-Version: 1.05 (2026-12-29) - test_pico_driver.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_driver.py
 # Path:           test_pico_driver.py
-# Version:        1.04
-# Last Update:    2026-12-28
+# Version:        1.05
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-29  Fehlendes Recht auf den Anschluss: Text aus headless_ports.rights_text (Issue 330)
 #   1.04  2026-12-28  Der Fehlerzweig in M08 ruft Report_Failure auf (Issue 65, Schritt 4)
 #   1.03  2026-12-25  Treiberprüfung beim Schreiben der platformio.ini nur für einen Pico (M08_ARDUINO 1.65). Zeilen mit '# v1.03'
 #   1.02  2026-12-15  Test: fehlendes Modul (ImportError) wird als Programmteil-Fehler gemeldet (headless_pico 1.06). Zeile mit '# v1.02'
@@ -323,7 +324,7 @@ class BootModeTests(unittest.TestCase):
         patches, _ = self.hooks([[]], touch=touch)
         with self.assertRaises(RuntimeError) as ctx:
             self.run_with(patches, lambda: HP.enter_boot_mode("COM7"))
-        self.assertIn("ließ sich nicht öffnen", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), "ließ sich nicht öffnen|Keine Berechtigung")  # Issue 330: unter Linux fehlt das Recht, unter Windows ist der Anschluss belegt
 
     def test_missing_module_is_reported_not_as_restart(self):  # v1.02
         """Fehlt serial_transport.py neben headless_pico.py, ist das ein Installationsfehler und kein Weckruf"""  # v1.02

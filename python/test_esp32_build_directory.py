@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-29) - test_esp32_build_directory.py
+# Datei-Version: 1.02 (2026-12-29) - test_esp32_build_directory.py
 # Name: test_esp32_build_directory.py
 # Path: test_esp32_build_directory.py
-# Version: 1.01
+# Version: 1.02
 # Last Update: 2026-12-29
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-29  Issue 490: Der Build liefert auch den Bootloader.
 #   1.00 2026-11-23 Externe PlatformIO-Build-Pfade nach erfolgreichem ESP32-Build pruefen.
 #   1.01 2026-12-29 Jedes Projekt bekommt ein eigenes build_dir (Generator, Hilfsprojekte). Zeilen mit '# v1.01'
 import json  # v1.00
@@ -57,7 +58,7 @@ class BuildDirectoryTests(unittest.TestCase):  # v1.00
                 (Path(path).parent / "platformio.ini").write_text("[platformio]\n", encoding="utf-8")  # v1.00
                 return True  # v1.00
             with patch.object(ota, "platformio_ota_project", return_value=project), patch.object(ota, "prepare_ota_sketch", return_value="secret"), patch.object(ota, "run_streaming", return_value=0), patch.object(ota.subprocess, "run", return_value=self.config({"build_dir": str(build.parent)})):  # v1.00
-                self.assertEqual(ota.build_platformio_project(sketch, "pio", "", lambda line: None, config), (b"new firmware", b"new partitions"))  # v1.00
+                self.assertEqual(ota.build_platformio_project(sketch, "pio", "", lambda line: None, config), (b"new firmware", b"new partitions", b""))  # v1.00
                 (build / "firmware.bin").unlink()  # v1.00
                 with self.assertRaisesRegex(ValueError, "ESP32-Dateien"):  # v1.00
                     ota.build_platformio_project(sketch, "pio", "", lambda line: None, config)  # v1.00

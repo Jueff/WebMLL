@@ -1,12 +1,13 @@
-# Datei-Version: 1.81 (2026-12-29) - select_com_port.py
+# Datei-Version: 1.82 (2026-12-29) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.81
+# Version:        1.82
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.82  2026-12-29  Issue 330: Fehlt unter Linux das Recht auf den Anschluss, zeigt die Liste „keine Rechte“ und die Meldung nennt den Befehl für die Gruppe. Zeilen mit '# v1.82'
 #   1.81  2026-12-28  Vorauswahl: ein Gerät, das sich erst nach dem Öffnen als anderes herausstellt (LichtMaschine beim rechten Arduino), bleibt nicht gewählt. Zeilen mit '# v1.81'
 #   1.80  2026-12-27  Geräteauswahl: der rechte Arduino (DCC, Selectrix, LNet) meldet sich mit ~MLLINFO und steht mit seinem Typ in der Liste, ohne Blinken (_answered_mllinfo). Zeilen mit '# v1.72'
 #   1.79  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
@@ -44,14 +45,6 @@
 #                     Neu: _needs_confirm, confirm_other. Zeilen mit '# v1.54'
 #   1.53  2026-11-27  Lichtmaschine Pico: die Gruppe 'Andere MobaLedLib Geraete - nicht als Lichtmaschine waehlbar' (Servo-, Sound-Module ... laut ~MLLINFO) erscheint wieder
 #                     unter den Pico-Geraeten; ihre Zeilen bleiben nicht waehlbar. Bei Classic und Pro fehlt sie weiter. Zeilen mit '# v1.53'
-#   1.52  2026-11-27  Die USB-Kennung bestimmt den Typ nicht sicher (Uno und Nano, Original und Clone haben dieselben Chips): die Geraeteauswahl der Lichtmaschine zeigt nur noch Geraete
-#                     des Haupttyps, der in den Hardware Optionen eingestellt ist (Classic, Uno, Pro, Pico). Die Gruppen anderer Typen und 'Andere MobaLedLib Geraete' entfallen, ein Klick
-#                     stellt den Typ des Blattes nicht mehr um; ein unbekannter Anschluss gilt bei OK als Geraet des eingestellten Typs (keine Typabfrage). Uno: keine Bootloader-Abfrage,
-#                     Anzeige 'Uno'. Die Firmware-Auswahl (_fw_mode) bleibt unveraendert. Die schwache Nano-Erkennung (USB Serial Port, tty) und die Erkennung eines Pico-Geraets
-#                     kommen aus den Regeln detectionRules (csv/Lichtmaschinen_prop.json, headless_usb_detect). Zeilen mit '# v1.52'
-#   1.51  2026-11-26  Die Gruppe 'Andere MobaLedLib Geraete' bestimmt wieder der type (v1.50, isCentral, entfaellt). Das Bild der Geraeteauswahl kommt, wenn vorhanden, aus der Liste platforms in csv/Lichtmaschinen_prop.json (Plattform des gewaehlten Geraets laut ~MLLINFO); sonst wie bisher. Zeilen mit '# v1.51'
-#   1.50  2026-11-26  (entfallen, siehe 1.51) Die Gruppe 'Andere MobaLedLib Geraete - nicht als Lichtmaschine waehlbar' bestimmt isCentral der gemeldeten Plattform (csv/Lichtmaschinen_prop.json, M07_COM_Port_New 1.26) statt allein den type. Zeilen mit '# v1.50'
-#   1.49  2026-11-26  Firmware-Auswahl: ein gefundenes Geraet mit derselben Plattform wie die gewaehlte Firmware (platform aus ~MLLINFO) wird bevorzugt vorgewaehlt, solange der Anwender nicht selbst gewaehlt hat (SelectPicoDevice(platform=...)). Zeilen mit '# v1.49'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -926,7 +919,7 @@ class CSelect_COM_Port_UserForm:
             shown = None
             if typ in ("Pro", "Pico", "Classic") or typ == spec_.group:  # v1.63: auch die Gruppe eines anderen Geraets (zum Beispiel ZZA)  # v1.32/v1.33: Typ ist 'unbekannt', bis die Abfrage ihn bestaetigt (Plattform bzw. Antwort auf '#?')
                 info_ = ent[1] if ent is not None else None
-                shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
+                shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else _wtr("keine Rechte") if dev in _M07B.NO_RIGHTS_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
                 if info_ is not None:
                     # if info_.get("kind") == "nano":  # v1.68 (entfallen)
                     #     mtyp_ = info_.get("type") or "LICHTMASCHINE"  # v1.68 (entfallen)
@@ -957,7 +950,7 @@ class CSelect_COM_Port_UserForm:
                 shown = OTHER_TYPE_NAMES.get(mtyp_, mtyp_)  # v1.63/v1.66: Typ wie vom Gerät gemeldet, ohne Bootloader-Zusatz
             if typ == "Servo" and ent is not None and ent[1] is not None and ent[1].get("kind") in ("servo", "other"):  # v1.40/v1.41: der type-String des Geraets ist der Typ (bekannte Namen uebersetzt)
                 shown = OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type")) or None
-            if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt"):  # v1.52: Haupttyp Uno: nicht 'Nano'
+            if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt", _wtr("keine Rechte")):  # v1.52: Haupttyp Uno: nicht 'Nano'
                 shown = "Uno"  # v1.52
             if shown == "unbekannt":  # v1.79
                 shown = self._unsure_text(dev, uno) or shown  # v1.79: der USB-Chip passt zu mehreren Plattformen
@@ -1111,7 +1104,7 @@ class CSelect_COM_Port_UserForm:
     def _other_query(self, dev, board):  # v1.79
         """Die andere Art der Abfrage ('nano' oder 'esp32'), wenn der USB-Chip beide Plattformen zulässt; '' wenn nicht nötig oder der Anschluss belegt ist"""
         import proggen.M07_COM_Port_New as M07New
-        if dev in M07New.BLOCKED_PORTS or not self._nano_or_esp32(dev):  # v1.79
+        if dev in M07New.BLOCKED_PORTS | M07New.NO_RIGHTS_PORTS or not self._nano_or_esp32(dev):  # v1.82
             return ""
         return {"nano": "esp32", "esp32": "nano"}.get(board, "")
 
@@ -1352,7 +1345,7 @@ class CSelect_COM_Port_UserForm:
 
     def _info_version(self, dev):  # v1.21: Version fuer die Spalte (webMLL-Version aus ~MLLINFO)
         import proggen.M07_COM_Port_New as _M07B  # v1.39
-        if dev in _M07B.BLOCKED_PORTS:
+        if dev in _M07B.BLOCKED_PORTS | _M07B.NO_RIGHTS_PORTS:  # v1.82
             return ""
         ent = self._info.get(dev)
         if ent is None:
@@ -1473,13 +1466,17 @@ class CSelect_COM_Port_UserForm:
             self.Show_Status(False, M09.Get_Language_Str("Aktualisiere Status ..."))
 
     def _blocked_text(self):  # v1.39: der vorhandene Text aus __Blink_Arduino_LED (M07_COM_Port_New)
+        import proggen.M07_COM_Port_New as _M07B  # v1.82
+        if self._sel_dev in _M07B.NO_RIGHTS_PORTS:  # v1.82
+            return HP.rights_text(self._sel_dev)  # v1.82
+
         def t(x):
             return M09.Get_Language_Str(x, False, M09.xlWhole)
         return t("Achtung: Das Gerät wird von einem anderen Programm benutzt.") + vbCr + t("(Serieller Monitor?)") + vbCr + t("Das Programm muss geschlossen werden!")
 
     def _update_blocked_status(self):  # v1.39: Meldung sofort setzen bzw. loeschen, wenn sich Auswahl oder Zustand aendern (der Zeitgeber erneuert sie jede Sekunde)
         import proggen.M07_COM_Port_New as _M07B
-        blocked = self._sel_dev is not None and self._sel_dev in _M07B.BLOCKED_PORTS
+        blocked = self._sel_dev is not None and self._sel_dev in _M07B.BLOCKED_PORTS | _M07B.NO_RIGHTS_PORTS  # v1.82
         if blocked or getattr(self, "_blocked_shown", False):
             self._blocked_shown = blocked
             self.Show_Status(False, "")
@@ -1490,7 +1487,7 @@ class CSelect_COM_Port_UserForm:
         blocked_sel = False  # v1.39
         if getattr(self, "_new_layout", False) and self._sel_dev is not None:  # v1.39: der gewaehlte Anschluss wird von einem anderen Programm benutzt
             import proggen.M07_COM_Port_New as _M07B
-            if self._sel_dev in _M07B.BLOCKED_PORTS:
+            if self._sel_dev in _M07B.BLOCKED_PORTS | _M07B.NO_RIGHTS_PORTS:  # v1.82
                 blocked_sel = True
                 ErrBox, Msg = True, self._blocked_text()
         if ErrBox and not blocked_sel and getattr(self, "_new_layout", False) and any(not r["offline"] and r["typ"] != "Servo" for r in self._rows):  # v1.38: 'Kein COM Port erkannt' nicht, solange Geraete in der Liste stehen (der gewaehlte war nur offline)
@@ -1588,6 +1585,7 @@ class CSelect_COM_Port_UserForm:
             self._auto_sel = None  # v1.81
             import proggen.M07_COM_Port_New as _M07B  # v1.39
             _M07B.OTHER_TYPES.clear()
+            _M07B.NO_RIGHTS_PORTS.clear()  # v1.82
             _M07B.BLOCKED_PORTS.clear()  # v1.39: blockierte Anschluesse werden bei jedem Oeffnen neu ermittelt
             M07.SERVO_PORTS.clear()  # v1.34: auch die Servo-Erkennung gilt nur fuer einen Dialog; Typ und Version werden bei jedem Oeffnen neu ermittelt
             self._boot, self._boot_busy = {}, set()  # v1.43: Bootloader-Abfrage je Nano (Anschluss -> Board-Option oder '')

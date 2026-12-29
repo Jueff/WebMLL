@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-26) - headless_pico.py
+# Datei-Version: 1.09 (2026-12-29) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.08
-# Last Update:    2026-12-26
+# Version:        1.09
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-29  Issue 330: Der Grund für einen Fehler beim Öffnen kommt aus serial_transport.open_error_kind, bei fehlendem Recht nennt die Meldung die Gruppe. Zeilen mit '# v1.09'
 #   1.08  2026-12-26  Issue 328: find_pico_serial_ports nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.08'
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-15  Aufruf als Datei (python headless_pico.py boot): der Ordner python wird in sys.path aufgenommen, damit serial_transport gefunden wird (vorher schlug der Bootmodus-Schritt fehl). Fehlt ein Programmteil (ImportError), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
@@ -359,12 +360,15 @@ def _touch_1200(port: str) -> None:
     transport.close_port(s, True)  # v1.05
 
 
-def _is_permission_error(ex: BaseException) -> bool:  # v1.02
-    """Fehlt dem Benutzer das Recht auf den Anschluss (Linux: Gruppe dialout)? Dann hilft Warten nicht."""  # v1.02
-    if isinstance(ex, PermissionError) or getattr(ex, "errno", None) in (13,):  # v1.02
-        return True  # v1.02
-    text = str(ex).lower()  # v1.02
-    return any(s in text for s in ("permission denied", "zugriff verweigert", "access is denied", "zugriff wurde verweigert"))  # v1.02
+def _raise_if_no_access(ex: BaseException, port) -> None:  # v1.09
+    """Fehlt das Recht auf den Anschluss oder ist er belegt, hilft Warten nicht: Fehler melden"""
+    import serial_transport as transport
+    from headless import headless_ports
+    kind = transport.open_error_kind(ex, port)
+    if kind == "rights":
+        raise RuntimeError(headless_ports.rights_text(port)) from ex
+    if kind == "busy":
+        raise RuntimeError("Der Anschluss " + str(port) + " ließ sich nicht öffnen: " + str(ex)) from ex
 
 
 def _missing_module_error(ex: BaseException) -> RuntimeError:  # v1.06
@@ -405,8 +409,7 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
         except Exception as ex:                                        # noqa: BLE001
             if isinstance(ex, ImportError):  # v1.06
                 raise _missing_module_error(ex) from ex  # v1.06
-            if _is_permission_error(ex):  # v1.02
-                raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.02
+            _raise_if_no_access(ex, ports[0])  # v1.09
             # Der Pico startet im Moment des Oeffnens neu und das Geraet verschwindet mitten in der Einstellung (Windows zum Beispiel: 'Ein nicht vorhandenes Geraet wurde angegeben'):
             # das ist das Zeichen, dass der Weckruf angekommen ist. Also auf das Laufwerk warten; nur wenn es nicht erscheint, ist es ein Fehler.
             touch_error = ex  # v1.02
@@ -472,8 +475,7 @@ def enter_boot_mode(serial_port=None, wait_s: float = 20.0, log=None) -> str:  #
     except Exception as ex:                                            # noqa: BLE001  # v1.04
         if isinstance(ex, ImportError):  # v1.06
             raise _missing_module_error(ex) from ex  # v1.06
-        if _is_permission_error(ex):  # v1.04
-            raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.04
+        _raise_if_no_access(ex, ports[0])  # v1.09
         touch_error = ex                                               # der Pico startet beim Oeffnen neu, das Geraet verschwindet (siehe flash_uf2)  # v1.04
         say("Anschluss " + str(ports[0]) + ": " + str(ex) + " (der Pico startet vermutlich gerade neu, es wird auf das Laufwerk gewartet)")  # v1.04
     waited = 0.0  # v1.04

@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-28) - serial_transport.py
+# Datei-Version: 1.08 (2026-12-29) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.07
-# Last Update:    2026-12-28
+# Version:        1.08
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-29  Issue 330: open_error_kind (Grund, warum sich ein Anschluss nicht öffnen lässt) und port_group. Zeilen mit '# v1.08'
 #   1.07  2026-12-26  TxItem mit break_time (Break auf der Sendeleitung) und wait_for_line (auf eine Antwortzeile warten, auch für M07_COM_Port_New._Main_Ask). Zeilen mit '# v1.05'
 #   1.06  2026-12-28  Eine Aufzaehlung der Anschluesse zur Zeit: list_com_ports nimmt _COMPORTS_LOCK (Zeitgeber der Geraeteauswahl, Chip-Pruefung, Optionen laufen sonst parallel). Nach COMPORTS_TIMEOUT Sekunden ohne Sperre wie frueher ohne Sperre. Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Testwerkzeug (fakedevice.md): list_com_ports ist die einzige Quelle der Anschlussliste (pyserial, dazu die com0com-Anschlüsse der Fakes, nur mit com0com_test_namen.json); com0com_ports, com0com_names, com0com_usb, com0com_extra, ist_testfake, testfake_ports, testfake_art, testfake_plattform, com0com_fake_ports. Zeilen mit '# v1.05'
@@ -45,6 +46,7 @@ das lässt sich in Python nicht verhindern. Windows mit Python 3.10 hat für tim
 from __future__ import annotations
 
 import dataclasses
+import errno  # v1.08
 import logging
 import os  # v1.05
 import queue
@@ -422,6 +424,32 @@ def clear_queue(q: "queue.Queue") -> int:
 
 
 # ------------------------------------------------------------------------------------------ Öffnen und Schließen
+def open_error_kind(error, port="") -> str:  # v1.08
+    """Grund, warum sich ein Anschluss nicht öffnen lässt: 'missing', 'rights', 'busy' oder 'other'. 'Zugriff verweigert' heißt unter Windows belegt, unter Linux und macOS fehlt das Recht."""
+    text, code = str(error).lower(), getattr(error, "errno", None)
+    if os.name == "nt":
+        if isinstance(error, PermissionError) or any(k in text for k in ("permissionerror", "access is denied", "zugriff", "errno 13", "busy")):
+            return "busy"
+        return "missing" if "filenotfounderror" in text else "other"
+    if port and str(port).startswith("/") and not os.path.exists(port):
+        return "missing"
+    if code in (errno.EBUSY, errno.EAGAIN) or any(k in text for k in ("busy", "errno 11]", "errno 16]", "exclusively lock")):
+        return "busy"
+    if isinstance(error, PermissionError) or code in (errno.EACCES, errno.EPERM) or any(k in text for k in ("permission denied", "permissionerror", "errno 13]")):
+        return "rights"
+    return "other"
+
+
+def port_group(port) -> str:  # v1.08
+    """Gruppe, der der Anschluss gehört (dialout, unter Arch Linux uucp); '' ohne eigene Gruppe oder wenn sie sich nicht lesen lässt"""
+    try:
+        import grp
+        name = grp.getgrgid(os.stat(port).st_gid).gr_name
+    except (ImportError, OSError, KeyError):
+        return ""
+    return "" if name in ("root", "wheel") else name
+
+
 def make_port(serial_module, port, baudrate: int = None, timeout=2, write_timeout=None):  # v1.01: baudrate None = Parameter SerialBaudrate
     """Serielle Verbindung anlegen, noch nicht geöffnet (port darf None sein und später gesetzt werden). 8N1 wie InitComPort."""
     ser = serial_module.Serial()                               # ohne Port, noch nicht geöffnet

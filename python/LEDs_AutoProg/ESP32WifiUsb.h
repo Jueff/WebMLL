@@ -1,4 +1,6 @@
 // ESP32WifiUsb.h - WLAN-Einrichtung ueber die USB-Schnittstelle (Zeilen mit '!' Praefix, nur ESP32 mit MLL_OTA_SAVED_WIFI)
+// Version 1.05 (2026-12-29, Harold Linke): Neu: !MLLWIFI INFO -> !MLLWIFI SAVED <gespeicherter WLAN-Name in Hex, - ohne> <IP-Adresse, 0.0.0.0 ohne Verbindung> (Issue 479).
+//                            Das Passwort wird nie ausgegeben. Zeilen mit '// v1.05'.
 // Version 1.04 (2026-12-27, Jürgen Winkler): Hat der Scan die Verbindung getrennt (v1.03), verbindet sich der ESP32 danach mit WiFi.reconnect() wieder mit den gespeicherten Zugangsdaten.
 //                            Vorher blieb er nach dem Scan getrennt, in der minimalen Firmware bis zum Neustart. Zeilen mit '// v1.04'.
 // Version 1.03 (2026-12-21, Jürgen Winkler): Der WLAN-Scan scheiterte ('!MLLWIFI ERROR Scan'), solange der ESP32 mit den gespeicherten Zugangsdaten verbunden war oder sich verband.
@@ -11,6 +13,7 @@
 #pragma once
 
 #include <WiFi.h>  // v1.01
+#include <esp_wifi.h>  // v1.05: esp_wifi_get_config
 #include "MLLAdminCommunication.h"  // v1.02: MllReplyLine (auch ohne MLL_DYNAMIC_CONFIG und MLL_IDENTIFY)
 
 // USB-only provisioning. Hex encoding keeps SSIDs and passwords out of the line framing.
@@ -80,6 +83,18 @@ static bool WifiUsbReceive(char ch)
         WiFi.scanDelete();
         if (disconnected) WiFi.reconnect();  // v1.04: wieder mit den gespeicherten Zugangsdaten verbinden (auch in der minimalen Firmware ohne Wiederverbindung in der Schleife)
         MllReplyLine(Serial, "%s", count < 0 ? "!MLLWIFI ERROR Scan" : "!MLLWIFI DONE");  // v1.01
+    }
+    else if (!wifiUsbOverflow && !strcmp(wifiUsbLine, "MLLWIFI INFO") && !wifiUsbDeadline)  // v1.05
+    {
+        wifi_config_t saved;
+        memset(&saved, 0, sizeof(saved));
+        char Hex[2 * sizeof(saved.sta.ssid) + 1] = "-";
+        if (esp_wifi_get_config(WIFI_IF_STA, &saved) == ESP_OK)
+            for (size_t j = 0; j < sizeof(saved.sta.ssid) && saved.sta.ssid[j]; ++j)
+                snprintf(Hex + 2 * j, 3, "%02x", saved.sta.ssid[j]);
+        memset(&saved, 0, sizeof(saved));                                            // enthaelt auch das Passwort
+        IPAddress ip = WiFi.status() == WL_CONNECTED ? WiFi.localIP() : IPAddress(0, 0, 0, 0);
+        MllReplyLine(Serial, "!MLLWIFI SAVED %s %s", Hex, ip.toString().c_str());
     }
     else if (!wifiUsbOverflow && !strncmp(wifiUsbLine, "MLLWIFI JOIN ", 13) && !wifiUsbDeadline)
     {

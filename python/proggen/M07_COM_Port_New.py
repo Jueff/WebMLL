@@ -1,12 +1,13 @@
-# Datei-Version: 1.55 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.56 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.55
+# Version:        1.56
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
 #   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
 #   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
 #   1.53  2026-12-26  _Main_Ask wartet mit serial_transport.wait_for_line (gemeinsam mit der Abfrage des rechten Arduino). Zeilen mit '# v1.53'
@@ -46,12 +47,6 @@
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
 #   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
 #   1.26  2026-11-26  Ob ein Geraet als 'Andere MobaLedLib Geraete' (nicht als Lichtmaschine waehlbar) gilt, entscheidet das Feld isCentral der Plattform in csv/Lichtmaschinen_prop.json (Platform_Is_Central, Is_Other_Device); unbekannte Plattformen wie bisher nach type. Zeilen mit '# v1.26'
-#   1.25  2026-11-26  Eine Verbindung pro Geraet: _SERIAL_LOCK ist die gemeinsame Sperre web_serial.PORT_ACCESS_LOCK (auch Verbinden und Erkennung); die Abfragen pruefen NACH dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal oeffnen, kein falsches 'blockiert'); _Main_Connection nur bei fertigem Handshake. Zeilen mit '# v1.25'
-#   1.1.24  2026-11-26  Query_Nano_Bootloader legt das Ergebnis in M07.BOOTLOADER_CACHE ab. Zeilen mit '# v1.24'
-#   1.23  2026-11-26  Query_Nano_Bootloader(): Bootloader des Nano ermitteln (alt/neu/Full) fuer die Geraeteauswahl. Zeilen mit '# v1.23'
-#   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
-#   1.21  2026-11-26  Ohne gueltige Antwort protokolliert Query_Info alles Empfangene (repr, ungueltige Zeichen gekennzeichnet; ~MLLERR-Zeilen eingeschlossen), ebenso Query_Nano_Info. Zeilen mit '# v1.21'
-#   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -229,6 +224,7 @@ __PRINT_DEBUG = False
 __CheckCOMPort_Res = Long()
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
+NO_RIGHTS_PORTS = set()  # v1.56: Anschlüsse, auf die der Benutzer nicht zugreifen darf (Linux: Gruppe dialout fehlt)
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
@@ -308,13 +304,12 @@ def Blink_Port_No_Reset(Port, Baud=50):  # v1.36
         if con is not None:  # aktive Verbindung des Hauptprogramms: nicht stoeren
             return 1
         ser = _Open_Serial(Port, "nano", 0.1, Baud)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         ser.write(b"\x00")
         _Limited(ser.flush)
         return 1
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).debug("Blinken an %s fehlgeschlagen: %s", Port, e)
         return -1
     finally:
@@ -424,14 +419,13 @@ def _Port_Session(Port, What):  # v1.47
     def Open(Board, Timeout):
         nonlocal ser
         ser = _Open_Serial(Port, Board, Timeout)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         return ser
 
     try:
         yield Open
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).info("%s: Fehler beim Öffnen oder Abfragen: %r", What, e)
     finally:
         if ser is not None:
@@ -552,10 +546,21 @@ def Ident_Send_Keepalive(Port):  # v1.05
     if Board:  # v1.05
         _Ident_Post(Port, Board, "~MLLIDENT 1")  # v1.11: nicht blockierend (Zeitgeber)
 
-def _Is_Blocked(e):  # v1.20
-    """Schlug das Oeffnen fehl, weil ein anderes Programm den Anschluss belegt (Windows: PermissionError 13 'Zugriff verweigert'; Linux/macOS: Errno 13/11/16)?"""
-    t = str(e)
-    return isinstance(e, PermissionError) or any(k in t for k in ("PermissionError", "Zugriff", "Access is denied", "Errno 13", "Errno 11", "Errno 16", "Permission denied", "busy"))
+def _Note_Open_Error(Port, e):  # v1.56
+    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt oder das Recht fehlt"""
+    import serial_transport
+    kind = serial_transport.open_error_kind(e, Port)
+    if kind == "busy":
+        BLOCKED_PORTS.add(str(Port))
+        NO_RIGHTS_PORTS.discard(str(Port))
+    elif kind == "rights":
+        NO_RIGHTS_PORTS.add(str(Port))
+        BLOCKED_PORTS.discard(str(Port))
+
+
+def _Port_Opened(Port):  # v1.56
+    BLOCKED_PORTS.discard(str(Port))
+    NO_RIGHTS_PORTS.discard(str(Port))
 
 
 def _Main_Connection(Port):  # v1.18
@@ -566,7 +571,7 @@ def _Main_Connection(Port):  # v1.18
         ser = con.arduino
         if (ser is not None and getattr(ser, "is_open", False) and str(getattr(ser, "port", "") or "").upper() == str(Port).upper() and con.is_connection_open()
                 and str(getattr(con, "ARDUINO_current_portname", "") or "").upper() == str(Port).upper()):  # v1.25: erst nach dem Handshake (sonst stoert eine Abfrage den Verbindungsaufbau)
-            BLOCKED_PORTS.discard(str(Port))  # v1.20
+            _Port_Opened(Port)  # v1.56
             return con, ser
     except Exception:  # noqa: BLE001
         logging.getLogger(__name__).debug("Hauptverbindung nicht lesbar", exc_info=True)
