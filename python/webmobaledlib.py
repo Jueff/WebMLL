@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   7.16  2026-12-29  Version 7.14: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
+#   7.16  2026-12-29  Version 7.16: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
 #   7.15  2026-12-29  Version 7.15: picotool wird in mehreren Arduino-Ordnern und in den Paketen von PlatformIO gesucht (headless_pico 1.12), Wartefenster beim Schreiben der Firmware (M07_COM_Port_New 1.58, options 1.114). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
 #   7.14  2026-12-29  Version 7.14: Issue 526: fehlende Simulator-Bibliothek beendet das Programm nicht mehr (M39 1.21). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
 #   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
