@@ -1,11 +1,12 @@
-# Datei-Version: 1.04 (2026-12-29)
+# Datei-Version: 1.05 (2026-12-29)
 # Name: headless_firmware_identity.py
 # Path: headless/headless_firmware_identity.py
-# Version: 1.04
+# Version: 1.05
 # Last Update: 2026-12-29
 # Author: moosbewohner, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
+#   1.05 2026-12-29 Die Abfrage des Gerätetyps meldet ihre Schritte (report in query_board und foreign_device), M08 zeigt sie im Log-Fenster. Zeilen mit '# v1.05'
 #   1.04 2026-12-29 Issue 501: Gerätetyp auch bei Nano und Pico vor dem Hochladen abfragen (query_board, foreign_device). Zeilen mit '# v1.04'
 #   1.03 2026-12-28 Kennung (MAC-Adresse) der LichtMaschine über WLAN: info_wlan, device_id_wlan (Issue 288). Zeilen mit '# v1.03'
 #   1.02 2026-12-28 wlan_state: ist der ESP32 über WLAN erreichbar und stimmt das Passwort (Issue 65, Schritt 4). Zeilen mit '# v1.02'
@@ -22,13 +23,17 @@ def query_usb(port):  # v1.00
     return 'LICHTMASCHINE' if config is not None else ''  # v1.00
 
 
-def query_board(port, board):  # v1.04
+# def query_board(port, board):  # v1.05 (entfallen)
+def query_board(port, board, report=None):  # v1.04  # v1.05: report(text, **werte) zeigt die Schritte
     """type des Geräts an einem Nano- oder Pico-Anschluss (board 'nano' oder 'pico') wie in der Geräteauswahl, '' ohne Antwort. Der Nano wird mit '#?' gefragt, ohne Reset.
     Nach dem Anstecken startet er beim ersten Öffnen trotzdem neu und verpasst die Abfrage: ohne Antwort deshalb ein zweites Mal fragen."""
     from proggen import M07_COM_Port_New as protocol
     port = str(port)
     if board == 'nano':
-        for _attempt in range(2):
+        # for _attempt in range(2):  # v1.05 (entfallen)
+        for attempt in range(2):  # v1.05
+            if attempt and report is not None:  # v1.05
+                report('Keine Antwort, das Gerät wird noch einmal gefragt ...')
             nano, info = protocol.Query_Nano_Device(port, first=True)
             if nano is not None:
                 return 'LICHTMASCHINE'
@@ -41,9 +46,18 @@ def query_board(port, board):  # v1.04
     return str((info or {}).get('type') or '').strip().upper()
 
 
-def foreign_device(port, board, expected='LICHTMASCHINE'):  # v1.04
+# def foreign_device(port, board, expected='LICHTMASCHINE'):  # v1.05 (entfallen)
+def foreign_device(port, board, expected='LICHTMASCHINE', report=None):  # v1.04  # v1.05: report
     """type des anderen Geräts, das vor dem Überschreiben eine Rückfrage braucht. '' bei expected, ohne Antwort und wenn der Anwender das Gerät in der Geräteauswahl bestätigt hat."""
-    actual = query_board(port, board)
+    if report is not None:  # v1.05
+        report('Das Gerät an {port} wird nach seinem Typ gefragt ...', port=port)
+    # actual = query_board(port, board)  # v1.05 (entfallen)
+    actual = query_board(port, board, report)  # v1.05
+    if report is not None:  # v1.05
+        if actual:
+            report('Das Gerät meldet sich als {type}.', type=actual)
+        else:
+            report('Das Gerät meldet keinen Typ (unbekannt, noch nicht programmiert oder ältere Firmware).')
     if actual == expected:  # wie in ensure_target: eine alte Bestätigung gilt nicht mehr
         from proggen import M07_COM_Port_New as protocol
         protocol.Foreign_Upload_Done(str(port))

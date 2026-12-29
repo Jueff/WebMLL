@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-29) - test_fremdes_geraet.py
+# Datei-Version: 1.01 (2026-12-29) - test_fremdes_geraet.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fremdes_geraet.py
 # Path:           test_fremdes_geraet.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-29  Prüfschritte im Log-Fenster vor dem Hochladen, sie bleiben beim Kompilieren stehen
 #   1.00  2026-12-29  Neu (Issue 501): Rückfrage, bevor die LichtMaschine ein anderes MobaLedLib-Gerät an einem Nano- oder Pico-Anschluss überschreibt
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_fremdes_geraet.py
@@ -69,6 +70,7 @@ class ForeignDeviceTests(unittest.TestCase):
         self.info_query = self.patch(self.M07New, "Query_Info", mock.Mock(side_effect=lambda port, *_a, **_k: (None, self.infos.get(port))))
         self.patch(self.M07, "Check_USB_Port_with_Dialog", mock.Mock(side_effect=self.choose))
         self.patch(self.M07, "Check_If_Port_is_Available_And_Get_Name", lambda port, *_a: str(port))
+        self.real_baud = self.M07.Get_Arduino_Baudrate
         self.baud = self.patch(self.M07, "Get_Arduino_Baudrate", mock.Mock(return_value=115200))
         self.change = self.patch(self.M28, "Change_Board_Typ", mock.Mock())
         self.patch(self.M08, "Nano_Bootloader_Check_Needed", lambda *_a: True)
@@ -200,6 +202,94 @@ class ForeignDeviceTests(unittest.TestCase):
         self.sheet("COM6", self.M02.BOARD_ESP32)
         self.assertTrue(self.run_check())                        # ESP32: ensure_target
         self.nano_query.assert_not_called()
+
+    # ---- Prüfschritte im Log-Fenster
+    def log_lines(self):
+        page = mock.Mock()
+        self.patch(self.ctrl, "getFramebyName", lambda _name: page)
+        return lambda: "".join(c.args[0] for c in page.add_text_to_textwindow.call_args_list)
+
+    def test_unbekanntes_geraet_zeigt_die_schritte(self):
+        log = self.log_lines()
+        self.patch(self.M07, "Get_Arduino_Baudrate", self.real_baud)
+        self.patch(self.M07New, "Bootloader_From_Startmessage", lambda _port: None)
+        self.patch(self.M07, "DetectArduino", lambda *_a, **_k: (0, None))
+        self.answer(CANCEL)                                     # Bootloader nicht erkannt: Suchen, Weiter oder Abbrechen
+        self.assertFalse(self.run_check())
+        text = log()
+        steps = ["COM6 wird nach seinem Typ gefragt", "noch einmal gefragt", "meldet keinen Typ", "Bootloader wird geprüft", "115200 Baud angesprochen (Versuch 1 von 2)",
+                 "57600 Baud angesprochen (Versuch 2 von 2)", "Bootloader antwortet nicht"]
+        places = [text.find(s) for s in steps]
+        self.assertNotIn(-1, places, text)
+        self.assertEqual(places, sorted(places), text)
+
+    def web_log(self):
+        """Echtes Log-Fenster (ohne Browser); liefert es und eine Funktion für seinen Text"""
+        from _web.web_log import WebLog
+        log = WebLog(self.ctrl)
+        self.patch(self.ctrl, "getFramebyName", lambda _name: log)
+        self.addCleanup(setattr, self.M08.PG.dialog_parent, "prepared_run", None)
+        return log, lambda: "\n".join("".join(c for c, _style in row.cells) for row in log._screen.rows)
+
+    def upload(self):
+        """Hochladen bis zum Start des Kompilierens; der Befehl selbst läuft nicht"""
+        self.patch(self.M08, "Check_Required_Libs_and_Install_missing", lambda: None)
+        self.patch(self.M08, "Create_PIO_Build_cmd", lambda *_a: "pio run")
+        self.patch(self.M08, "Create_ARDUINO_IDE_Cmd", lambda *_a: "pio run")
+        self.patch(self.M08, "Create_Cmd_file", lambda *_a: "pio run")
+        self.patch(self.M08, "SafeChDriveAndDir", lambda *_a: None)
+        self.patch(self.M08.M39, "UpdateSimulatorIfNeeded", lambda *_a: True)
+        self.patch(self.M08.PG.dialog_parent, "execute_shell_cmd", lambda *_a, **_k: 0)
+        self.patch(self.ctrl, "showFramebyName", lambda _name: None)
+        folder = os.path.join(ROOT, "LEDs_AutoProg") + "/"
+        return self.M08.Compile_and_Upload_Prog_to_Arduino("LEDs_AutoProg.ino", self.col, self.build, folder)
+
+    def test_schritte_bleiben_beim_kompilieren_stehen(self):
+        log, text = self.web_log()
+        self.nanos["COM6"] = (LM, None)
+        self.patch(sys.modules["proggen.F00_mainbuttons"], "Arduino_Button_Click", self.upload)
+        log.add_text_to_textwindow("AlterLauf\n")
+        self.M08.PG.dialog_parent.upload_to_ARDUINO_Button_click()  # wie Setup übertragen
+        shown = text()
+        self.assertNotIn("AlterLauf", shown)
+        places = [shown.find(s) for s in ("Vorbereitung des Programms", "nach seinem Typ gefragt", "Prüfung ist beendet", "Prog_Generator")]
+        self.assertNotIn(-1, places, shown)
+        self.assertEqual(places, sorted(places), shown)
+
+    def test_naechstes_hochladen_leert_das_fenster(self):
+        """Ohne den Knopf (rechter Arduino, danach LichtMaschine) beginnt jedes Hochladen mit leerem Fenster"""
+        log, text = self.web_log()
+        self.nanos["COM6"] = (LM, None)
+        log.add_text_to_textwindow("AlterLauf\n")
+        self.upload()
+        self.assertNotIn("AlterLauf", text())
+        self.assertEqual(text().count("nach seinem Typ gefragt"), 1)
+        self.upload()
+        self.assertEqual(text().count("nach seinem Typ gefragt"), 1)
+
+    def test_neustart_mit_anderem_board_leert_nicht(self):
+        log, text = self.web_log()
+        log.add_text_to_textwindow("ErsterTeil\n")
+        self.patch(self.M08, "_Board_Restart_Running", True)
+        self.M08.Begin_Upload_Log()
+        self.assertIn("ErsterTeil", text())
+
+    def test_ohne_hochladen_keine_schritte(self):
+        log = self.log_lines()
+        self.assertTrue(self.run_check(AskForeign=False))
+        self.assertIsNone(self.baud.call_args.kwargs["report"])
+        self.assertEqual(log(), "")
+
+    def test_schritte_uebersetzt(self):
+        import re
+        from _web.web_i18n import catalog_rows
+        catalog = {r[0] for r in catalog_rows()}
+        texts = []
+        for name in ("proggen/M07_COM_Port.py", "proggen/M08_ARDUINO.py", "headless/headless_firmware_identity.py"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as fh:
+                texts += re.findall(r"(?:\breport|_Check_Step)\('([^']+)'", fh.read())
+        self.assertGreaterEqual(len(texts), 9)
+        self.assertEqual([t for t in texts if t not in catalog], [])
 
     # ---- der ganze Weg
     def test_hochladen_bricht_vor_dem_uebersetzen_ab(self):
