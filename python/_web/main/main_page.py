@@ -1,13 +1,13 @@
-# Datei-Version: 1.09 (2026-12-28) - main_page.py
+# Datei-Version: 1.11 (2026-12-29) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.09
-# Last Update:    2026-12-28
+# Version:        1.11
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.09  2026-12-28  Während eines Befehls gelten die gemeinsamen Rückrufe seines Fensters (web_active_window). Zeilen mit '# v1.09'
+#   1.11  2026-12-28  Während eines Befehls gelten die gemeinsamen Rückrufe seines Fensters (web_active_window). Zeilen mit '# v1.11'
 #   1.08  2026-12-27  Issue 334: Nach einem Befehl werden währenddessen abgezogene Geräte vergessen. Zeilen mit '# v1.08'
 #   1.07  2026-12-27  PR 369 (Jueff): Vorgaenge zaehlen fuer alle Browserfenster gemeinsam (SHARED_JOBS). Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf. Zeilen mit '# v1.06'
@@ -53,7 +53,7 @@ from _web.main.table import Table  # v1.05
 from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
 from _web.web_shared_jobs import SHARED_JOBS  # v1.07
-from _web import web_active_window  # v1.09
+from _web import web_active_window  # v1.11
 from headless import headless_ports as HP  # v1.08
 from _web.main.upload import Upload  # v1.02
 try:  # v1.05
@@ -197,7 +197,7 @@ class MainPage:
         SHARED_JOBS["n"] += 1  # v1.07: auch die anderen Browserfenster sehen den Vorgang
         try:  # v4.35: set_bridge innerhalb try, sonst blieb busy bei einem Fehler (kein Browserbezug) dauerhaft gesetzt: "Es laeuft noch ein Vorgang"
             web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)
-            with web_active_window.running(context.client):  # v1.09
+            with web_active_window.running(context.client):  # v1.11
                 return await run.io_bound(fn)
         finally:
             SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07
