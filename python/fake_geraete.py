@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - fake_geraete.py
+# Datei-Version: 1.01 (2026-12-29) - fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_geraete.py
 # Path:           fake_geraete.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-29  ESP32/S3: Flash enthält die Partitionstabelle des Standardschemas (partitions=False: leerer Flash); esptool kann das Flash lesen (READ_FLASH)
 #   1.00  2026-12-28  Neu: Fake-Geräte (Nano, Uno, ESP32, ESP32-S3, Pico) an einem nachgebildeten seriellen Anschluss, mit Bootloader (STK500, ROM und Stub des ESP32), Anwendung, schnellem Update und Lernen aus dem Upload
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug: ein Fake-Gerät an einem nachgebildeten seriellen Anschluss, siehe fakedevice.md. Was die Firmware meldet, steht in fake_firmware.py.
@@ -41,6 +42,28 @@ FLASH_SIZE = 32768  # Bytes Flash des ATmega328P
 ESP_FLASH_SIZE = 4 * 1024 * 1024  # 4 MB Flash (ESP32-Entwicklungsboards)
 ESP_MAGIC = {"esp32": 0x00F01D83, "esp32s3": 0x00000009}  # Wert in 0x40001000 (esptool erkennt den Chip daran)
 ESP_MAGIC_REG = 0x40001000
+ESP_PTABLE_OFFSET = 0x8000  # Partitionstabelle im Flash des ESP32 (esptool read_flash 0x8000 0xC00)
+# Standardschema (PartitionScheme=default, Datei default.csv des ESP32-Boardpakets): Name, Typ, Subtyp, Start, Groesse. Fuer 4 MB Flash.
+ESP_PARTITIONEN = (
+    ("nvs", 1, 0x02, 0x9000, 0x5000),
+    ("otadata", 1, 0x00, 0xE000, 0x2000),
+    ("app0", 0, 0x10, 0x10000, 0x140000),
+    ("app1", 0, 0x11, 0x150000, 0x140000),
+    ("spiffs", 1, 0x82, 0x290000, 0x160000),
+    ("coredump", 1, 0x03, 0x3F0000, 0x10000),
+)
+
+
+def esp_partitionstabelle():
+    """Partitionstabelle wie der ESP32 sie nach dem Standardschema hat: Eintraege ab 0x8000, MD5-Eintrag dahinter, Rest 0xFF (0xC00 Bytes)."""
+    tabelle = bytearray(b"\xff" * 0xC00)
+    for i, (name, kind, subtyp, start, size) in enumerate(ESP_PARTITIONEN):
+        tabelle[i * 32:(i + 1) * 32] = struct.pack("<HBBII16sI", 0x50AA, kind, subtyp, start, size, name.encode().ljust(16, b"\0"), 0)
+    ende = len(ESP_PARTITIONEN) * 32
+    tabelle[ende:ende + 32] = b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(bytes(tabelle[:ende])).digest()
+    return bytes(tabelle)
+
+
 CFG_FREE = 1310720  # Bytes frei im Dateisystem (Annahme, nicht gemessen)
 # Zeilenpuffer der Firmware: MLL_CFG_LINE_MAX 260 (inklusive Endezeichen), davon 1 Zeichen '~' schon gelesen -> hoechstens 259 Zeichen dahinter
 MLL_ZEILE_MAX = 259
@@ -158,10 +181,11 @@ class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw=FF.LM, stand=None, stoerungen=(),
-                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False):
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False, partitions=True):
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
+        partitions: ESP32/S3 with the default partition table (OTA layout); False: flash stays empty (0xFF), like a new chip.
         learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration."""
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
@@ -208,6 +232,8 @@ class FakeDevice:
         self.addr = 0          # Wortadresse aus LOAD_ADDRESS
         self.prog_active = False  # nach dem ersten GET_SYNC im Bootloader: bleibt bis LEAVE_PROGMODE
         self.esp_flash = bytearray(b"\xff" * ESP_FLASH_SIZE) if self.is_esp else bytearray()
+        if self.is_esp and partitions:  # default partition table, as on an ESP32 flashed with PlatformIO
+            self.esp_flash[ESP_PTABLE_OFFSET:ESP_PTABLE_OFFSET + 0xC00] = esp_partitionstabelle()
         self.esp_rom = False      # ROM-Bootloader (esptool) aktiv: SLIP-Rahmen statt Textzeilen
         self.esp_stub = False     # der von esptool geladene Stub laeuft
         self.esp_rx_buf = bytearray()
@@ -623,7 +649,7 @@ class FakeDevice:
     def _esp_frame(self, f):
         """Eine Anfrage des esptool-Typs (Richtung 0, Befehl, Groesse, Pruefsumme, Daten) beantworten."""
         if len(f) < 8 or f[0] != 0x00:
-            return
+            return  # auch die Bestaetigungen von esptool zu READ_FLASH (Rahmen mit 4 Bytes): die Daten liegen schon im Puffer
         op = f[1]
         size = f[2] | (f[3] << 8)
         chk = struct.unpack("<I", bytes(f[4:8]))[0]
@@ -631,6 +657,7 @@ class FakeDevice:
         value = 0
         status = (0, 0)  # Erfolg
         extra = b""      # zusaetzliche Antwortbytes vor dem Statusteil (MD5)
+        folge = b""      # Datenrahmen nach der Antwort (READ_FLASH)
         if op == 0x08:                                    # SYNC: das ROM sendet einen Wert ungleich 0 (esptool erkennt einen laufenden Stub an 0)
             value = 1
             self.esp_stub = False                         # wieder das ROM
@@ -687,11 +714,24 @@ class FakeDevice:
                 extra = hashlib.md5(bytes(self.esp_flash[addr:addr + size_m])).digest()
         elif op == 0x04:                                  # FLASH_END: Wert 0 = Anwendung starten
             self._esp_ende(data)
+        elif op == 0xD2:                                  # READ_FLASH (nur der Stub, wie beim ESP32): Adresse, Laenge, Sektorgroesse, Fenster
+            offset, length, sektor, _fenster = struct.unpack("<IIII", data[:16])
+            if not self.esp_stub:
+                status = (1, ESP_FEHLER_BEFEHL)           # das ROM kennt READ_FLASH nicht
+            elif sektor == 0 or offset + length > ESP_FLASH_SIZE:
+                status = (1, ESP_FEHLER_AUSGEFUEHRT)
+            else:
+                inhalt = bytes(self.esp_flash[offset:offset + length])
+                # Nach der Antwort: Datenrahmen zu je einem Sektor, dann der MD5 als 16-Byte-Rahmen (esptool wartet auf beides)
+                rahmen = [inhalt[i:i + sektor] for i in range(0, len(inhalt), sektor)]
+                folge = b"".join(b"\xc0" + _slip_encode(r) + b"\xc0" for r in rahmen)
+                folge += b"\xc0" + _slip_encode(hashlib.md5(inhalt).digest()) + b"\xc0"
         elif op == 0x14 and self.kind == "esp32s3":      # GET_SECURITY_INFO (nur S3): Flags, Flash-Crypt, 7 Key-Purposes, Chip-ID 9, API-Version (20 Bytes)
             extra = struct.pack("<IBBBBBBBBII", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0)
         else:
             status = (1, ESP_FEHLER_BEFEHL)               # unbekannter Befehl
         self._esp_senden(op, value, status, extra)
+        self.rx += folge
         if op == 0x06 and len(data) >= 4 and struct.unpack("<I", data[:4])[0] == 0:  # MEM_END mit Start: der geladene Stub meldet sich (esptool wartet darauf)
             self.rx += b"\xc0OHAI\xc0"
             self.esp_stub = True

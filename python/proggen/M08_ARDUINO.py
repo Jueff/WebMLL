@@ -1,12 +1,20 @@
-# Datei-Version: 1.82 (2026-12-29) - M08_ARDUINO.py
+# Datei-Version: 1.88 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.82
+# Version:        1.88
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.88  2026-12-27  Nach dem angebotenen Update des rechten Arduino wird gleich das Programm der LichtMaschine übertragen. Ohne Frage (Blatt braucht keinen rechten Arduino) liefert Offer_Right_Arduino_Update 'not_needed' statt 'ignored'
+#   1.87  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
+#   1.86  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
+#   1.85  2026-12-26  Firmware des rechten Arduino prüfen: Right_Arduino_Problem vergleicht die gemeldete Version mit der ausgelieferten Hex-Datei, Offer_Right_Arduino_Update fragt
+#                     (Installieren oder Ignorieren) und lädt mit dem bisherigen Ablauf hoch. Ask_To_Upload_the_Right_Arduino_Prog mit eigenem Text und eigenen Knöpfen; vor der Geräteauswahl der Hinweis zum USB-Kabel (Connect_and_Upload_Prog_to_Right_Arduino). Zeilen mit '# v1.85'
+#   1.84  2026-12-28  Die Hinweise nach fehlgeschlagenem Hochladen nennen die Einstellung 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', solange sie aus ist. Zeilen mit '# v1.84'
+#   1.84  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.83  2026-12-29  platformio.ini: eigenes build_dir je Projektordner (build_<PROJECT_HASH>). Mit PLATFORMIO_WORKSPACE_DIR teilten sich alle Projekte den Ordner build, und PlatformIO löschte ihn beim Wechsel des Projekts. Zeile mit '# v1.83'
 #   1.82  2026-12-29  Issue 454: WiFiManager, LocoNet2 und AnalogScanner mit festem Stand (Commit) in der platformio.ini. Zeilen mit '# v1.82'
 #   1.81  2026-12-28  Issue 459: die PlatformIO-Umgebung zur Platine kommt überall aus PIO_Environment, eine unbekannte Platine wird gemeldet. Issue 461: nicht benutzte Funktion Create_Start_ESP32_Sub_Linux gelöscht. Zeilen mit '# v1.81'
 #   1.80  2026-12-28  Issues 424 und 425: nach „Ino-Programm nicht vorhanden“ kein Bauen mehr, Name des rechten Arduinos, Abbrechen bei der Frage zum rechten Arduino beendet das Hochladen. Zeilen mit '# v1.80'
@@ -490,6 +498,11 @@ def Get_PIO_Environment(BuildOptions):  # v1.81
     return Environment  # v1.81
 
 
+def Right_Arduino_Ino(PageID):  # v1.85
+    # Programm des rechten Arduino zum Blatt, '' wenn das Blatt keinen rechten Arduino braucht (CAN)
+    return {'DCC': M02.InoName_DCC, 'Selectrix': M02.InoName__SX, 'LNet': M02.InoName__LNET}.get(str(PageID), '')      # M25.Page_ID ist eine Zelle, kein Text
+
+
 def Right_Arduino_Hex(InoName):  # v1.09
     # Die fertig uebersetzte Datei (.hex) zum Programm des rechten Arduino (DCC, Selectrix, LNet): gleicher Name wie die Quelldatei, Ordner libraries/MobaLedLib/firmware
     # (unter dem Sketchbook-Pfad, bei PlatformIO der Python-Ordner), sonst der Ordner fuer fertige Firmware. '' wenn es sie nicht gibt.
@@ -963,6 +976,7 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '[platformio]', '\n')
     VBFiles.writeText(fp2, 'src_dir = LEDs_AutoProg', '\n')
     VBFiles.writeText(fp2, 'boards_dir = Boards', '\n')  # v1.46 (eigene Platine nanoatmega328full; unter Linux zaehlt die Schreibweise)
+    VBFiles.writeText(fp2, 'build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}', '\n')  # v1.83: eigener Build-Ordner je Projekt
     VBFiles.writeText(fp2, '    ', '\n')
     VBFiles.writeText(fp2, '[env]', '\n')
     VBFiles.writeText(fp2, 'framework = arduino', '\n')
@@ -2374,6 +2388,18 @@ def Other_ESP32_Ports(Port):  # v1.60
         return []  # v1.60
 
 
+def Possible_ESP32_Ports(Port):  # v1.84
+    # Anschluesse (ohne Port), an denen nach dem USB-Chip auch ein ESP32 haengen kann (CH340, CH341, FTDI), die aber nicht als ESP32 gelten. Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste
+    try:
+        import proggen.M07_COM_Port as M07  # lokal wegen des Kreisimports
+        from headless import headless_ports as HP  # v1.84
+        return [str(cp.device) for cp in HP.list_ports()
+                if str(cp.device).upper() != str(Port).upper() and M07.Port_Could_Be(cp, 'ESP32') and Device_Type_Of_Port(str(cp.device)) != 'ESP32']
+    except Exception:                                      # noqa: BLE001
+        upload_logger.debug('Moegliche ESP32-Anschluesse nicht ermittelt', exc_info=True)
+        return []
+
+
 def ESP32_Connect_Hints(Output):  # v1.60
     # Zusaetzliche Hinweise der Meldung 'Hochladen fehlgeschlagen', wenn kein ESP32 geantwortet hat, sonst ''  # v1.60
     if not ESP32_Connect_Failed(Output):  # v1.60
@@ -2384,7 +2410,14 @@ def ESP32_Connect_Hints(Output):  # v1.60
     if Others:  # v1.60
         Hints += Replace(Replace(M09.Get_Language_Str('- Am Anschluss #1# hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: #2#. Ist das die LichtMaschine, bitte diesen Anschluss im Blatt wählen.'), '#1#', Port), '#2#', ', '.join(Others)) + vbCr  # v1.60
         upload_logger.warning('Am Anschluss %s hat kein ESP32 geantwortet, weitere ESP32-Anschluesse: %s', Port, ', '.join(Others))  # v1.60
+    Maybe = Possible_ESP32_Ports(Port) if Port != '' else []  # v1.84
+    if Maybe:  # v1.84
+        Hints += Replace(M09.Get_Language_Str('- Auch möglich ist ein ESP32 an: #1# (der USB-Chip dort sitzt auf Nano- und auf ESP32-Platinen, nicht bestätigt).'), '#1#', ', '.join(Maybe)) + vbCr  # v1.84
+        upload_logger.warning('Moeglicher ESP32 (nicht bestaetigt) an: %s', ', '.join(Maybe))  # v1.84
     Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
+    from headless import headless_usb_detect as UD  # v1.84
+    if not UD.bridge_enabled():  # v1.84
+        Hints += M09.Get_Language_Str('- Hat die ESP32-Platine einen CH340- oder FTDI-Chip und bietet die Suche sie nicht an: in den ESP32-Geräteoptionen des Blattes „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ einschalten.') + vbCr  # v1.84
     return Hints  # v1.60
 
 
@@ -2541,6 +2574,7 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     if port == '' or InStr(port, 'IP:') > 0:  # v1.56: IP ist nicht pruefbar
         return True  # v1.56
     port = str(F00.port_check_format(port) or '').strip()  # v1.56
+    import proggen.M07_COM_Port as M07_  # v1.84: lokal wegen des Kreisimports
     found = Device_Type_Of_Port(port)  # v1.56
     if found == sheet_type:  # v1.56
         return True  # v1.56
@@ -2550,6 +2584,10 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
         return True  # v1.61
     if sheet_type == 'ESP32' and found == 'Nano':  # v1.56: USB-Seriell-Wandler (CH340, FTDI) gibt es auch auf ESP32-Platinen: Erkennung unsicher, nicht sperren (wie vor 6.45)
         return True  # v1.56
+    from headless import headless_ports as HP  # v1.84
+    cp_ = HP.find_port(port)  # v1.84
+    if found != '' and found != 'Servo' and cp_ is not None and M07_.Port_Could_Be(cp_, sheet_type):  # v1.84: der USB-Chip lässt das Gerät des Blatts zu (CH340, FTDI)
+        return True  # v1.84
     if found == '':  # v1.56: kein Geraet am Anschluss: die bisherige Meldung mit Suchen / Weiter / Abbrechen (wie in Check_If_Arduino_could_be_programmed_and_set_Board_type)
         Msg = Replace(Replace(M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.'), '#1#', port), '#2#', sheet_type)  # v1.56
         Title_ = Replace(M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen #2#'), '#2#', sheet_type)  # v1.56
@@ -3033,7 +3071,7 @@ def WriteGenButtonReleaseDefine(fp):
     GenOption = Integer()
     # 09.04.23: GEN BUTTON RELEASE HANDLING
     #--------------------------------------------------------------------
-    GenOption = M28.Get_Num_Config_Var('GEN_BUTTON_RELEASE_COM')
+    GenOption = M28.Get_Button_Release_Option()
     if GenOption < 2 or GenOption > 3:
         # legacy behavior, off or invalid value
         VBFiles.writeText(fp, '#define GEN_BUTTON_RELEASE_COM GEN_OFF', '\n')
@@ -3053,13 +3091,17 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
             _fn_return_value = False
             return _fn_return_value
     _select74 = M25.Page_ID
-    if (_select74 == 'DCC'):
-        InoName = M02.InoName_DCC
-    elif (_select74 == 'Selectrix'):
-        InoName = M02.InoName__SX
-    elif (_select74 == 'LNet'):
-        InoName = M02.InoName__LNET
-    elif (_select74 == 'CAN'):
+    # if (_select74 == 'DCC'):  # v1.85 (entfallen: Zuordnung in Right_Arduino_Ino)
+        # InoName = M02.InoName_DCC  # v1.85 (entfallen)
+    # elif (_select74 == 'Selectrix'):  # v1.85 (entfallen)
+        # InoName = M02.InoName__SX  # v1.85 (entfallen)
+    # elif (_select74 == 'LNet'):  # v1.85 (entfallen)
+        # InoName = M02.InoName__LNET  # v1.85 (entfallen)
+    # elif (_select74 == 'CAN'):  # v1.85 (entfallen)
+    InoName = Right_Arduino_Ino(_select74)  # v1.85
+    if InoName != '':  # v1.85
+        pass  # v1.85
+    elif (_select74 == 'CAN'):  # v1.85
         P01.MsgBox(M09.Get_Language_Str('Für die Steuerung per CAN Bus wird kein zweiter Arduino benötigt.' + vbCr + vbCr + 'Anstelle des rechen Arduinos muss ein CAN Modul (MCP2515) eingesteckt werden'), vbInformation, M09.Get_Language_Str('Kein Programm für rechten Arduino benötigt'))
         return fn_return_value
     else:
@@ -3081,9 +3123,10 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
     M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72: immer, auch bei einem Hinweis (*COM3) nach einem Abbruch
     # Force to show the new COM Port dialog
     if M28.Is_PlatformIO():                                                                # PlatformIO: die fertige .hex-Datei hochladen, die Quelldateien werden nicht uebersetzt  # v1.09
-        HexFile = Right_Arduino_Hex(InoName)  # v1.09
+        Variant = InoName.replace('.ino', M28.BUTTON_RELEASE_SUFFIX.get(M28.Get_Button_Release_Option(), '') + '.ino')  # nur der DCC Arduino hat Varianten
+        HexFile = Right_Arduino_Hex(Variant)  # v1.09
         if HexFile == '':  # v1.09
-            Show_Hex_Missing(InoName)  # v1.11
+            Show_Hex_Missing(Variant)  # v1.11
             return fn_return_value  # v1.09
         if Compile_and_Upload_Prog_to_Arduino(InoName, M25.COMPrtR_COL, M25.BUILDOpRCOL, os.path.dirname(HexFile) + '/', HexFile=HexFile):  # v1.09
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'  # v1.09
@@ -3102,11 +3145,18 @@ def Right_Arduino_Cable_Text(Protocol):  # v1.72
     from _web.web_i18n import tr
     return tr("Bitte zuerst das USB-Kabel an den rechten Arduino ({protokoll}) anschließen.", protokoll=Protocol)
 
-def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
+def Show_Arduino_Dialog(Caption, Title, Text, Picture, Buttons, Red_Hint, Focus_Button='Default_Button'):  # v1.85
+    # Hinweis mit Bild der Platine und bis zu drei Knöpfen (ohne Auswahl des Anschlusses). Ergebnis: Nummer des gedrückten Knopfs 1 bis 3, Schließen = 2
+    return F00.Select_COM_Port_UserForm.ShowDialog(Caption, Title, Text, Picture, Buttons, Focus_Button, False, Red_Hint, 0)[0]
+
+
+def Right_Arduino_Title():  # v1.85
+    return M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino'
+
+
+def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button, Text='', Buttons='I Installieren; A Abbrechen; J Ja', Red_Hint=''):  # v1.85: Text, Buttons, Red_Hint
     Other_Prog = String()
 
-    ComPortUnused = int()
-    
     #--------------------------------------------------------------------------------------
     # If the cell COMPrtR_COL is "COM?" the user is asked if the program for the
     # right arduino is already uploaded.
@@ -3115,13 +3165,17 @@ def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
         fn_return_value = False
         return fn_return_value
     Other_Prog = Replace(Trim(Replace(M02.Prog_for_Right_Ardu, M25.Page_ID + ' ', '')), ' ', ', ')
-    select_variable_ = F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog) + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID), 'DCC_Image', 'I Installieren; A Abbrechen; J Ja', Focus_Button, False, Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID), ComPortUnused)
-    if (select_variable_[0] == 1):
+    if Text == '':  # v1.85: ohne eigenen Text die bisherige Frage
+        Text = Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog)  # v1.85
+        Text = Text + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID)  # v1.87
+        Red_Hint = Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID)  # v1.85
+    select_variable_ = Show_Arduino_Dialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), Right_Arduino_Title(), Text, 'DCC_Image', Buttons, Red_Hint, Focus_Button)  # v1.85
+    if (select_variable_ == 1):
         fn_return_value = True
-    elif (select_variable_[0] == 2):
+    elif (select_variable_ == 2):
         M30.EndProg()
         fn_return_value = None  # Abbrechen: nicht hochladen, nicht als installiert merken  # v1.80
-    elif (select_variable_[0] == 3):
+    elif (select_variable_ == 3):
         fn_return_value = False
     return fn_return_value
 
@@ -3129,7 +3183,7 @@ def Display_Connect_to_Left_Arduino():
     #------------------------------------------------------------
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
-    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.72: ShowDialog liefert (Knopf, Anschluss)
+    if 3 == Show_Arduino_Dialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), M09.Get_Language_Str('Umstecken zum Linken Arduino')):  # v1.86: ShowDialog liefert (Knopf, Anschluss)
         fn_return_value = True
     return fn_return_value
 
@@ -3162,6 +3216,78 @@ def Upload_the_Right_Arduino_Prog_if_needed():
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'
     fn_return_value = True
     return fn_return_value
+
+def Sheet_Uses_Right_Arduino():  # v1.85
+    # Hat eine aktive Zeile des Blatts eine Adresse (DCC, LNet) oder einen Selectrix Kanal? Ext_AddrTxt_Used gilt erst nach dem Erzeugen der Kopfdatei.
+    for r in vbForRange(M02.FirstDat_Row, M30.LastUsedRow()):
+        if str(P01.Cells(r, M02.Enable_Col)).strip() != '' and M25.Address_starts_with_a_Number(r):
+            return True
+    return False
+
+
+def Right_Arduino_Problem(Found):  # v1.85
+    # Ergebnis der Abfrage (headless_right_arduino.Found) für das aktive Blatt bewerten: (Schlüssel, Text für den Anwender) oder None, wenn nichts zu tun ist.
+    # Kommt keine Antwort, gilt das nur als Problem, wenn das Blatt Adressen benutzt: ohne sie braucht die Anlage keinen rechten Arduino.
+    import headless.headless_right_arduino as RA
+    from _web.web_i18n import tr
+    M25.Make_sure_that_Col_Variables_match()
+    Page = str(M25.Page_ID)
+    InoName = Right_Arduino_Ino(Page)
+    if InoName == '' or not M30.Get_Current_Platform_Bool('NeedLedArduino') or not M28.Is_PlatformIO():    # mit der ARDUINO IDE wird die Quelldatei der installierten Bibliothek übersetzt: ihre Version ist nicht bekannt
+        return None
+    Expected = RA.hex_version(Right_Arduino_Hex(InoName))
+    if Expected is None:
+        return None
+    if Found.state == RA.VERSION:
+        Mode = RA.RELEASE_MODES.get(M28.Get_Button_Release_Option(), '')     # '' bei Selectrix und LNet
+        Rating = RA.rate(Found, Expected, Mode)
+        if Rating == RA.OK:
+            return None
+        if Rating == RA.WRONG_MODE:
+            Installed = tr(RA.MODE_NAMES[Found.mode]) if Found.mode else tr('unbekannt')
+            return (Found.text + ' ' + Found.mode + ' -> ' + Mode,
+                    tr('Der DCC Arduino erzeugt „Taste losgelassen“ anders als eingestellt: installiert ist „{alt}“, eingestellt ist „{neu}“.', alt=Installed, neu=tr(RA.MODE_NAMES[Mode])))
+        if Rating == RA.WRONG_TYPE:
+            Text = tr('Auf dem rechten Arduino ist das Programm für {gefunden} installiert, das Blatt ist aber für {blatt}.', gefunden=RA.page_of(Found.type), blatt=Page)
+        else:
+            Text = tr('Das Programm des rechten Arduino ({blatt}) ist veraltet: installiert ist Version {alt}, aktuell ist {neu}.', blatt=Page, alt=Found.version, neu=Expected.version)
+    elif not Sheet_Uses_Right_Arduino():
+        return None
+    elif Found.state == RA.LED_OLD:
+        return RA.LED_OLD, tr('Die Version des rechten Arduino kann noch nicht geprüft werden. Dazu bitte einmal das Programm der LichtMaschine neu übertragen.')
+    else:
+        Text = tr('Der rechte Arduino ({blatt}) meldet keine Version. Wahrscheinlich ist sein Programm veraltet, aktuell ist Version {neu}.', blatt=Page, neu=Expected.version)
+    return (Found.text or Found.state) + ' -> ' + Expected.text, Text
+
+
+def Connect_and_Upload_Prog_to_Right_Arduino():  # v1.85
+    # Erst der Hinweis, das USB-Kabel an den rechten Arduino zu stecken (mit Bild), dann Geräteauswahl und Hochladen. True = hochgeladen
+    M25.Make_sure_that_Col_Variables_match()
+    from _web.web_i18n import tr
+    Text = Right_Arduino_Cable_Text(M25.Page_ID)
+    if Show_Arduino_Dialog(Right_Arduino_Title(), Right_Arduino_Title(), Text, 'DCC_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), tr('Bitte den rechten Arduino aktualisieren')) != 3:
+        return False
+    return Compile_and_Upload_Prog_to_Right_Arduino()
+
+
+def Offer_Right_Arduino_Update(Text):  # v1.85
+    # Den Anwender auffordern, das Programm des rechten Arduino zu aktualisieren. 'ok' (hochgeladen, die LichtMaschine kann folgen), 'uploaded' (hochgeladen, Umstecken abgebrochen), 'failed' (Hochladen abgebrochen oder fehlgeschlagen) 'ignored' oder 'not_needed' (das Blatt braucht keinen rechten Arduino)
+    from _web.web_i18n import tr
+    if not M30.Get_Current_Platform_Bool('NeedLedArduino'):                                                  # es wird nicht gefragt: das ist kein 'Ignorieren'  # v1.88
+        return 'not_needed'
+    Text = Text + '\n\n' + tr('Installieren: Das aktuelle Programm wird auf den rechten Arduino geladen. Dazu muss er per USB angeschlossen sein.') + ' ' + tr('Danach wird das Programm der LichtMaschine neu übertragen (wie „Setup übertragen“).') + '\n' + tr('Ignorieren: Alles bleibt, wie es ist. Die Frage kommt erst wieder, wenn sich an den Versionen etwas ändert.')
+    Buttons = 'I ' + tr('Installieren') + '; ; G ' + tr('Ignorieren')
+    if not Ask_To_Upload_the_Right_Arduino_Prog('Default_Button', Text=Text, Buttons=Buttons, Red_Hint=tr('Bitte den rechten Arduino aktualisieren')):
+        return 'ignored'
+    if not Connect_and_Upload_Prog_to_Right_Arduino():
+        return 'failed'
+    Left, Right = (F00.port_check_format(P01.Cells(M02.SH_VARS_ROW, Col)) for Col in (M25.COMPort_COL, M25.COMPrtR_COL))
+    from headless import headless_ports as HP
+    if str(Left).upper() == str(Right).upper() or not HP.is_present(Left):                                  # nur ein USB-Kabel: wieder an die LichtMaschine stecken
+        if not Display_Connect_to_Left_Arduino():
+            return 'uploaded'
+    return 'ok'
+
 
 def Create_InstalLib_Cmd_file(LibNames=""):
     ResultName = String()

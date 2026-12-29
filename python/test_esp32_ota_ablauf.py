@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-28) - test_esp32_ota_ablauf.py
+# Datei-Version: 1.04 (2026-12-29) - test_esp32_ota_ablauf.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_ota_ablauf.py
 # Path:           test_esp32_ota_ablauf.py
-# Version:        1.03
-# Last Update:    2026-12-28
+# Version:        1.04
+# Last Update:    2026-12-29
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-29  Issue 490: Der Build liefert auch den Bootloader.
 #   1.03  2026-12-28  USB oder WLAN je Blatt (7.01, Issue 65, Schritt 6)
 #   1.02  2026-12-28  Mehrere LichtMaschinen im WLAN (7.00, Issue 288)
 #   1.01  2026-12-28  Meldungen und gemeinsame Funktionen (6.99, Issue 65, Schritt 4)
@@ -95,7 +96,7 @@ class Ablauf(unittest.TestCase):
         with open(self.header, encoding="utf-8") as handle:
             self.built_with = handle.read()
         self.events.append("build")
-        return b"image", b"partitions"
+        return b"image", b"partitions", b"bootloader"
 
     def setup_upload(self, host=""):
         M43.Compile_and_Upload_ESP32_Setup(self.ctrl, "esp32:esp32:esp32", "COM7", host=host, upload_password="alt", password="neu", hostname="mobaledlib", ota=True, firewall_hint="")

@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-24) - exchange_banner.py
+# Datei-Version: 1.10 (2026-12-28) - exchange_banner.py
 # ----------------------------------------------------------------------------------------------
 # Name:           exchange_banner.py
 # Path:           _web/forms/exchange_banner.py
-# Version:        1.09
-# Last Update:    2026-12-24
+# Version:        1.10
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-28  Das Band zur Zeilenauswahl erscheint im bedienten Fenster (web_active_window). Zeilen mit '# v1.10'
 #   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_exchange.py; die Formulare stehen in select_dest.py und select_src.py, das Band liest und setzt ihre Attribute SendToArduino und GoBack
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07 2026-12-10 moosbewohner: Nach OK oder Abbrechen in die aufrufende Timeline-Ansicht zurückkehren; fehlende Zieladresse vor direktem Upload nur bei eingangsgesteuerten Abläufen mit Steuerungsabfrage und vorhandener Typauswahl ergänzen; automatische Abläufe freigeben.
@@ -30,9 +31,10 @@ import asyncio
 import logging
 import re
 
-from nicegui import ui
+from nicegui import context, ui  # v1.10
 
 import ExcelAPI.XLA_Application as X02
+from _web import web_active_window  # v1.10
 from _web.web_i18n import tr
 
 logger = logging.getLogger(__name__)
@@ -59,8 +61,11 @@ class ExchangeBanner:
                 ui.button("Abbrechen", on_click=self.on_abort).props("dense no-caps outline").classes("px-2")
         self.card.set_visibility(False)
         # Die Formulare werden im Worker-Thread aufgerufen: in den Browser uebertragen
-        ctrl.web_select_row = lambda form: loop.call_soon_threadsafe(self.show_form, form)
-        ctrl.web_select_row_done = lambda form: loop.call_soon_threadsafe(self.hide_form, form)
+        # ctrl.web_select_row = lambda form: loop.call_soon_threadsafe(self.show_form, form)  # v1.10 (entfallen)
+        # ctrl.web_select_row_done = lambda form: loop.call_soon_threadsafe(self.hide_form, form)  # v1.10 (entfallen)
+        client = context.client  # v1.10
+        ctrl.web_select_row = web_active_window.hook(client, "select_row", lambda form: loop.call_soon_threadsafe(self.show_form, form))  # v1.10
+        ctrl.web_select_row_done = web_active_window.broadcast(client, "select_row_done", lambda form: loop.call_soon_threadsafe(self.hide_form, form))  # v1.10
 
     def show_form(self, form):
         dest = form.kind == "dest"

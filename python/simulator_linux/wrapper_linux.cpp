@@ -1,5 +1,6 @@
 // MobaLedLibWrapper fuer Linux (ohne Fenster)
-// Datei-Version: 1.01 (2026-12-13) - wrapper_linux.cpp
+// Datei-Version: 1.02 (2026-12-29) - wrapper_linux.cpp
+// 1.02: Issue 442: Zaehler in Update_LED2Var mit 16 Bit (Pull Request 481, Jueff)
 // Abgeleitet von Wrapper.cpp (Copyright (C) 2022 Juergen Winkler, LGPL 2.1 oder neuer).
 // Die Simulation ist unveraendert; das Win32-Fenster entfaellt, die LED-Farben holt der
 // Aufrufer ueber GetLedColor/GetLedColors und zeichnet sie selbst.
@@ -48,7 +49,7 @@ MobaLedLib_Configuration()
 static void Update_LED2Var()
 {
     if (l2vConfig == NULL) return;
-    for (uint8_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)
+    for (uint16_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)
     {
         const LED2Var_Tab_T* p = (LED2Var_Tab_T*)(l2vConfig + i * sizeof(LED2Var_Tab_T));
         uint8_t Var_Nr = p->Var_Nr;

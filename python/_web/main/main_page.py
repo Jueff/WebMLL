@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-28) - main_page.py
+# Datei-Version: 1.11 (2026-12-29) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.10
-# Last Update:    2026-12-28
-# Author:         Harold Linke
+# Version:        1.11
+# Last Update:    2026-12-29
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-28  Während eines Befehls gelten die gemeinsamen Rückrufe seines Fensters (web_active_window). Zeilen mit '# v1.11'
 #   1.10  2026-12-28  Issue 447: Adresse und temporäre Datei eines Downloads nach dem Schließen des Dialogs entfernen. Zeilen mit '# v1.10'
 #   1.09  2026-12-28  Issues 426 und 428: ein Vorgang gilt erst als beendet, wenn sein Thread endet (auch bei geschlossenem Fenster), Bezug für Dialoge je Vorgang. Zeilen mit '# v1.09'
 #   1.08  2026-12-27  Issue 334: Nach einem Befehl werden währenddessen abgezogene Geräte vergessen. Zeilen mit '# v1.08'
@@ -54,6 +55,7 @@ from _web.main.table import Table  # v1.05
 from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
 from _web.web_shared_jobs import SHARED_JOBS  # v1.07
+from _web import web_active_window  # v1.11
 from headless import headless_ports as HP  # v1.08
 from headless import headless_tempdir  # v1.10
 from _web.main.upload import Upload  # v1.02
@@ -216,7 +218,14 @@ class MainPage:
             # web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)  # v1.09 (entfallen)
             # return await run.io_bound(fn)  # v1.09 (entfallen)
             bridge = web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)  # v1.09
-            task = asyncio.ensure_future(run.io_bound(web_dialogs.in_own_context(fn)))  # v1.09
+            client = context.client  # v1.11
+
+            def in_window():  # v1.11: im Worker, damit die Zuordnung bis zum Ende gilt, auch wenn das Fenster vorher geschlossen wird
+                with web_active_window.running(client):  # v1.11
+                    return fn()  # v1.11
+
+            # task = asyncio.ensure_future(run.io_bound(web_dialogs.in_own_context(fn)))  # v1.09  # v1.11 (entfallen)
+            task = asyncio.ensure_future(run.io_bound(web_dialogs.in_own_context(in_window)))  # v1.11
             return await asyncio.shield(task)  # v1.09
         finally:
             # SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07  # v1.09 (entfallen)

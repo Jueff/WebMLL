@@ -1,4 +1,4 @@
-*Datei-Version: 1.01 (2026-12-28), gilt für Version 7.00*
+*Datei-Version: 1.02 (2026-12-29), gilt für Version 7.02*
 
 # Fake-Gerät (Testwerkzeug für webMLL)
 
@@ -224,7 +224,7 @@ Weitere Schalter:
 - Das Bootloader-Fenster verlängert sich bei jedem Paket. Ist der Nano im Bootloader, wartet das Fake 5 ms je Paket (simuliert das Schreiben ins Flash).
 - ESP32: Der ROM-Bootloader läuft bei esptool-Verkehr (SLIP-Rahmen). Auch dort wartet das Fake 5 ms je Paket.
 - ESP32 nach dem Hochladen: esptool setzt den Chip über RTS zurück (com0com: RTS kommt am Fake als CTS an). Das Fake verlässt dann den ROM-Modus und meldet `rst:...`, sonst antwortet es nicht auf `~MLLCFG INFO`. Meldung: „RTS-Reset erkannt“. Das gilt nur, wenn esptool-Verkehr vorausging (ROM-Modus aktiv oder Flash beschrieben); ein RTS-Wechsel beim blossen Öffnen durch webMLL setzt das Fake nicht zurück. Geprüft über COM54/COM55 mit `read_mac` und mit vollständigen Uploads (Bootloader, Partitionstabelle, Programm).
-- ESP32 mit esptool: Das Fake spielt auch den Stub vor, den esptool zum Schreiben in den Chip lädt („Stub running...“). `--no-stub` geht ebenso.
+- ESP32 mit esptool: Das Fake spielt auch den Stub vor, den esptool zum Schreiben in den Chip lädt („Stub running...“). `--no-stub` geht ebenso. Mit dem Stub liest es auch Flash (`read_flash`, READ_FLASH 0xD2), so wie webMLL die Partitionstabelle vor dem Upload liest. Im ROM-Modus ist das Lesen abgelehnt, wie beim Chip. Ein ESP32 hat standardmäßig die Partitionstabelle des Standardschemas (`default.csv` des Boardpakets, mit otadata, app0, app1); `FakeDevice(..., partitions=False)` lässt den Flash leer.
 - Anlauf nach einem Reset: ESP32/S3 und Pico antworten erst 1,5 s nach dem Reset (`ANLAUF`, Schätzwert). Davor kommt keine Startmeldung und keine Antwort, die Eingabe geht verloren. Der ROM-Bootloader des ESP32 antwortet esptool dagegen sofort. Tests, die nach einem Reset lesen, stellen die Uhr vor (`dev.clock.t`) oder warten; direkt nach dem Anlegen eines `FakeDevice` gibt es keinen Anlauf. Der Nano wartet wie bisher das Bootloader-Fenster.
 - Pico: Ein DTR-Wechsel setzt ihn nicht zurück. Mit `--fw` meldet er eine andere Firmware (siehe oben). Ein Pico im Bootmodus (1200-Baud-Berührung, Laufwerk `RPI-RP2`) lässt sich über com0com **nicht** nachbilden: Die Baudrate der Gegenseite ist nicht sichtbar (gemessen auf COM42/COM43), und das Schließen des Ports unterscheidet sich nicht von einem normalen Schließen. In den Prozess-Tests (`FakePort`) gibt es das: Schließen mit 1200 Baud setzt `bootsel` (kein Anschluss mehr) bis `bootsel_verlassen()`. Zum Testen der Konfiguration ohne Upload den Pico mit passender Signatur starten: webMLL soll die Firmware dann als passend erkennen, den Upload überspringen und nur die Konfiguration übertragen (nur im Code von `M42_Dyn_Config.py` gelesen, nicht mit einem Lauf von webMLL geprüft).
 

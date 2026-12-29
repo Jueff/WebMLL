@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-28) - web_esp32_ota.py
+# Datei-Version: 1.14 (2026-12-29) - web_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_esp32_ota.py
 # Path:           _web/web_esp32_ota.py
-# Version:        1.13
-# Last Update:    2026-12-28
+# Version:        1.14
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler (Beitrag des Fork-Entwicklers, uebernommen in 3.37)
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-29  Issue 479: „WLAN über USB einrichten“ liest das gespeicherte WLAN des ESP32 und sucht nur, wenn er nicht verbunden ist. Zeilen mit '# v1.14'
 #   1.13  2026-12-28  Issue 65, Schritt 6: USB oder WLAN im Reiter WLAN (OTA) wählen, einmalige Frage bei vorhandenen Blättern, Frage nach dem Passwort des Geräts nur bei Bedarf; ask_target entfällt. Beim Schließen der Hardware Optionen fragt der Reiter, ob geänderte Einstellungen gespeichert werden sollen (settings_panel gibt dafür zusätzlich may_leave zurück). Zeilen mit '# v1.13'
 #   1.12  2026-12-28  Issue 65, Schritt 1: Dialog 'ESP32-Firmware ueber WLAN hochladen' zeigt den Fortschritt, Knopf Abbrechen. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -396,7 +397,7 @@ def open_usb_wifi(controller, on_address):
         password = ui.input("WLAN-Passwort", password=True).classes("w-full")
         status = ui.label()
 
-        async def perform(join=False):
+        async def perform(join=False, current=False):  # v1.14
             if controller.is_connection_open() and controller.ARDUINO_current_portname == port.value:
                 status.set_text(tr("Bitte zuerst die bestehende USB-Geräteverbindung trennen."))
                 return
@@ -405,12 +406,19 @@ def open_usb_wifi(controller, on_address):
                 return
             for button in (scan, connect, close):
                 button.disable()
-            status.set_text(tr("ESP32 verbindet sich …") if join else tr("ESP32 sucht WLANs …"))
+            status.set_text(tr("ESP32 verbindet sich …") if join else tr("Das WLAN des ESP32 wird gelesen …") if current else tr("ESP32 sucht WLANs …"))  # v1.14
             try:
-                result = await run.io_bound(
-                    headless_esp32_ota.wifi_usb, port.value,
-                    ssid.value if join else None, password.value if join else "",
-                )
+                if current:  # v1.14
+                    name, ip, result = await run.io_bound(headless_esp32_ota.current_wifi, port.value)
+                    if name and not ssid.value:
+                        ssid.set_value(name)
+                    if ip:
+                        if remember_target(ip):
+                            on_address(ip)
+                        status.set_text(tr("Der ESP32 ist schon mit „{name}“ verbunden. IP-Adresse: {ip}", name=name, ip=ip))
+                        return
+                else:  # v1.14
+                    result = await run.io_bound(headless_esp32_ota.wifi_usb, port.value, ssid.value if join else None, password.value if join else "")
                 if join:
                     if remember_target(result):
                         on_address(result)
@@ -428,8 +436,11 @@ def open_usb_wifi(controller, on_address):
                 for button in (scan, connect, close):
                     button.enable()
 
+        port.on_value_change(lambda: perform(current=True))  # v1.14
         with ui.row():
             scan = ui.button("WLANs suchen", on_click=lambda: perform())
             connect = ui.button("Verbinden", on_click=lambda: perform(True))
             close = ui.button("Schließen", on_click=dialog.delete).props("flat")
+        if port.value:  # v1.14
+            ui.timer(0.1, lambda: perform(current=True), once=True)  # v1.14
     dialog.open()

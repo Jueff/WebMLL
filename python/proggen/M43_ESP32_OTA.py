@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - M43_ESP32_OTA.py
+# Datei-Version: 1.03 (2026-12-29) - M43_ESP32_OTA.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M43_ESP32_OTA.py
 # Path:           proggen/M43_ESP32_OTA.py
-# Version:        1.02
-# Last Update:    2026-12-28
+# Version:        1.03
+# Last Update:    2026-12-29
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-29  Issue 490: Der Bootloader geht mit an flash_usb. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 288: Rückfrage, wenn über WLAN eine andere LichtMaschine antwortet als beim letzten Hochladen. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 65, Schritt 4: Fehler kommen auch als Meldung, mit den gemeinsamen Funktionen aus M08. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (6.98, Issue 65, Schritt 3): Compile_and_Upload_ESP32_Setup aus M08_ARDUINO.py und die minimale Firmware aus _web/main/upload.py, gemeinsam gebaut. Das Zielgerät
@@ -121,7 +122,7 @@ def _other_board():
 
 
 def _build(log, watch, sketch, board, password, *, hostname, ota, network):
-    """Firmware mit WLAN kompilieren. Rückgabe: Programm, Partitionstabelle und pio (None beim Arduino Builder)"""
+    """Firmware mit WLAN kompilieren. Rückgabe: Programm, Partitionstabelle, Bootloader und pio (None beim Arduino Builder)"""
     log.add_text_to_textwindow(_tr("ESP32-Firmware wird kompiliert …"))
     options = {"hostname": hostname, "ota": ota, "network": network}
     if M28.Is_PlatformIO():
@@ -129,13 +130,13 @@ def _build(log, watch, sketch, board, password, *, hostname, ota, network):
         if not M08.Ensure_Git('esp32'):
             raise ValueError(_tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))
         log.add_text_to_textwindow(_tr("Build-Umgebung: PlatformIO"))
-        image, partitions = headless_esp32_ota.build_platformio_project(
+        image, partitions, bootloader = headless_esp32_ota.build_platformio_project(
             sketch, pio, password, watch, lambda path: M08.Write_PIO_Project("esp32", path), **options)
-        return image, partitions, pio
+        return image, partitions, bootloader, pio  # v1.03
     log.add_text_to_textwindow(_tr("Build-Umgebung: Arduino Builder"))
-    image, partitions = headless_esp32_ota.build_project(
+    image, partitions, bootloader = headless_esp32_ota.build_project(
         sketch, M08.Find_ArduinoExe(), M02a.Get_Sketchbook_Path(), board, password, watch, **options)  # v1.01
-    return image, partitions, None
+    return image, partitions, bootloader, None  # v1.03
 
 
 def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, password, hostname, ota, firewall_hint, network_settings=None):
@@ -192,11 +193,11 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
         else:
             ensure_target(port, 'LICHTMASCHINE')
         sketch = os.path.join(M08.GetWorkbookPath(), M02.Ino_Dir_LED)
-        image, partitions, pio = _build(log, watch, sketch, board, password, hostname=hostname, ota=ota, network=network)
+        image, partitions, bootloader, pio = _build(log, watch, sketch, board, password, hostname=hostname, ota=ota, network=network)
         _disconnect(ctrl)                                  # falls während des Builds wieder verbunden wurde
         if not host:
             log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
-            headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
+            headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio, bootloader=bootloader)  # v1.01  # v1.03
             log.add_text_to_textwindow(_tr("USB-Upload erfolgreich."), highlight="OK")
             headless_esp32_ota.remember_device(headless_esp32_ota.device_in_output(watch.lines()), sheet)  # v1.02
             ok = not M42.Active() or M08.Send_Config_After_Flash(port)  # v1.01
@@ -265,10 +266,10 @@ def Upload_Minimal_Firmware(ctrl, board, port, settings, version):
         ensure_target(port, 'LICHTMASCHINE')               # vor dem Build; flash_usb prüft noch einmal
         sketch = os.path.join(M08.GetWorkbookPath(), M02.Ino_Dir_LED)
         with _minimal_header(sketch, version):
-            image, partitions, pio = _build(log, watch, sketch, board, settings["password"], hostname=settings["hostname"], ota=True, network=network)
+            image, partitions, bootloader, pio = _build(log, watch, sketch, board, settings["password"], hostname=settings["hostname"], ota=True, network=network)
         _disconnect(ctrl)
         log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
-        headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
+        headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio, bootloader=bootloader)  # v1.01  # v1.03
         headless_esp32_ota.remember_device(headless_esp32_ota.device_in_output(watch.lines()), sheet)  # v1.02
         log.add_text_to_textwindow(_tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
         return True

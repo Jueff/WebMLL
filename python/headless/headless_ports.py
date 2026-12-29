@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-28) - headless_ports.py
+# Datei-Version: 1.04 (2026-12-29) - headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ports.py
 # Path:           headless/headless_ports.py
-# Version:        1.03
-# Last Update:    2026-12-28
+# Version:        1.04
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-29  Issue 330: rights_text (Meldung bei fehlendem Recht auf den Anschluss, mit dem passenden Befehl). Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 65, Schritt 1: laufende Uploads meldet headless_process.busy(). Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): die Liste kommt aus serial_transport.list_com_ports (mit den com0com-Anschlüssen der Fakes); Plattform eines Fake ohne USB-Kennung nach seiner Art. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 334: Nach jedem gelungenen Lesen der Liste wird Gemerktes zu abgezogenen oder getauschten Geräten vergessen (nicht während eines Uploads); recheck() für die Meldungen beim An- und Abstecken (headless_port_events) und das Ende eines Vorgangs. Zeilen mit '# v1.01'
@@ -115,6 +116,16 @@ def find_port(device):
 
 def is_present(device) -> bool:
     return find_port(device) is not None
+
+
+def rights_text(device) -> str:  # v1.04
+    """Meldung, wenn dem Benutzer unter Linux oder macOS das Recht auf den Anschluss fehlt"""
+    from _web.web_i18n import tr
+    text = tr("Keine Berechtigung für den Anschluss {port}.", port=device)
+    group = ST.port_group(device)
+    if sys.platform.startswith("linux") and group:
+        text += "\n" + tr("Der Benutzer muss in der Gruppe „{gruppe}“ sein. Bitte im Terminal eingeben:", gruppe=group) + "\nsudo usermod -aG " + group + " $USER\n" + tr("Danach einmal ab- und wieder anmelden.")
+    return text
 
 
 def other_device(device) -> str:

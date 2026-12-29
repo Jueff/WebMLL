@@ -1,11 +1,12 @@
-# Datei-Version: 1.13 (2026-12-28) - test_dyn_config_wlan.py
+# Datei-Version: 1.14 (2026-12-29) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.13
-# Last Update: 2026-12-28
+# Version: 1.14
+# Last Update: 2026-12-29
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.14  2026-12-29  Issue 490: Der Build liefert auch den Bootloader.
 #   1.13  2026-12-28  Gemeinsames schnelles Update aus M08 (Issue 65, Schritt 4). Zeilen mit '# v1.13'
 #   1.12  2026-12-28  ESP32-Setup steht in proggen/M43_ESP32_OTA.py (Issue 65, Schritt 3). Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -303,7 +304,7 @@ class UploadFlowTests(unittest.TestCase):
         dyn.Try_Config_Only.side_effect = lambda *a, **k: events.append("config-only") or matched
         dyn.After_Full_Flash.side_effect = lambda *a, **k: events.append("after-flash") or config_result
         backend = MagicMock()
-        backend.build_platformio_project.side_effect = lambda *a, **k: events.append("build") or (b"image", b"partition")
+        backend.build_platformio_project.side_effect = lambda *a, **k: events.append("build") or (b"image", b"partition", b"")
         backend.upload.side_effect = lambda *a, **k: events.append("ota") or (flash_result, "output")
         header = MagicMock()
         header.Create_HeaderFile.return_value = True

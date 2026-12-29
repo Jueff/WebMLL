@@ -1,3 +1,8 @@
+// Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
+// Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
+//                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.10'. Entfallen: nichts.
+// Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
+//                den GPIO direkt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: Grenzen 1.00 (2026-12-28, Harold Linke): Send_Inputs() und Update_LED2Var() (ESP32, Pico) mit 16-Bit-Zähler, vorher endlos ab 253 Eingängen bzw. 256 Einträgen
 //                (Issues 422, 442). CAN: RTR-Rahmen und zu kurze Nachrichten werden verworfen, Länge höchstens 8 (Issue 441). Zeilen mit '// v7.07'.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
@@ -580,6 +585,14 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
     #include "MLLAdminCommunication.h"                                                                                // v1.07
   #endif                                                                                                      // v1.07
 #endif
+
+// Mit Konfigurationsdatei ist USE_EXT_ADDR immer gesetzt, die Adresstabelle kann leer sein. Pin A1 (beim Pico GP27)                 // v7.10
+// bleibt dann frei, er darf zum Beispiel an einen Schalter angeschlossen sein.                                                      // v7.10
+#ifdef MLL_DYNAMIC_CONFIG                                                                                     // v7.10
+  #define SEND_DISABLE_USED  (MLL_EXT_ADDR_SIZE > 0)                                                          // v7.10
+#else                                                                                                         // v7.10
+  #define SEND_DISABLE_USED  true                                                                             // v7.10
+#endif                                                                                                        // v7.10
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
@@ -1430,6 +1443,10 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                     return;
                     }
                  break;
+#ifdef SEND_DISABLE_PIN
+       case '!': Serial.println(Buffer);                          // Die Version an den PC weitergeben          // v7.12
+                 return;
+#endif
 #if defined SEND_INPUTS
        case '?': Send_Inputs(Buffer[1], true);
                  return;
@@ -1547,6 +1564,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
             case '?':
 #endif
+#ifdef SEND_DISABLE_PIN
+            case '!':                                                                                         // v7.12: Version des DCC-, Selectrix- oder LNet-Arduino
+#endif
             case '$': if (*Buffer[Buff_Nr]) Serial.println(F(" Unterm. Error"));                              // 13.05.20:  Added [Buff_Nr] to all Buffer usages in this and the following lines
                       *Buffer[Buff_Nr] = c; Buffer[Buff_Nr][1] = '\0';
                       break;
@@ -1556,6 +1576,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                          {
                          case '@': ExpLen = 11; break;
                          case '$': ExpLen =  8; break;
+#ifdef SEND_DISABLE_PIN
+                         case '!': ExpLen =  9; break;   // "!DCC 1.62"                                         // v7.12
+#endif
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
                          case '?': ExpLen =  2; break;
 #endif
@@ -1844,8 +1867,11 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_SETUP();                                                                                     // v6.78
-    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
+    if (SEND_DISABLE_USED)                                                                                    // v7.10
+       {                                                                                                      // v7.10
+       SEND_DISABLE_SETUP();                                                                                  // v7.10
+       SEND_DISABLE_WRITE(0);                                                                                 // v7.10
+       }                                                                                                      // v7.10
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -2019,6 +2045,10 @@ void setup(){
   #endif
   #if defined(Mainboard_LED16) || defined(Mainboard_LED_A0)
     FastPin<LED16_PIN>::setOutput();
+  #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SETUP(Pin, Input) pinMode(Pin, OUTPUT);
+    MLL_MB_PINS(MLL_MB_PIN_SETUP)
   #endif
 #ifdef USE_DCC_INTERFACE
   #ifndef DCC_STATUS_PIN
@@ -2202,6 +2232,10 @@ void Set_Mainboard_LEDs()
   #endif
   #if defined(Mainboard_LED16)
     FAST_SET_MAINBOARDLED(16);
+  #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SET(Pin, Input) digitalWrite(Pin, MobaLedLib.Get_Input(Input) ? HIGH : LOW);
+    MLL_MB_PINS(MLL_MB_PIN_SET)
   #endif
 
 
@@ -2457,7 +2491,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v7.10
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2481,7 +2515,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again             // v7.10
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-21) - test_usb_detect.py
+# Datei-Version: 1.07 (2026-12-26) - test_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_detect.py
 # Path:           test_usb_detect.py
-# Version:        1.06
-# Last Update:    2026-12-21
+# Version:        1.07
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-26  Issue 290: der CH9102 (1A86:55D4) gilt als ESP32. Zeilen mit '# v1.07'
 #   1.06  2026-12-21  Die Regeln detectionRules stehen bei der Plattform (platforms[].detectionRules, Lichtmaschinen_prop.json 1.18, headless_usb_detect 1.07); devices.detect entfaellt, devices.platform verweist auf die Plattform. Pruefungen der Datei angepasst. Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Neuer Test: der CH343 ist auch ohne die Einstellung ESP32-S3 Unterstuetzung kein Nano. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  ESP32-S3 am nativen USB (303A:1001) gilt als ESP32 (Regel-Set ESP32, LichtMaschine Pro, Chip ESP32S3), nicht mehr als schwacher Nano: gewollte Abweichung vom Excel-Programm; Filterfeld not (Ausschluss) und der CH343 (1A86:55D3) ist kein Nano. Zeilen mit '# v1.04'
@@ -204,7 +205,7 @@ class ExcelComparisonTests(unittest.TestCase):
         cap, path, p = win("USB Serial Device (COM5)", 0x2341, 0x0043)            # Uno ohne Treiber, englisches Windows
         self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True)), ("", "AM328"))
         cap, path, p = win("USB-Enhanced-SERIAL CH9102 (COM3)", 0x1A86, 0x55D4)   # VID 1A86 ohne CH340 im Namen
-        self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True)), ("", "AM328"))
+        self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True)), ("", "ESP32"))  # v1.07: sitzt auf ESP32-Platinen
         cap, path, p = win("Serielles USB-Gerät (COM7)", 0x303A, 0x1001)          # ESP32-S3 am nativen USB: Excel kennt nur 'Nano', hier ESP32 (LichtMaschine Pro)  # v1.04
         self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True), UD.devices_for_port(p, weak=True)), ("Nano", "ESP32", ["Pro"]))  # v1.04
         self.assertEqual(UD.chip_for_port(p), "ESP32S3_USB")  # v1.04: der Chip kommt aus der Liste chips
@@ -218,7 +219,7 @@ class ExcelComparisonTests(unittest.TestCase):
         ch340 = port(0x1A86, 0x7523, "USB-SERIAL CH340 (COM3)", "USB VID:PID=1A86:7523")  # v1.04
         self.assertEqual(UD.platforms_for_port(ch340), ["AM328"])  # v1.04: andere WCH-Chips bleiben Nano
         ch9102 = port(0x1A86, 0x55D4, "USB-Enhanced-SERIAL CH9102 (COM3)", "USB VID:PID=1A86:55D4")  # v1.04
-        self.assertEqual(UD.platforms_for_port(ch9102), ["AM328"])  # v1.04
+        self.assertEqual(UD.platforms_for_port(ch9102), ["ESP32"])  # v1.04  # v1.07
 
     def test_ch343_not_nano_without_s3_setting(self):  # v1.05
         ch343 = port(0x1A86, 0x55D3, "USB-Enhanced-SERIAL CH343 (COM25)", "USB VID:PID=1A86:55D3 SER=5909023776")  # v1.05

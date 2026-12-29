@@ -1,12 +1,16 @@
-# Datei-Version: 1.43 (2026-12-28) - M06_Write_Header.py
+# Datei-Version: 1.47 (2026-12-29) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.43
-# Last Update:    2026-12-28
+# Version:        1.47
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.47  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
+#   1.46  2026-12-28  Konfiguration getrennt von der Firmware: USE_EXT_ADDR und die Typen der Adresstabelle stehen immer in der Kopfdatei, ohne Adressen ist Ext_Addr leer (Ausnahme: CAN-Blatt mit ESP32-S3, dort gibt es keinen CAN-Treiber). Die erste Adresse ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.46'
+#   1.45  2026-12-28  Konfiguration getrennt von der Firmware: die Typen und Konstanten für Store_Values stehen immer in der Kopfdatei, nur MLL_HAS_STORE_VALUES und die Tabelle (zwischen den Marken) hängen vom Inhalt ab. ENABLE_STORE_STATUS wird dort nicht mehr mit #undef abgeschaltet. Der erste Speicherwert ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.45'
+#   1.44  2026-12-28  Mainboard_LED: Pin-Alias (zum Beispiel KEY80_P1) auf allen Plattformen und GPIO17 auf ESP32 und Pico, aufgelöst über Platform_Parameters (Mainboard_LED_Pins, Write_Mainboard_Pin_List). Zeilen mit '# v1.44'
 #   1.43  2026-12-28  Issue 443: Hinweis, wenn der Nano den Zustand von mehr als 8 Ein/Aus-Eingängen einer Zeile speichern soll. Zeilen mit '# v1.43'
 #   1.42  2026-12-28  Issue 380: Write_Header_File_and_Upload_to_Arduino in kleinere Funktionen geteilt, Verhalten unverändert. Zeilen mit '# v1.42'
 #   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
@@ -188,6 +192,7 @@ Start_LED_Channel = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long)
 LEDs_per_Channel = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long)
 Max_Channels = Long()
 LEDs_per_ChannelList = String()
+Mainboard_LED_Pins = {}                                    # über einen Pin-Alias benutzte Pins des Makros Mainboard_LED: Pin -> Alias  # v1.44
 Previous_LEDChannel = 0               # LED Kanal der zuletzt verarbeiteten Zeile (Zeilen ohne Eintrag in der Spalte LED Kanal benutzen ihn), 13.02.2025 Juergen  # v1.01
 
 DayAndNightTimer = String()
@@ -234,6 +239,7 @@ def Init_HeaderFile_Generation():
     M06SW.USE_ATTiny_CAN_GBM = False
     M06SW.ATTINY_GBM_SW_Filter = ""
     M06SW.Alias_Names_List = ""    
+    Mainboard_LED_Pins.clear()  # v1.44
     
     # Fill the array Start_LED_Channel()
     for Nr in vbForRange(0, M02.LED_CHANNELS - 1):
@@ -314,6 +320,14 @@ def Remove_Mainboard_LED_Defines(Config_Txt, DynMode=True):  # v1.27
     if M02a.Get_BoardTyp() not in (M02.HT_ESP32, M02.HT_PICO):  # v1.26
         return Config_Txt  # v1.23
     return re.sub(r'(?m)^[ \t]*#[ \t]*(?:undef|define)[ \t]+Mainboard_LED\w*\b[^\r\n]*(?:\r?\n|\Z)', '', Config_Txt)  # v1.23
+#-------------------------------------------------------  # v1.44
+def Write_Mainboard_Pin_List(fp):  # v1.44
+#-------------------------------------------------------  # v1.44
+    """ESP32 und Pico: Liste der über einen Pin-Alias benutzten GPIOs als Makro MLL_MB_PINS(X) mit X(GPIO, Eingangskanal) je Pin. Mit Konfigurationsdatei steht sie im Zweig CONFIG_ONLY
+    (Tabelle .mllmb), sonst liest sie LEDs_AutoProg.ino."""  # v1.44
+    if not Mainboard_LED_Pins or M02a.Get_BoardTyp() == M02.HT_AM328:  # v1.44
+        return  # v1.44
+    VBFiles.writeText(fp, '#define MLL_MB_PINS(X) ' + ' '.join('X(' + Pin + ', Mainboard_LED_GPIO' + Pin + ')' for Pin in Mainboard_LED_Pins), '\n')  # v1.44
 #-------------------------------------------------------  # v1.27
 def Write_Identify_Defines(fp, DynMode):  # v1.27
 #-------------------------------------------------------  # v1.27
@@ -573,6 +587,20 @@ def Proc_Special_Functions(Row, Cmd, LEDNr, ChannelBaseOffset, Channel):  # v1.0
         PinOrNr = Split(Replace(Cmd, 'Mainboard_LED(', ''), ',')(0)
         if InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + PinOrNr + ' ') > 0:
             Replace_Sym_Pin_Name = True
+        elif not IsNumeric(PinOrNr):  # v1.44: Pin-Alias, zum Beispiel KEY80_P1
+            Alias = Trim(PinOrNr)  # v1.44
+            Pin = M06SW.Alias_To_Output_Pin(Alias)  # v1.44
+            if Pin == '':  # v1.44
+                M06SW.Show_Invalid_Mainboard_Pin(Alias)  # v1.44
+                return _fn_return_value, Cmd  # v1.44
+            Mainboard_LED_Pins[Pin] = Alias  # v1.44
+            if M02a.Get_BoardTyp() == M02.HT_AM328:  # v1.44: der Nano hat für jeden Ausgang eine LED-Nummer, weiter wie bei D2, A1 ...
+                NewName = Pin if Left(Pin, 1) == 'A' else 'D' + Pin  # v1.44
+                Replace_Sym_Pin_Name = True  # v1.44
+            else:  # v1.44: ESP32, ESP32-S3, Pico: GPIO direkt (Mainboard_LED_GPIO17)
+                NewName = '_GPIO' + Pin  # v1.44
+            Cmd = 'Mainboard_LED(' + NewName + Cmd[Cmd.index(','):]  # v1.44
+            PinOrNr = NewName  # v1.44
         if ( PinOrNr == '4' or PinOrNr == 'D4' )  and M06SW.PIN_A3_Is_Used():
             # Problem if the SwitchB or C is used. If the CAN mode is used the Mainboard LED may be used. It will overwrite the HB
             P01.MsgBox(M09.Get_Language_Str('Achtung: Die Mainboard LED 4 kann nicht benutzt werden wenn der PIN A3 an anderer Stelle benutzt wird (CAN, SwitchB oder SwitchC).'), vbCritical,M09.Get_Language_Str('Pin A3 ist bereits benutzt'))
@@ -1362,6 +1390,8 @@ def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfi
         return _fn_return_value
     if M06SW.Check_Detected_Variables() == False:
         return _fn_return_value
+    if not M06SW.Check_Mainboard_LED_Pins(Mainboard_LED_Pins):  # v1.44
+        return _fn_return_value  # v1.44
     if M37.CheckArduinoHomeDir() == False:
         return _fn_return_value
     _fn_return_value = Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly, LEDsInUse=LEDs_per_Channel, HeaderOnly=HeaderOnly, DynamicConfig=DynamicConfig, DynFirmwareKey=DynFirmwareKey)  # v1.15
@@ -1776,14 +1806,17 @@ def _Write_Protocol_Defines(fp):  # v1.42
                 VBFiles.writeText(fp, '#define LED_HEARTBEAT_PIN -1           // Disable the heartbeat pin because it\'s used for the SwitchB or SwitchC', '\n')
             else:
                 VBFiles.writeText(fp, '#define LED_HEARTBEAT_PIN A3           // Don\'t use the internal heartbeat LED because the D13 pins between LED and DCC arduin are connected together', '\n')
-    if M28.Get_Num_Config_Var('GEN_BUTTON_RELEASE_COM') == 0 or M25.Page_ID == 'SX':
+    if M28.Get_Button_Release_Option() == 0 or M25.Page_ID == 'SX':
         # 09.04.23: GEN BUTTON RELEASE HANDLING if set to 0 (=legacy) or SX as input
         VBFiles.writeText(fp, '#define GEN_BUTTON_RELEASE', '\n')
     M08.WriteGenButtonReleaseDefine(( fp ))
 
 def _Write_Ext_Addr_Table(fp, DynMode):  # v1.42
     """Tabelle der externen Adressen (DCC, Selectrix, LNet, CAN)"""
-    if Ext_AddrTxt_Used():
+    # if Ext_AddrTxt_Used():  # v1.46 (entfallen)
+    # Der ESP32-S3 hat keinen CAN-Treiber: USE_CAN_AS_INPUT ohne Adressen ließe ein CAN-Blatt nicht mehr bauen  # v1.46
+    NoDriver = M25.Page_ID == 'CAN' and M02.Is_ESP32S3(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or ''))  # v1.46
+    if (DynMode and not NoDriver) or Ext_AddrTxt_Used():  # v1.46: mit Konfigurationsdatei immer (ohne Adressen leere Tabelle): sonst ändert die erste Adresse die Signatur der Firmware
         VBFiles.writeText(fp, '#define USE_EXT_ADDR', '\n')
         if InStr(M02.Prog_for_Right_Ardu, ' ' + M25.Page_ID + ' ') > 0:
             VBFiles.writeText(fp, '#define USE_RS232_OR_SPI_AS_INPUT      // Use the RS232 or SPI Input to read DCC/SX commands from the second Arduino and from the PC (The SPI is only used if enabled with USE_SPI_COM)', '\n')
@@ -1931,6 +1964,7 @@ def _Write_Configuration(fp, DynMode):  # v1.42
     VBFiles.writeText(fp, '  EndCfg // End of the configuration', '\n')
     VBFiles.writeText(fp, '  };', '\n')
     VBFiles.writeText(fp, '//*******************************************************************', '\n')
+    Write_Mainboard_Pin_List(fp)  # v1.44
     if DynMode:  # v1.07
         VBFiles.writeText(fp, 'const uint16_t MLL_ConfigRamSize __attribute__ ((section (".MLLRamSize"))) = (__COUNTER__ - MLL_CNT_BEGIN - 1) / 2;', '\n')  # v1.07
         VBFiles.writeText(fp, '#endif', '\n')  # v1.07
@@ -1985,7 +2019,8 @@ def _Warn_Nano_Store():  # v1.43
 def _Write_Store_Values(fp, DynMode):  # v1.42
     """Kanaele, deren Zustand im EEPROM gespeichert wird"""
     #begin change 01.05.20: Jürgen
-    if Store_ValuesTxt_Used():
+    # if Store_ValuesTxt_Used():  # v1.45 (entfallen)
+    if DynMode or Store_ValuesTxt_Used():  # v1.45: mit Konfigurationsdatei immer: sonst ändert der erste Speicherwert die Signatur der Firmware
         # 01.05.20: Juergen
         #Print #fp, "#define ENABLE_STORE_STATUS"
         # 01.05.20: disabled in Mail from Juergen
@@ -2011,17 +2046,21 @@ def _Write_Store_Values(fp, DynMode):  # v1.42
         VBFiles.writeText(fp, '', '\n')
         if DynMode:  # v1.07
             VBFiles.writeText(fp, '// Definition of channels and counters that need to store state in EEProm', '\n')  # v1.07
-            VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.07
+            # VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.07  # v1.45 (entfallen)
             VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.07
-            VBFiles.writeText(fp, '#ifdef CONFIG_ONLY', '\n')  # v1.07
-            VBFiles.writeText(fp, 'const Store_Channel_T Store_Values[] __attribute__ ((section (".MLLStoreConfig"))) =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')  # v1.07
+            if Store_ValuesTxt_Used():  # v1.45: nur die Tabelle hängt vom Inhalt ab; ohne Einträge gibt es kein Store_Values (Länge 0 in der Konfigurationsdatei)
+                VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.45
+                VBFiles.writeText(fp, '#ifdef CONFIG_ONLY', '\n')  # v1.07  # v1.45
+                VBFiles.writeText(fp, 'const Store_Channel_T Store_Values[] __attribute__ ((section (".MLLStoreConfig"))) =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')  # v1.07  # v1.45
         else:  # v1.07
             VBFiles.writeText(fp, '// Definition of channels and counters that need to store state in EEProm' + vbCrLf + 'const PROGMEM Store_Channel_T Store_Values[] =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')
         # 21.12.22 replace vbcr with vbcrlf
-        VBFiles.writeText(fp, Store_ValuesTxt)
-        VBFiles.writeText(fp, '         };', '\n')
+        if Store_ValuesTxt_Used():  # v1.45
+            VBFiles.writeText(fp, Store_ValuesTxt)  # v1.45
+            VBFiles.writeText(fp, '         };', '\n')  # v1.45
+            if DynMode:  # v1.07  # v1.45
+                VBFiles.writeText(fp, '#endif', '\n')  # v1.07  # v1.45
         if DynMode:  # v1.07
-            VBFiles.writeText(fp, '#endif', '\n')  # v1.07
             VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.07
         VBFiles.writeText(fp, '', '\n')
     else:

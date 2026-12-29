@@ -1,5 +1,5 @@
-Datei-Version: 1.317 (2026-12-29) - HOC_intern.md
-Stand: Version 7.09
+Datei-Version: 1.321 (2026-12-29) - HOC_intern.md
+Stand: Version 7.13
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,155 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.13 (2026-12-29): Issues 330, 479, 480, 487 und 490
+
+**Anlass.** Harold: neue Issues vor dem Firmware-Test prüfen und lösen, was geht. 488 ist seit 7.10 und 290 seit 7.11 gelöst.
+
+**Umsetzung.**
+- **330:** `serial_transport.open_error_kind` nennt den Grund, warum sich ein Anschluss nicht öffnen lässt. Unter Linux und macOS heißt „Zugriff verweigert“ jetzt „keine Rechte“ statt „von einem anderen Programm benutzt“. Der Text mit dem Befehl für die Gruppe steht in `headless_ports.rights_text`, die Gruppe wird vom Gerät gelesen. Geräteauswahl, Verbinden und der Bootmodus des Pico benutzen dieselbe Funktion.
+- **479:** Neuer Befehl `!MLLWIFI INFO` in `ESP32WifiUsb.h`. „WLAN über USB einrichten“ liest beim Öffnen und nach der Wahl des Anschlusses das gespeicherte WLAN. Ist der ESP32 verbunden, übernimmt das Programm die IP-Adresse, sonst trägt es den Namen ein und sucht die WLANs. **Abweichend vom Wunsch** wird das Passwort nicht vorbelegt: Sonst könnte jeder, der den ESP32 an USB anschließt, das WLAN-Passwort auslesen. Eine ältere Firmware beantwortet den Befehl nicht, dann wird gleich gesucht.
+- **480:** Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster „Firmware installieren“, im Reiter WLAN (OTA) entfällt er. Der Eintrag im Menü Werkzeuge bleibt.
+- **487:** Nur noch 0xD0 beginnt eine Rückmeldung (mehr sendet die Firmware nicht). Eine Rückmeldung mit falscher Prüfsumme oder eine, die nicht innerhalb von 0,5 s vollständig ist, wird nicht weitergegeben, ihre Bytes werden als Text neu ausgewertet.
+- **490:** Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, löscht `flash_usb` den Bereich des Dateisystems und überträgt Bootloader und Partitionstabelle mit. Nur ohne Bootloader im Build (alter ESP32-Kern der Arduino IDE) bleibt die bisherige Meldung.
+
+**Nicht umgesetzt:** 93 (Signatur), 264 und 268 (Geräteauswahl und Menü zusammenführen), 461 (lange Funktionen teilen).
+
+**Prüfung.** Gesamtlauf mit 204 Testdateien: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner), `test_sprachcode` ist einzeln in Ordnung. Firmware-Build-Test (nur Übersetzen, im Container): 15 von 17 im ersten Lauf in Ordnung, die beiden OTA-Varianten (ESP32, ESP32-S3) scheiterten an der neuen WLAN-Abfrage (Makro `sec` in `MobaLedLib.h` gegen `esp_wifi.h`) und laufen nach der Korrektur. Dazu die minimale ESP32-Firmware über `build_platformio_project`. Das Programm des DCC-Arduinos (`23_A.DCC_Interface.ino`) gehört nicht zu diesem Test, die Hex-Dateien stammen aus Pull Request 492. **Nicht geprüft:** echte Hardware.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit neuer Firmware, WLAN eingerichtet: „WLAN über USB einrichten“ zeigt WLAN-Name und IP-Adresse. Ohne erreichbares WLAN erscheint die Liste der WLANs.
+- ESP32 mit gelöschtem Flash: „Minimale WLAN Firmware per USB hochladen“ läuft durch, der ESP32 startet.
+- Linux, Benutzer nicht in der Gruppe dialout: Die Geräteauswahl zeigt „keine Rechte“ und den Befehl.
+- Rückmeldungen an den Z21-Simulator (Belegtmeldungen) kommen weiter an, an USB mit Nano, ESP32 und Pico.
+- Menü Werkzeuge, Firmware installieren: Der Knopf „ESP32-Firmware über WLAN hochladen“ öffnet das Fenster.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `serial_transport.py`, `headless/headless_ports.py`, `headless/headless_pico.py` | 1.08, 1.04, 1.09 | 330 |
+| `proggen/M07_COM_Port_New.py`, `_web/forms/select_com_port.py` | 1.56, 1.82 | 330 |
+| `_web/web_serial.py` | 1.60 | 330, 487 |
+| `headless/headless_esp32_ota.py`, `proggen/M43_ESP32_OTA.py` | 1.34, 1.03 | 479, 490 |
+| `_web/web_esp32_ota.py`, `LEDs_AutoProg/ESP32WifiUsb.h` | 1.14, 1.05 | 479 |
+| `_web/forms/options.py` | 1.113 | 480 |
+| `csv/Languages.csv` | | acht neue Texte |
+| `test_issues_713.py` | 1.00 | neu |
+| `test_esp32_ota_ablauf.py`, `test_esp32_build_directory.py`, `test_dyn_config_wlan.py`, `test_pico_driver.py` | 1.04, 1.02, 1.14, 1.05 | angepasst |
+| `wiki/webmobaledlib/ota.txt`, `seiten_update.txt` | 1.17, 1.51 | 479, 480 |
+| `webmobaledlib.py` | 7.13 | VERSION, REQUIRED_FILES |
+
+## 7.12 (2026-12-29): Version des rechten Arduino (Pull Request 492)
+
+**Anlass.** Das Programm konnte bisher nicht sehen, welche Version auf dem rechten Arduino (DCC, Selectrix, LNet) läuft.
+
+**Umsetzung.**
+- Nach dem Verbinden sendet der PC 50 ms Break auf der Leitung zum LED-Arduino. Der rechte Arduino antwortet mit Kennung, Variante und Version (zum Beispiel `!DCCA1.62`), die LichtMaschine reicht die Zeile weiter. Am eigenen USB antwortet er auf `#?` und `~MLLINFO`. Auswertung in `headless/headless_right_arduino.py`, Firmware in `Right_Arduino_Serial.h`.
+- Die Version steht in den Hardware Optionen. Ist sie älter oder passt „Taste losgelassen selbst erzeugen“ nicht zur Einstellung, fragt das Programm: Installieren oder Ignorieren.
+- „Taste losgelassen selbst erzeugen“ hat drei Stufen: Aus, Automatisch, Immer. Dazu gibt es je eine Hex-Datei des DCC-Programms.
+- **Geändertes Verhalten:** Bisher hat ohne eigene Einstellung der LED-Arduino das Loslassen nachgebildet. Jetzt ist die Vorgabe „Automatisch“ im DCC-Arduino. Läuft dort noch das alte Programm und meldet die Zentrale das Loslassen nicht, können Tasten gedrückt bleiben, bis das angebotene Update installiert ist. Das Angebot kommt nur bei PlatformIO, nicht mit der Arduino IDE.
+- Die Quellen von Selectrix und LNet liegen nicht in diesem Repository, ihr Stand ist Hardi-St/MobaLedLib#38.
+- **Geändert gegenüber 492:** nur Zusammenführung mit 7.03 bis 7.11 (Rangfolge in der Geräteauswahl, Versionsnummern) und eine unbenutzte Funktion in `M08_ARDUINO.py` entfernt.
+
+**Prüfung.** Gesamtlauf mit 203 Testdateien (ohne `test_firmware_build.py` und `test_firmware_dblclick_page.py`): rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_log_drag` scheiterte unter Last, `test_sprachcode` an der deutschen Spracheinstellung des Laufs, beide sind einzeln in Ordnung. Jürgen hat an zwei Nanos mit CH340 und DCC geprüft (Versionsabfrage, Hochladen beider Arduinos, Wechsel der Einstellung, Ignorieren), allerdings vor der Zusammenführung. **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand (`test_firmware_build.py`), laufender DCC-Verkehr, Selectrix und LNet an Hardware, Pico, Nano mit FTDI, rechter Arduino ohne eigenes USB-Kabel.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit DCC-Arduino, LichtMaschine neu übertragen: Nach dem Verbinden steht die Version des rechten Arduino in den Hardware Optionen.
+- Alter Stand auf dem rechten Arduino: Es kommt die Frage nach dem Aktualisieren. Installieren lädt das Programm hoch, Ignorieren fragt erst wieder, wenn sich an den Versionen etwas ändert.
+- „Taste losgelassen selbst erzeugen“ auf Aus, Automatisch und Immer stellen: Das Programm bietet jeweils die passende Fassung an.
+- Laufender DCC-Verkehr beim Verbinden: Die Schaltbefehle kommen weiter an.
+- Selectrix und LNet: Version wird angezeigt, Schalten geht wie bisher.
+- Rechter Arduino ohne eigenes USB-Kabel: Das Programm führt durch das Umstecken.
+- Nano ohne rechten Arduino, ESP32 und Pico: keine Frage nach dem rechten Arduino.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_right_arduino.py` | 1.01 | neu |
+| `serial_transport.py`, `_web/web_serial.py`, `_web/main/connection.py` | 1.07, 1.59, 1.09 | 492 |
+| `_web/forms/options.py`, `_web/forms/select_com_port.py`, `_web/main/dcc_buttons.py` | 1.112, 1.81, 1.02 | 492 |
+| `_web/web_device_rules.py`, `_web/web_startpage.py` | 1.04, 1.25 | 492 |
+| `proggen/M06_Write_Header.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py`, `M28_Diverse.py`, `M32_DCC.py` | 1.47, 1.55, 1.88, 1.07, 1.07 | 492 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.23 | 492 |
+| `LEDs_AutoProg/LEDs_AutoProg.ino`, `23_A.DCC_Interface.ino`, `Right_Arduino_Serial.h` | Rechter Arduino 1.00, 1.62, neu | 492 |
+| `firmware/23_A.DCC_Interface.hex`, `.AUTOMATIC.hex`, `.ON.hex`, `23_A.LNet_Interface.hex`, `23_A.Selectrix_Interface.hex` | DCC 1.62 | 492 |
+| `test_rechter_arduino.py` | 1.00 | neu |
+| `test_codereview_firmware.py`, `test_dcc_geraeteauswahl.py`, `test_firmware_local_zip.py`, `test_geraete_identity.py`, `test_pico_device_dialog.py` | siehe Dateikopf | angepasst |
+| `wiki/webmobaledlib/pg_arduino.txt`, `seiten_update.txt` | 1.35, 1.50 | rechter Arduino |
+| `webmobaledlib.py` | 7.12 | 492, VERSION, REQUIRED_FILES |
+
+## 7.11 (2026-12-29): ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290)
+
+**Anlass.** Der USB-Chip CH340, CH341, CH9102 oder FTDI sitzt auf Nano- und auf ESP32-Platinen. Bisher galt er immer als Nano.
+
+**Umsetzung.**
+- Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ in den ESP32-Geräteoptionen, je Blatt gespeichert (`esp32_options["usb_serial"]`), Vorgabe aus.
+- Mit Haken stehen solche Anschlüsse als „Nano oder ESP32 (nicht bestätigt)“ in der Liste. Sie werden nie von selbst gewählt. Vor der ESP32-Prüfung wird der Bootloader eines Nano angesprochen, ohne Nachweis fragt das Programm nach.
+- Die Regeln stehen in `Lichtmaschinen_prop.json` (`possible`, `bridge`), ausgewertet in `headless_usb_detect.possible_platforms`.
+- Unabhängig vom Haken: Während der Prüfung eines Anschlusses steht ein Wartefenster ohne Knöpfe, ein erkannter Nano oder ESP32 wird bis zum Abstecken gemerkt.
+- **Geändert gegenüber 486:** Das Wartefenster (`web_dialogs.busy_window`) wartet nicht auf die Oberfläche. Die Prüfung läuft auch unter der Verbindungssperre und hätte sich mit einer Oberfläche, die auf diese Sperre wartet, gegenseitig blockieren können. Der Bezug zum Browserfenster beim automatischen Verbinden wird wieder freigegeben (Regel seit 7.05).
+
+**Prüfung.** Gesamtlauf mit 202 Testdateien (ohne `test_firmware_build.py`): rot ist mit deutscher Spracheinstellung nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type` scheiterten bisher im Container nur an der englischen Spracheinstellung, mit `LC_ALL=de_DE.UTF-8` laufen sie. **Nicht geprüft:** echte Platinen, auch nicht von Jürgen mit einem ESP32 mit CH340 oder FTDI.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit CH340 ohne den Haken: Gerätesuche, Verbinden und Hochladen gehen wie bisher.
+- ESP32 mit CP2102: Gerätesuche und Hochladen gehen wie bisher, während der Prüfung steht kurz ein Wartefenster.
+- ESP32 mit CH340 oder FTDI, Haken an: Der Anschluss steht als „Nano oder ESP32 (nicht bestätigt)“ in der Liste, nach OK wird der Chip geprüft, Hochladen geht.
+- Haken an und ein Nano am gewählten Anschluss: Es kommt „Nano erkannt“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/select_com_port.py`, `_web/forms/options.py` | 1.79, 1.109 | 486 |
+| `_web/web_device_rules.py`, `_web/web_serial.py` | 1.03, 1.58 | 486 |
+| `_web/web_dialogs.py`, `_web/main/connection.py` | 1.27, 1.07 | 486, geändert |
+| `headless/headless_usb_detect.py`, `headless/headless_sheet_settings.py` | 1.13, 1.01 | 486 |
+| `proggen/M07_COM_Port.py`, `proggen/M07_COM_Port_New.py`, `proggen/M08_ARDUINO.py` | 1.36, 1.52, 1.84 | 486 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.22 | 486 |
+| `test_esp32_ch340.py` | 1.02 | neu |
+| `test_build_upload_failure.py`, `test_hardware_type.py`, `test_sicherungsverteiler_pro.py`, `test_usb_detect.py` | 1.10, 1.14, 1.14, 1.07 | 486 |
+| `wiki/webmobaledlib/fehlersuche.txt`, `seiten_update.txt` | 1.28, 1.49 | ESP32 mit CH340 oder FTDI |
+| `webmobaledlib.py` | 7.11 | 486, VERSION, REQUIRED_FILES |
+
+## 7.10 (2026-12-29): Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff)
+
+**Anlass.** Jürgen hat nach dem Test-Release 7.02 elf Pull Requests erstellt, alle auf Stand 7.02. 486 folgt mit 7.11, 492 mit 7.12.
+
+**Umsetzung.**
+- **489 (Issue 488):** `Mainboard_LED` nimmt Pin-Aliasse wie `KEY80_P1` an, auf ESP32 und Pico auch `GPIO17`. Ein Pin, der kein Ausgang sein kann oder schon anders benutzt wird, wird mit Meldung abgelehnt. Beim ESP32 stehen 34, 35, 36 und 39 nicht mehr in `O_Pins` (reine Eingänge).
+- **493:** Schnelles Update: Der erste Speicherwert und die erste externe Adresse eines Blatts ändern die Signatur der Firmware nicht mehr. Ohne Adressen bleibt Pin A1 (Pico: GP27) frei. Ausnahme: CAN-Blatt mit ESP32-S3.
+- **494:** Jedes PlatformIO-Projekt hat seinen eigenen Build-Ordner (`build_<PROJECT_HASH>`). Vorher löschten sich die Projekte den gemeinsamen Ordner, wenn `PLATFORMIO_WORKSPACE_DIR` gesetzt ist. Die Wege, die `firmware.bin` suchen, fragen PlatformIO nach dem Ordner und passen weiter.
+- **491:** Mehrere Browserfenster: Gemeinsame Rückrufe (Anschluss des Blatts, WLAN-Ziel, Fenster aus den Optionen) gehen an das bediente Fenster, siehe `_web/web_active_window.py`.
+- **Geändert gegenüber 491:** Seit 7.05 läuft ein Vorgang weiter, wenn sein Fenster geschlossen wird. Die Zuordnung zum Fenster wird deshalb im Worker gesetzt und gilt bis zum Ende des Vorgangs.
+- **481 (Issue 442):** Übernommen ist nur der Zähler im Simulator. Die Firmware ist seit 7.07 berichtigt.
+- **485:** Testwerkzeug: Der ESP32-Fake liefert eine Partitionstabelle.
+- **Nicht übernommen:** 482 (Issue 440) und 483 (Issue 422) stecken seit 7.07 im Programm. 484 (Issue 443) bricht beim Nano mit mehr als 8 gespeicherten Eingängen je Zeile ab, seit 7.07 kommt stattdessen ein Hinweis.
+
+**Prüfung.** Gesamtlauf mit 201 Testdateien (ohne `test_firmware_build.py`): rot sind dieselben vier wie in 7.09 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`, nur im Container). **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand, echte Geräte, Windows.
+
+**Neue Punkte für die Checkliste:**
+- LichtMaschine Pro: `Mainboard_LED(KEY80_P1, …)` schaltet Pin 1 des KEY80-Steckers, mit und ohne schnelles Update.
+- ESP32: `KEY80_P12` wird mit Meldung abgelehnt, `GPIO17` schaltet wie `KEY80_P1`. `GPIO34` und auf dem Nano `GPIO2` werden abgelehnt.
+- ESP32 und Pico: Erste DCC-Adresse mit Typ AnAus eintragen und hochladen. Es wird nur die Konfiguration übertragen und der Eingang schaltet (nach dem Update einmal vollständig).
+- Mit „Schaltzustände speichern“: Der Zustand ist nach einem Neustart wiederhergestellt.
+- Pico mit zweitem Arduino: Die Befehle kommen weiter an.
+- Zwei Browserfenster, in jedem ein Blatt mit anderem Anschluss: „Verbinden“ öffnet immer den Anschluss des Blatts in dem Fenster, in dem geklickt wurde.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | PinAlias 1.00, Adressen 1.00 | 489, 493 |
+| `proggen/M06_Write_Header.py` | 1.46 | 489 (1.44), 493 (1.45, 1.46) |
+| `proggen/M06_Write_Header_SW.py` | 1.25 | 489 |
+| `proggen/M08_ARDUINO.py`, `platformio.ini` | 1.83 | 494 |
+| `headless/headless_hex_upload.py` | 1.04 | 494 |
+| `headless/headless_dyn_config.py` | 1.21 | 489 |
+| `_web/forms/macro_params.py` | 1.32 | 489 |
+| `_web/web_active_window.py` | 1.00 | neu, 491 |
+| `_web/main/main_page.py`, `_web/main/tab_pages.py` | 1.11, 1.02 | 491 |
+| `_web/forms/exchange_banner.py` | 1.10 | 491 |
+| `simulator_linux/wrapper_linux.cpp` | 1.02 | 481 |
+| `csv/Platform_Parameters.csv`, `csv/Par_Description.csv`, `csv/Languages.csv` | | 489 |
+| `fake_geraete.py`, `fakedevice.md` | 1.01, 1.02 | 485 |
+| `test_mainboard_pin_alias.py`, `test_speicherwerte_dyn.py`, `test_bedientes_fenster.py` | 1.00, 1.01, 1.00 | neu |
+| `test_esp32_build_directory.py`, `test_fake_geraete.py` | 1.01, 1.02 | 494, 485 |
+| `webmobaledlib.py` | 7.10 | 491, VERSION, REQUIRED_FILES |
 
 ## 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
 

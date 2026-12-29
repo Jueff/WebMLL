@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-28) - web_dialogs.py
+# Datei-Version: 1.27 (2026-12-29) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.26
-# Last Update:    2026-12-28
+# Version:        1.27
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-27  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter. Es wartet nicht auf die Oberfläche (show_busy mit wait=False), sonst könnten sich Prüfung und Oberfläche gegenseitig blockieren. Zeilen mit '# v1.27'
 #   1.26  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang (set_bridge, clear_bridge), Dialoge erscheinen immer im Fenster ihres Vorgangs. Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -45,6 +46,8 @@ Pro Befehl:  web_dialogs.set_bridge(loop, client) vor dem Start des Worker-Threa
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures  # v1.27
+import contextlib  # v1.27
 import contextvars  # v1.26
 import functools  # v1.26
 import logging
@@ -218,9 +221,11 @@ def safe_delete(element) -> None:
         logger.debug("Element nicht entfernt (Seite weg?)", exc_info=True)
 
 
-def show_busy(text, title=""):  # v1.08
+# def show_busy(text, title=""):  # v1.08  # v1.27 (entfallen)
+def show_busy(text, title="", wait=True):  # v1.27
     """Hinweisfenster mit Drehzeichen und ohne Knopf, solange eine lange Aktion laeuft (zum Beispiel git installieren); nur aus dem Worker-Thread.
-    Rueckgabe: ein Handle fuer hide_busy, None wenn es keine Seite gibt."""
+    Rueckgabe: ein Handle fuer hide_busy, None wenn es keine Seite gibt.
+    wait False: nicht auf die Oberfläche warten (der Aufrufer hält vielleicht eine Sperre, auf die sie wartet)."""
     async def _go():  # v1.08
         from nicegui import ui  # v1.08
         with _bridge["client"]:  # v1.08
@@ -233,7 +238,27 @@ def show_busy(text, title=""):  # v1.08
         return dlg  # v1.08
     if not _bridge.get("loop") or not _bridge.get("client"):  # v1.08
         return None  # v1.08
+    if not wait:  # v1.27
+        return asyncio.run_coroutine_threadsafe(_go(), _bridge["loop"])  # v1.27
     return call_in_loop(_go, default=None)  # v1.08
+
+
+@contextlib.contextmanager  # v1.27
+def busy_window(text, title=""):  # v1.27
+    """show_busy als with-Block: aus jedem Thread aufrufbar, ohne Seite ohne Anzeige; eine fehlende Anzeige bricht die Aktion nie ab"""
+    handle = None  # v1.27
+    try:  # v1.27
+        if bridge_usable():  # v1.27
+            handle = show_busy(text, title, False)  # v1.27: ohne Warten, die Prüfung läuft auch unter der Verbindungssperre
+    except Exception:  # noqa: BLE001  # v1.27
+        logger.debug("Wartefenster nicht gezeigt", exc_info=True)  # v1.27
+    try:  # v1.27
+        yield handle  # v1.27
+    finally:  # v1.27
+        try:  # v1.27
+            hide_busy(handle)  # v1.27
+        except Exception:  # noqa: BLE001  # v1.27
+            logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.27
 
 
 def update_busy(handle, text) -> None:  # v1.18
@@ -255,6 +280,17 @@ def hide_busy(handle) -> None:  # v1.08
     """Das Hinweisfenster von show_busy schliessen (handle None: nichts tun)."""  # v1.08
     if handle is None:  # v1.08
         return  # v1.08
+
+    if isinstance(handle, concurrent.futures.Future):  # v1.27: von show_busy(wait=False), ebenfalls ohne Warten schließen
+        async def _close_opened():  # v1.27
+            try:  # v1.27
+                dlg = await asyncio.wrap_future(handle)  # v1.27: das Öffnen ist vielleicht noch nicht fertig
+                dlg.close()  # v1.27
+                safe_delete(dlg)  # v1.27
+            except Exception:  # noqa: BLE001  # v1.27
+                logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.27
+        asyncio.run_coroutine_threadsafe(_close_opened(), _bridge["loop"])  # v1.27
+        return  # v1.27
 
     async def _close():  # v1.08
         handle.close()  # v1.08

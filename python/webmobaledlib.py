@@ -1,12 +1,16 @@
-# Datei-Version: 7.09 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.13 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.09
+# Version:        7.13
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
+#   7.12  2026-12-29  Version 7.12: Version des rechten Arduino (Pull Request 492). Version des rechten Arduino abfragen und aktualisieren. Zeilen mit '# v7.12'
+#   7.11  2026-12-29  Version 7.11: ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290). Einstellung des Blatts für die Suche. Zeilen mit '# v7.11'
+#   7.10  2026-12-29  Version 7.10: Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff). Gemeinsame Rückrufe gehen an das bediente Browserfenster. Zeilen mit '# v7.10'
 #   7.09  2026-12-29  Version 7.09: Bibliotheken für PlatformIO mit festem Stand (Issue 454) Zeilen mit '# v7.09'
 #   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
@@ -33,10 +37,6 @@
 #   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 #   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
-#   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
-#   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
-#   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
-#   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -121,15 +121,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/connector.py": "1.00",
     "_web/forms/description.py": "1.00",
     "_web/forms/dialog_guide.py": "1.00",
-    "_web/forms/exchange_banner.py": "1.09",
+    "_web/forms/exchange_banner.py": "1.10",
     "_web/forms/house.py": "1.15",
     "_web/forms/led_color_anim.py": "1.05",
-    "_web/forms/macro_params.py": "1.31",
+    "_web/forms/macro_params.py": "1.32",
     "_web/forms/macro_tree.py": "1.18",
-    "_web/forms/options.py": "1.108",
+    "_web/forms/options.py": "1.113",
     "_web/forms/pattern_params.py": "1.00",
     "_web/forms/pattern_select.py": "1.02",
-    "_web/forms/select_com_port.py": "1.78",
+    "_web/forms/select_com_port.py": "1.82",
     "_web/forms/select_dest.py": "1.00",
     "_web/forms/select_row.py": "1.00",
     "_web/forms/select_src.py": "1.00",
@@ -140,11 +140,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/__init__.py": "1.00",
     "_web/main/columns.py": "1.00",
     "_web/main/commands.py": "1.02",
-    "_web/main/connection.py": "1.06",
-    "_web/main/dcc_buttons.py": "1.01",
+    "_web/main/connection.py": "1.09",
+    "_web/main/dcc_buttons.py": "1.02",
     "_web/main/editing.py": "1.01",
     "_web/main/graphics.py": "1.03",
-    "_web/main/main_page.py": "1.10",
+    "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
     "_web/main/quit.py": "1.04",
@@ -154,7 +154,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/settings.py": "1.00",
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.01",
-    "_web/main/tab_pages.py": "1.01",
+    "_web/main/tab_pages.py": "1.02",
     "_web/main/table.py": "1.00",
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.04",
@@ -198,6 +198,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline_tabs.py": "1.02",
     "_web/timeline_validation.py": "1.01",
     "_web/web_access.py": "1.16",
+    "_web/web_active_window.py": "1.00",
     "_web/web_ansi.py": "1.01",
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
@@ -205,9 +206,9 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_busy.py": "1.00",
     "_web/web_colorcheck.py": "1.17",
     "_web/web_dcckeyboard.py": "1.07",
-    "_web/web_device_rules.py": "1.01",
-    "_web/web_dialogs.py": "1.26",
-    "_web/web_esp32_ota.py": "1.13",
+    "_web/web_device_rules.py": "1.04",
+    "_web/web_dialogs.py": "1.27",
+    "_web/web_esp32_ota.py": "1.14",
     "_web/web_file_problems.py": "1.02",
     "_web/web_firewall.py": "1.05",
     "_web/web_form_firmware.py": "1.08",
@@ -231,7 +232,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.57",
+    "_web/web_serial.py": "1.60",
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -244,7 +245,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_simulator.py": "1.02",
     "_web/web_soundtest.py": "1.08",
     "_web/web_start.py": "1.00",
-    "_web/web_startpage.py": "1.24",
+    "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
     "_web/web_timeline.py": "1.20",
@@ -265,8 +266,8 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
-    "headless/headless_dyn_config.py": "1.20",
-    "headless/headless_esp32_ota.py": "1.33",
+    "headless/headless_dyn_config.py": "1.21",
+    "headless/headless_esp32_ota.py": "1.34",
     "headless/headless_extensions.py": "1.06",
     "headless/headless_firmware_dl.py": "1.01",
     "headless/headless_firmware_identity.py": "1.03",
@@ -275,7 +276,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_graph_layout.py": "1.07",
     "headless/headless_graph_ops.py": "1.09",
     "headless/headless_gridmodel.py": "1.08",
-    "headless/headless_hex_upload.py": "1.03",
+    "headless/headless_hex_upload.py": "1.04",
     "headless/headless_isp.py": "1.00",
     "headless/headless_ledcoloranim.py": "1.01",
     "headless/headless_macro_edit.py": "1.03",
@@ -283,19 +284,20 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
     "headless/headless_pattgen.py": "1.28",
-    "headless/headless_pico.py": "1.08",
+    "headless/headless_pico.py": "1.09",
     "headless/headless_pico_reset.py": "1.00",
     "headless/headless_pio.py": "1.00",
     "headless/headless_pio_cache.py": "1.03",
     "headless/headless_port_events.py": "1.00",
-    "headless/headless_ports.py": "1.03",
+    "headless/headless_ports.py": "1.04",
     "headless/headless_process.py": "1.02",
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
+    "headless/headless_right_arduino.py": "1.01",
     "headless/headless_safe_file.py": "1.02",
     "headless/headless_search.py": "1.01",
     "headless/headless_servoanim.py": "1.04",
-    "headless/headless_sheet_settings.py": "1.00",
+    "headless/headless_sheet_settings.py": "1.01",
     "headless/headless_shutdown.py": "1.01",
     "headless/headless_sicherungsverteiler.py": "1.05",
     "headless/headless_ssl.py": "1.00",
@@ -304,7 +306,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_table_sync.py": "1.07",
     "headless/headless_tempdir.py": "1.02",
     "headless/headless_upload.py": "1.03",
-    "headless/headless_usb_detect.py": "1.11",
+    "headless/headless_usb_detect.py": "1.13",
     "headless/headless_zugziel.py": "1.04",
     "headless/headless_zugziel_device.py": "1.00",
     "headless/headless_zugziel_stations.py": "1.00",
@@ -340,12 +342,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.43",
+    "proggen/M06_Write_Header.py": "1.47",
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
-    "proggen/M06_Write_Header_SW.py": "1.24",
-    "proggen/M07_COM_Port.py": "1.35",
-    "proggen/M07_COM_Port_New.py": "1.51",
-    "proggen/M08_ARDUINO.py": "1.82",
+    "proggen/M06_Write_Header_SW.py": "1.25",
+    "proggen/M07_COM_Port.py": "1.36",
+    "proggen/M07_COM_Port_New.py": "1.56",
+    "proggen/M08_ARDUINO.py": "1.88",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -359,15 +361,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M22_Hide_UnHide.py": "1.00",
     "proggen/M23_Add_Move_Del_Row.py": "1.01",
     "proggen/M24_Mouse_Insert_Pos.py": "1.01",
-    "proggen/M28_Diverse.py": "1.06",
+    "proggen/M28_Diverse.py": "1.07",
     "proggen/M30_Tools.py": "1.06",
-    "proggen/M32_DCC.py": "1.06",
+    "proggen/M32_DCC.py": "1.07",
     "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.10",
     "proggen/M38_Extensions.py": "1.13",
     "proggen/M39_Simulator.py": "1.20",
     "proggen/M42_Dyn_Config.py": "1.24",
-    "proggen/M43_ESP32_OTA.py": "1.02",
+    "proggen/M43_ESP32_OTA.py": "1.03",
     "proggen/M50_Exchange.py": "1.03",
     "proggen/M60_CheckColors.py": "1.04",
     "proggen/M70_Exp_Libraries.py": "1.02",
@@ -376,7 +378,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "recover.py": "1.00",
     "release_tools.py": "1.10",
     "repair.py": "1.06",
-    "serial_transport.py": "1.06",
+    "serial_transport.py": "1.08",
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
@@ -972,7 +974,11 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.06 (2026-12-28)"  # v7.06  # v7.07 (entfallen)
 # VERSION = "7.07 (2026-12-28)"  # v7.07  # v7.08 (entfallen)
 # VERSION = "7.08 (2026-12-28)"  # v7.08  # v7.09 (entfallen)
-VERSION = "7.09 (2026-12-29)"  # v7.09
+# VERSION = "7.09 (2026-12-29)"  # v7.09  # v7.10 (entfallen)
+# VERSION = "7.10 (2026-12-29)"  # v7.10  # v7.11 (entfallen)
+# VERSION = "7.11 (2026-12-29)"  # v7.11  # v7.12 (entfallen)
+# VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
+VERSION = "7.13 (2026-12-29)"  # v7.13
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1020,6 +1026,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         marks["t"] = now
 
     logger.info("Seite wird aufgebaut (Client %s)", context.client.id)
+    from _web import web_active_window as active_window  # v7.10
+    client = context.client  # v7.10
+    active_window.attach(ui, client)                   # gemeinsame Rückrufe gehen an das bediente Fenster  # v7.10
     from _web import web_tabs as _wt  # v1.96
     _wt.apply_param_overrides(ctrl)                    # Text der Option "DM Servo Einstellungen anzeigen" (vorher: Programmgenerator anzeigen), bevor die Einstellungsseiten entstehen  # v1.96
     ui.add_head_html(JS_DIALOG_KEYS)
@@ -1066,6 +1075,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}  # v1.56  # v6.85 (entfallen)
     state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v6.85
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
+    main_page.client = client                          # check_right_arduino arbeitet nur im bedienten Fenster  # v7.12
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75
 
@@ -1317,33 +1327,44 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
-    ctrl.wifi_target_provider = main_page.connection.wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01  # v6.70
+    # ctrl.wifi_target_provider = main_page.connection.wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01  # v6.70  # v7.10 (entfallen)
+    ctrl.wifi_target_provider = active_window.hook(client, "wifi_target", main_page.connection.wifi_target)        # Menuepunkt ARDUINO -> Verbinden und der Knopf in der Kopfzeile  # v7.10
     try:  # v6.36: Einstellung 'ESP32-S3 Unterstützung (experimentell)' (Programm Einstellungen, Spezialeinstellungen): schaltet alle ESP32-S3-Funktionen (headless_usb_detect.s3_enabled)
         import headless.headless_usb_detect as _UDs  # v6.36
         from _web import web_tabs as _wts  # v6.36
         _UDs.S3_PROVIDER = lambda: _wts.is_esp32s3_support(ctrl)  # v6.36
+        from headless import headless_sheet_settings as _HSSs  # v7.11
+        _UDs.BRIDGE_PROVIDER = _HSSs.usb_serial_detection  # v7.11: Einstellung des aktiven Blattes (ESP32-Geräteoptionen)
     except Exception:                                  # noqa: BLE001  # v6.36
         logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 
-    web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70
+    # web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70  # v7.10 (entfallen)
+    web_dialogs._bridge["auto_connect"] = active_window.hook(client, "auto_connect", main_page.connection.auto_connect_after_detect)  # v7.10
 
     main_page.table.sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70  # v6.74
-    ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70
+    # ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70  # v7.10 (entfallen)
+    ctrl.right_arduino_wanted = active_window.hook(client, "right_arduino_wanted", main_page.connection.right_arduino_wanted)  # bei CAN den rechten Arduino nicht abfragen  # v7.12
+    ctrl.sheet_port_provider = active_window.hook(client, "sheet_port", lambda: (main_page.connection._stored_ports()[0] or None))  # Anschluss des Blatts im bedienten Fenster  # v7.10
 
     from _web import web_esp32_ota
     import proggen.M08_ARDUINO as ota_arduino
     import proggen.M28_Diverse as ota_options
     from headless import headless_esp32_ota
 
-    headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt
-    web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70
+    # headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt  # v7.10 (entfallen)
+    headless_esp32_ota.sheet_provider = active_window.hook(client, "esp32_sheet", lambda: state["ws"])  # WLAN-Einstellungen gehoeren zum Blatt im bedienten Fenster  # v7.10
+    # web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70  # v7.10 (entfallen)
+    web_esp32_ota.minimal_firmware_handler = active_window.hook(client, "minimal_firmware", main_page.upload.minimal_firmware)  # v7.10
 
     from _web.forms import options as _wfo  # v4.52
-    _wfo.arduino_settings_handler = main_page.settings.open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v6.75
-    _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)
+    # _wfo.arduino_settings_handler = main_page.settings.open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v6.75  # v7.10 (entfallen)
+    _wfo.arduino_settings_handler = active_window.hook(client, "arduino_settings", main_page.settings.open_arduino_settings)  # Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v7.10
+    # _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)  # v7.10 (entfallen)
+    _wfo.ota_upload_handler = active_window.hook(client, "ota_upload", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None))  # Knopf auf dem Reiter WLAN (OTA)  # v7.10
 
     from _web import web_arbeitsbereich  # v6.24
-    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, main_page.saving.area_snapshot, main_page.update.restart_program)  # v6.24  # v6.69  # v6.75
+    # v7.10 (entfallen): install() mit main_page.saving.area_snapshot und main_page.update.restart_program direkt (test_main_page zählt den Aufruf)
+    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, active_window.hook(client, "area_snapshot", main_page.saving.area_snapshot), active_window.hook(client, "restart", main_page.update.restart_program))  # v7.10
 
     main_page.autosave_label = autosave_label  # v6.75
     main_page.menu.build(menu_slot, SHUTDOWN_ALLOWED)  # v6.75

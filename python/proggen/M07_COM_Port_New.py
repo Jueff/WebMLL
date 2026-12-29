@@ -1,12 +1,17 @@
-# Datei-Version: 1.51 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.56 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.51
-# Last Update:    2026-12-27
+# Version:        1.56
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
+#   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
+#   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
+#   1.53  2026-12-26  _Main_Ask wartet mit serial_transport.wait_for_line (gemeinsam mit der Abfrage des rechten Arduino). Zeilen mit '# v1.53'
+#   1.52  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
@@ -42,12 +47,6 @@
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
 #   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
 #   1.26  2026-11-26  Ob ein Geraet als 'Andere MobaLedLib Geraete' (nicht als Lichtmaschine waehlbar) gilt, entscheidet das Feld isCentral der Plattform in csv/Lichtmaschinen_prop.json (Platform_Is_Central, Is_Other_Device); unbekannte Plattformen wie bisher nach type. Zeilen mit '# v1.26'
-#   1.25  2026-11-26  Eine Verbindung pro Geraet: _SERIAL_LOCK ist die gemeinsame Sperre web_serial.PORT_ACCESS_LOCK (auch Verbinden und Erkennung); die Abfragen pruefen NACH dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal oeffnen, kein falsches 'blockiert'); _Main_Connection nur bei fertigem Handshake. Zeilen mit '# v1.25'
-#   1.1.24  2026-11-26  Query_Nano_Bootloader legt das Ergebnis in M07.BOOTLOADER_CACHE ab. Zeilen mit '# v1.24'
-#   1.23  2026-11-26  Query_Nano_Bootloader(): Bootloader des Nano ermitteln (alt/neu/Full) fuer die Geraeteauswahl. Zeilen mit '# v1.23'
-#   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
-#   1.21  2026-11-26  Ohne gueltige Antwort protokolliert Query_Info alles Empfangene (repr, ungueltige Zeichen gekennzeichnet; ~MLLERR-Zeilen eingeschlossen), ebenso Query_Nano_Info. Zeilen mit '# v1.21'
-#   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -225,6 +224,7 @@ __PRINT_DEBUG = False
 __CheckCOMPort_Res = Long()
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
+NO_RIGHTS_PORTS = set()  # v1.56: Anschlüsse, auf die der Benutzer nicht zugreifen darf (Linux: Gruppe dialout fehlt)
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
@@ -304,13 +304,12 @@ def Blink_Port_No_Reset(Port, Baud=50):  # v1.36
         if con is not None:  # aktive Verbindung des Hauptprogramms: nicht stoeren
             return 1
         ser = _Open_Serial(Port, "nano", 0.1, Baud)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         ser.write(b"\x00")
         _Limited(ser.flush)
         return 1
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).debug("Blinken an %s fehlgeschlagen: %s", Port, e)
         return -1
     finally:
@@ -420,14 +419,13 @@ def _Port_Session(Port, What):  # v1.47
     def Open(Board, Timeout):
         nonlocal ser
         ser = _Open_Serial(Port, Board, Timeout)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         return ser
 
     try:
         yield Open
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).info("%s: Fehler beim Öffnen oder Abfragen: %r", What, e)
     finally:
         if ser is not None:
@@ -548,10 +546,21 @@ def Ident_Send_Keepalive(Port):  # v1.05
     if Board:  # v1.05
         _Ident_Post(Port, Board, "~MLLIDENT 1")  # v1.11: nicht blockierend (Zeitgeber)
 
-def _Is_Blocked(e):  # v1.20
-    """Schlug das Oeffnen fehl, weil ein anderes Programm den Anschluss belegt (Windows: PermissionError 13 'Zugriff verweigert'; Linux/macOS: Errno 13/11/16)?"""
-    t = str(e)
-    return isinstance(e, PermissionError) or any(k in t for k in ("PermissionError", "Zugriff", "Access is denied", "Errno 13", "Errno 11", "Errno 16", "Permission denied", "busy"))
+def _Note_Open_Error(Port, e):  # v1.56
+    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt oder das Recht fehlt"""
+    import serial_transport
+    kind = serial_transport.open_error_kind(e, Port)
+    if kind == "busy":
+        BLOCKED_PORTS.add(str(Port))
+        NO_RIGHTS_PORTS.discard(str(Port))
+    elif kind == "rights":
+        NO_RIGHTS_PORTS.add(str(Port))
+        BLOCKED_PORTS.discard(str(Port))
+
+
+def _Port_Opened(Port):  # v1.56
+    BLOCKED_PORTS.discard(str(Port))
+    NO_RIGHTS_PORTS.discard(str(Port))
 
 
 def _Main_Connection(Port):  # v1.18
@@ -562,7 +571,7 @@ def _Main_Connection(Port):  # v1.18
         ser = con.arduino
         if (ser is not None and getattr(ser, "is_open", False) and str(getattr(ser, "port", "") or "").upper() == str(Port).upper() and con.is_connection_open()
                 and str(getattr(con, "ARDUINO_current_portname", "") or "").upper() == str(Port).upper()):  # v1.25: erst nach dem Handshake (sonst stoert eine Abfrage den Verbindungsaufbau)
-            BLOCKED_PORTS.discard(str(Port))  # v1.20
+            _Port_Opened(Port)  # v1.56
             return con, ser
     except Exception:  # noqa: BLE001
         logging.getLogger(__name__).debug("Hauptverbindung nicht lesbar", exc_info=True)
@@ -613,17 +622,12 @@ def _Match_Reply(line, Prefix):  # v1.47
 
 
 def _Main_Ask(con, lines, Cmd, Prefix, Timeout):  # v1.18
+    from serial_transport import wait_for_line  # v1.53
     """Schickt Cmd ueber die Hauptverbindung und wartet auf die Zeile mit Prefix (die Empfangszeilen sammelt ein rx_listener in lines). None bei '~MLLERR' oder ohne Antwort."""
     mark = len(lines)
     con.send_to_ARDUINO(Cmd + "\n")
-    deadline = time.monotonic() + Timeout
-    while time.monotonic() < deadline:
-        for line in list(lines[mark:]):
-            answer = _Match_Reply(line, Prefix)  # v1.47
-            if answer:
-                return answer[0]
-        time.sleep(0.01)
-    return None
+    answer = wait_for_line(lines, lambda line: _Match_Reply(line, Prefix), Timeout, mark)  # v1.53
+    return answer[0] if answer else None  # v1.53
 
 
 def _Finish_Info(Port, cfg_raw, fw):  # v1.18
@@ -833,13 +837,13 @@ START_MESSAGE_TIMEOUT = 3.0  # v1.48: Frist (s) nach dem Reset: der alte Bootloa
 
 def _Parse_Right_Arduino(text):  # v1.48
     """Startmeldung des rechten Arduino, zum Beispiel 'DCC_Rail_Decoder Serial Version 1.61', 'LNet_Decoder Serial Version 1.2' oder 'Selectrix_Interface 1.5'. Ergebnis wie bei einer Antwort auf
-    ~MLLINFO: {'type','platform','ver','start'} oder None. platform ist die identity des rechten Arduino in csv/Lichtmaschinen_prop.json, start: aus der Startmeldung (das Gerät versteht keine Befehle)."""
+    ~MLLINFO: {'type','platform','ver','start'} oder None. platform wie in der Antwort auf ~MLLINFO, start: aus der Startmeldung (das Gerät versteht keine Befehle)."""
     import re
     for line in str(text or "").split("\n")[:-1]:  # nur vollständige Zeilen
         for name, typ in RIGHT_ARDUINO_MESSAGES:
             m = re.search(re.escape(name) + r"(?:\s+Serial Version)?(?:\s+(\d[\w.]*))?(?:\s+AM328\S*)?\s*$", line)
             if m:
-                return {"type": typ, "platform": RIGHT_ARDUINO_KEY, "ver": m.group(1) or "", "start": True}
+                return {"type": typ, "platform": RIGHT_ARDUINO_PLATFORM, "ver": m.group(1) or "", "start": True}
     return None
 
 
@@ -1024,6 +1028,8 @@ def Query_Nano_Bootloader(Port):  # v1.23
         if baud and baud > 0:  # v1.24: die Pruefung nach OK (Check_If_Arduino_could_be_programmed...) nutzt dieses Ergebnis, ohne den Nano noch einmal zurueckzusetzen
             M07.BOOTLOADER_CACHE[str(Port).upper()] = (time.monotonic(), baud, fw, sig)
     board = _Nano_Board(baud, fw, sig)  # v1.40
+    if board:  # v1.52
+        M07._UD().set_verified_chip(Port, 'AM328')  # v1.52: der Typ ist jetzt bekannt
     log.info("Bootloader-Abfrage %s: Baudrate %s, Firmware '%s', Signatur 0x%06X, Board %s, %.0f ms", Port, baud, fw, sig or 0, board, (time.monotonic() - t0) * 1000)
     return board
 
@@ -1155,7 +1161,8 @@ def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
     Debug.Print('Res=' + Select_Arduino_w_Blinking_LEDs_Dialog('LED_Image"Auswahl des Com Ports', 'New Title', 'Mit diesem Dialog wird der COM Port gewählt an den der Arduino angeschlossen ist.', 'LED_Image', 'H Hallo;T Test;O O', ComPort))
     Debug.Print('ComPort=' + ComPort)
 
-RIGHT_ARDUINO_KEY = "DCC"  # v1.48: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
+RIGHT_ARDUINO_PLATFORM = "Classic"  # v1.55: platform, die der rechte Arduino auf ~MLLINFO meldet (Right_Arduino_Serial.h)
+RIGHT_ARDUINO_KEY = "COMM"  # v1.55: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
 
 
 def _Show_Right_Arduino_Dialog():  # v1.48

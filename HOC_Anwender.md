@@ -1,9 +1,49 @@
-Datei-Version: 1.309 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.09
+Datei-Version: 1.313 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.13
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.13 (2026-12-29): ESP32, WLAN und USB-Anschlüsse
+
+Neue Funktionen:
+- „WLAN über USB einrichten“ zeigt, mit welchem WLAN der ESP32 schon verbunden ist, und übernimmt die Adresse. Ist er nicht verbunden, sucht es gleich die WLANs. Dafür braucht der ESP32 die neue Firmware.
+- Der Knopf „ESP32-Firmware über WLAN hochladen“ steht jetzt im Fenster „Firmware installieren“ (Menü Werkzeuge).
+
+Korrekturen:
+- Die minimale ESP32-Firmware lässt sich auch auf einen leeren oder anders eingeteilten ESP32 übertragen.
+- Linux: Fehlt das Recht auf den USB-Anschluss, sagt das Programm das und nennt den Befehl. Bisher hieß es, ein anderes Programm benutze den Anschluss.
+- Eine gestörte Übertragung verschluckt keine Meldungen der LichtMaschine mehr und löst keine falschen Belegtmeldungen aus.
+
+## Version 7.12 (2026-12-29): Version des rechten Arduino
+
+Neue Funktionen:
+- Die Hardware Optionen zeigen die Version des rechten Arduino (DCC, Selectrix, LNet). Dafür muss das Programm der LichtMaschine einmal neu übertragen werden.
+- Ist das Programm des rechten Arduino veraltet, bietet das Studio das Aktualisieren an.
+- „Taste losgelassen selbst erzeugen“ lässt sich auf Aus, Automatisch oder Immer stellen. Vorgabe ist Automatisch, der DCC-Arduino braucht dafür das neue Programm.
+
+Korrekturen:
+- Die Geräteauswahl wählt den rechten Arduino nicht mehr als LichtMaschine vor.
+
+## Version 7.11 (2026-12-29): ESP32-Platinen mit CH340 oder FTDI
+
+Neue Funktionen:
+- Hardware Optionen, ESP32: Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“. Damit findet die Gerätesuche auch ESP32-Platinen, deren USB-Chip sonst für einen Nano gehalten wird. Er gilt je Blatt und ist aus, bis du ihn setzt.
+- Schlägt das Hochladen auf einen ESP32 fehl, nennt die Meldung auch Anschlüsse, an denen ein solcher ESP32 hängen könnte.
+
+Korrekturen:
+- Während ein Anschluss geprüft wird, steht ein Wartefenster. Bisher war nicht zu sehen, dass das Programm arbeitet.
+
+## Version 7.10 (2026-12-29): LEDs der Hauptplatine mit Pin-Namen, schnelles Update öfter möglich
+
+Neue Funktionen:
+- Makro „LEDs der Hauptplatine steuern“: Als Nummer der LED geht auch ein Pin-Name wie KEY80_P1, auf ESP32 und Pico auch GPIO17. Achtung: Der Pin wird zum Ausgang, dort darf kein Taster angeschlossen sein.
+- ESP32 und Pico: Beim ersten Eingang mit Adresse oder gespeichertem Zustand wird nur noch die Konfiguration übertragen. Nach dem Update auf diese Version wird einmal alles neu übertragen.
+
+Korrekturen:
+- Mit mehreren offenen Browserfenstern gelten „Verbinden“ und die Einstellungen des Blatts für das Fenster, in dem du gerade arbeitest.
+- Mehrere PlatformIO-Projekte löschen sich nicht mehr gegenseitig die übersetzten Dateien. Beim ersten Hochladen wird einmal alles neu übersetzt.
 
 ## Version 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
 
