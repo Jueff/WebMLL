@@ -1,12 +1,13 @@
-# Datei-Version: 1.60 (2026-12-29) - web_serial.py
+# Datei-Version: 1.61 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.60
+# Version:        1.61
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-29  Issue 531: connect_if_not_connected prüft unter der Verbindungssperre, verbindet aber außerhalb davon; Fehlermeldungen und Geräteauswahl halten die Sperre nicht mehr. Zeilen mit '# v1.61'
 #   1.60  2026-12-29  Issue 487: Rückmeldungen mit falscher Prüfsumme werden verworfen und die gelesenen Bytes neu ausgewertet, die ganze Nachricht hat eine Frist, nur 0xD0 beginnt eine Rückmeldung. Issue 330: eigene Meldung, wenn unter Linux das Recht auf den Anschluss fehlt. Zeilen mit '# v1.60'
 #   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
 #   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
@@ -1165,7 +1166,8 @@ class SerialMixin:
         with self._conn_lock:  # v1.20: ein laufender Verbindungsaufbau (self.arduino ist schon gesetzt, der Handshake laeuft noch) wird abgewartet, nicht mitbenutzt
             if self.is_connection_open():
                 return True
-            return self.connect(port=port, wlan=True)  # v1.10: auch mit Anschlussangabe (Testtasten) zuerst die eingetragene WLAN-Verbindung
+        # v1.61: connect() läuft außerhalb dieser Sperre. Seine Fehlermeldungen und die Geräteauswahl (Dialoge) warten sonst auf den Anwender, während die Sperre gehalten wird und andere Verbindungen blockiert sind
+        return self.connect(port=port, wlan=True)  # v1.10: auch mit Anschlussangabe (Testtasten) zuerst die eingetragene WLAN-Verbindung
 
     def _set_connect_status(self, text, fg="black"):
         text = tr(text)  # v1.05: feste Texte wie 'Nicht Verbunden' in der eingestellten Sprache (zusammengesetzte Texte sind schon uebersetzt oder bleiben)
