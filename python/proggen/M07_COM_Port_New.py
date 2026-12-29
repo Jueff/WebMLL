@@ -1,12 +1,13 @@
-# Datei-Version: 1.59 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.60 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.59
+# Version:        1.60
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.60  2026-12-29  Geräteauswahl und Prüfung der Firmware: startet ein ESP32 beim Öffnen neu (Linux, macOS), wird bis zu 4 s weiter gefragt (vorher 'keine Antwort'). Zeilen mit '# v1.60'
 #   1.59  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, steht der Anschluss in DEVICE_ERROR_PORTS statt in BLOCKED_PORTS. No_Access_Ports. Zeilen mit '# v1.59'
 #   1.58  2026-12-29  Pico: Während die Start-Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window), bis der Pico wieder als Anschluss da ist (statt der festen Pause von 3 s). Zeilen mit '# v1.58'
 #   1.57  2026-12-29  Pico: Start-Firmware mit picotool (headless_pico.flash_uf2) statt Kopieren auf das Laufwerk RPI-RP2. Zeilen mit '# v1.57'
@@ -750,9 +751,12 @@ FIRST_ASK_INTERVAL = 0.3  # v1.47: erste Abfrage eines Anschlusses: Wartezeit au
 FIRST_ASK_TIMEOUT = 5 * FIRST_ASK_INTERVAL  # v1.47: ein Versuch und vier Wiederholungen
 
 
-def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47
+# def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47  # v1.60 (entfallen)
+def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None, Boot_Timeout=None):  # v1.47  # v1.60: Boot_Timeout
     """Die eine Sende- und Leseschleife aller Abfragen: sendet Request und liest, bis Parse(Zeile als bytes) etwas anderes als None liefert oder Timeout Sekunden (ab dem Ende des ersten
-    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes)."""
+    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes).
+    Boot_Timeout (v1.60): kommt eine Bootmeldung, startet das Gerät gerade: dann gilt diese Frist, und die Anfrage wird wiederholt (während des Starts geht sie verloren)."""
+    from serial_transport import boot_seen  # v1.60
     received = bytearray()
     done = 0  # bis hierher sind die vollständigen Zeilen ausgewertet
     _Send(ser, Request, Board, Repeat)
@@ -764,6 +768,11 @@ def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None): 
             _Send(ser, Request, Board, Repeat)
             next_send = time.monotonic() + Interval
         received += ser.read(ser.in_waiting or 1)
+        if Boot_Timeout is not None and boot_seen(received[-512:]):  # v1.60
+            deadline = max(deadline, now + Boot_Timeout)  # v1.60
+            Interval = Interval or FIRST_ASK_INTERVAL  # v1.60
+            next_send = next_send or time.monotonic() + Interval  # v1.60
+            Boot_Timeout = None  # v1.60: nur einmal verlängern
         end = received.find(b"\n", done)
         while end >= 0:
             result = Parse(bytes(received[done:end + 1]))
@@ -790,10 +799,14 @@ def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None, first=False):  # v1.1
         return answer
 
     ser.reset_input_buffer()
+    from serial_transport import RESET_ANSWER_TIMEOUT  # v1.60
+    boot = RESET_ANSWER_TIMEOUT if "esp32" in str(Board or "").lower() else None  # v1.60
     if first:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)  # v1.60 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1, Boot_Timeout=boot)  # v1.60
     else:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)  # v1.60 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout, Boot_Timeout=boot)  # v1.60
     if seen is not None:  # v1.21: alles Empfangene merken (auch ungueltige Zeichen), Query_Info protokolliert es ohne Antwort
         seen.extend([_Printable(line) for line in received.splitlines(keepends=True) if line.strip()][:max(0, 10 - len(seen))])
     return answer[0] if answer else None  # '~MLLERR' ({'_err': '1'}): die Firmware kennt den Befehl nicht (antwortet aber)
