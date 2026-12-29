@@ -33,6 +33,7 @@
 # CHANGELOG:
 # 2020-12-23 v4.01 HL: - Inital Version converted by VB2PY based on MLL V3.1.0
 # 2021-01-07 v4.02 HL: - Else:, ByRef check done - first PoC release
+# 2026-12-29 v4.03 Issue 530: - Sound-Kanaele bleiben bei include(...) erhalten (nur das erste Blatt leert SoundLines)
 
 
 from vb2py.vbfunctions import *
@@ -93,7 +94,8 @@ def Init_HeaderFile_Generation_Sound(firstSheet):
     
     _fn_return_value = False
     #--------------------------------------------------------------
-    SoundLines = Scripting.Dictionary()
+    if firstSheet:                                                           # 29.12.26: Issue 530: nur beim ersten Blatt leeren, sonst gehen Kanaele bei include(...) verloren
+        SoundLines = Scripting.Dictionary()
     _fn_return_value = True
     #UseFullPacketMode = false                                                ' 19.10.21: Always use the full packed mode because this mode could be used with both types of JQ6500 modules
     return _fn_return_value
