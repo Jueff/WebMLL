@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.06 (2026-12-27) - M09_Select_Macro.py
+# Datei-Version: 1.07 (2026-12-29) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.06
-# Last Update:    2026-12-27
-# Author:         Harold Linke, moosbewohner
+# Version:        1.07
+# Last Update:    2026-12-29
+# Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-29  Find_Macro_in_Lib_Macros_Sheet liest die Zellen direkt: Laden einer .MLL_pgf und Erzeugen der Kopfdatei schneller. Zeilen mit '# v1.07'
 #   1.06  2026-12-27  Issue 332: Parameter CV_Adress und CV_used (Patch zum WLAN-Pico) entfernt
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/ (macro_tree, macro_params, house, servo_anim, led_color_anim); Zweige LEDAnim und MultiLEDColorAnim entfernt (diese Makros gibt es nicht)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -700,16 +701,21 @@ def Find_Macro_in_Lib_Macros_Sheet(p_str):
         p_str = Split(p_str, '(')(0) + '('
         if p_str[:3]=="// ":
             p_str=p_str[3:]
-    r = _with3.Range(_with3.Cells(M02.SM_DIALOGDATA_ROW1, M02.SM_Name__COL), _with3.Cells(M30.LastUsedRowIn(PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)), M02.SM_Name__COL))
-    for c in r.Rows: #*HL
-        # Find the line
-        if _with3.Cells(c.Row, M02.SM_FindN_COL) != '':
-            ## VB2PY (CheckDirective) VB directive took path 1 on True
-            #           Why did the old function use the InStr function ?
-            #print("Find_Macro_in_Lib_Macros_Sheet:",p_str,_with3.Cells(c.Row, M02.SM_FindN_COL),c.Row,c.Column)
-            if p_str == _with3.Cells(c.Row, M02.SM_FindN_COL):
-                _ret = c.Row
-                return _ret
+    # r = _with3.Range(_with3.Cells(M02.SM_DIALOGDATA_ROW1, M02.SM_Name__COL), _with3.Cells(M30.LastUsedRowIn(PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)), M02.SM_Name__COL))  # v1.07 (entfallen)
+    # for c in r.Rows: #*HL  # v1.07 (entfallen)
+        # # Find the line  # v1.07 (entfallen)
+        # if _with3.Cells(c.Row, M02.SM_FindN_COL) != '':  # v1.07 (entfallen)
+            # ## VB2PY (CheckDirective) VB directive took path 1 on True  # v1.07 (entfallen)
+            # #           Why did the old function use the InStr function ?  # v1.07 (entfallen)
+            # #print("Find_Macro_in_Lib_Macros_Sheet:",p_str,_with3.Cells(c.Row, M02.SM_FindN_COL),c.Row,c.Column)  # v1.07 (entfallen)
+            # if p_str == _with3.Cells(c.Row, M02.SM_FindN_COL):  # v1.07 (entfallen)
+                # _ret = c.Row  # v1.07 (entfallen)
+                # return _ret  # v1.07 (entfallen)
+    # Zellen direkt lesen: die Schleife über r.Rows legte je Zeile mehrere CRange-Objekte an (beim Laden einer .MLL_pgf über eine Million)  # v1.07
+    for row in range(M02.SM_DIALOGDATA_ROW1, M30.LastUsedRowIn(_with3) + 1):  # v1.07
+        name = str(_with3.get_cellvalue_direct(_with3, row, M02.SM_FindN_COL))  # v1.07
+        if name != '' and p_str == name:  # v1.07
+            return row  # v1.07
     return _ret
 
 def __Test_Find_Macro_in_Lib_Macros_Sheet():
