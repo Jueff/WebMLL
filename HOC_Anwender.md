@@ -1,9 +1,19 @@
-Datei-Version: 1.311 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.11
+Datei-Version: 1.312 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.12
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.12 (2026-12-29): Version des rechten Arduino
+
+Neue Funktionen:
+- Die Hardware Optionen zeigen die Version des rechten Arduino (DCC, Selectrix, LNet). Dafür muss das Programm der LichtMaschine einmal neu übertragen werden.
+- Ist das Programm des rechten Arduino veraltet, bietet das Studio das Aktualisieren an.
+- „Taste losgelassen selbst erzeugen“ lässt sich auf Aus, Automatisch oder Immer stellen. Vorgabe ist Automatisch, der DCC-Arduino braucht dafür das neue Programm.
+
+Korrekturen:
+- Die Geräteauswahl wählt den rechten Arduino nicht mehr als LichtMaschine vor.
 
 ## Version 7.11 (2026-12-29): ESP32-Platinen mit CH340 oder FTDI
 

@@ -1,5 +1,5 @@
-Datei-Version: 1.319 (2026-12-29) - HOC_intern.md
-Stand: Version 7.11
+Datei-Version: 1.320 (2026-12-29) - HOC_intern.md
+Stand: Version 7.12
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,44 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.12 (2026-12-29): Version des rechten Arduino (Pull Request 492)
+
+**Anlass.** Das Programm konnte bisher nicht sehen, welche Version auf dem rechten Arduino (DCC, Selectrix, LNet) läuft.
+
+**Umsetzung.**
+- Nach dem Verbinden sendet der PC 50 ms Break auf der Leitung zum LED-Arduino. Der rechte Arduino antwortet mit Kennung, Variante und Version (zum Beispiel `!DCCA1.62`), die LichtMaschine reicht die Zeile weiter. Am eigenen USB antwortet er auf `#?` und `~MLLINFO`. Auswertung in `headless/headless_right_arduino.py`, Firmware in `Right_Arduino_Serial.h`.
+- Die Version steht in den Hardware Optionen. Ist sie älter oder passt „Taste losgelassen selbst erzeugen“ nicht zur Einstellung, fragt das Programm: Installieren oder Ignorieren.
+- „Taste losgelassen selbst erzeugen“ hat drei Stufen: Aus, Automatisch, Immer. Dazu gibt es je eine Hex-Datei des DCC-Programms.
+- **Geändertes Verhalten:** Bisher hat ohne eigene Einstellung der LED-Arduino das Loslassen nachgebildet. Jetzt ist die Vorgabe „Automatisch“ im DCC-Arduino. Läuft dort noch das alte Programm und meldet die Zentrale das Loslassen nicht, können Tasten gedrückt bleiben, bis das angebotene Update installiert ist. Das Angebot kommt nur bei PlatformIO, nicht mit der Arduino IDE.
+- Die Quellen von Selectrix und LNet liegen nicht in diesem Repository, ihr Stand ist Hardi-St/MobaLedLib#38.
+- **Geändert gegenüber 492:** nur Zusammenführung mit 7.03 bis 7.11 (Rangfolge in der Geräteauswahl, Versionsnummern) und eine unbenutzte Funktion in `M08_ARDUINO.py` entfernt.
+
+**Prüfung.** Gesamtlauf mit 203 Testdateien (ohne `test_firmware_build.py` und `test_firmware_dblclick_page.py`): rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_log_drag` scheiterte unter Last, `test_sprachcode` an der deutschen Spracheinstellung des Laufs, beide sind einzeln in Ordnung. Jürgen hat an zwei Nanos mit CH340 und DCC geprüft (Versionsabfrage, Hochladen beider Arduinos, Wechsel der Einstellung, Ignorieren), allerdings vor der Zusammenführung. **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand (`test_firmware_build.py`), laufender DCC-Verkehr, Selectrix und LNet an Hardware, Pico, Nano mit FTDI, rechter Arduino ohne eigenes USB-Kabel.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit DCC-Arduino, LichtMaschine neu übertragen: Nach dem Verbinden steht die Version des rechten Arduino in den Hardware Optionen.
+- Alter Stand auf dem rechten Arduino: Es kommt die Frage nach dem Aktualisieren. Installieren lädt das Programm hoch, Ignorieren fragt erst wieder, wenn sich an den Versionen etwas ändert.
+- „Taste losgelassen selbst erzeugen“ auf Aus, Automatisch und Immer stellen: Das Programm bietet jeweils die passende Fassung an.
+- Laufender DCC-Verkehr beim Verbinden: Die Schaltbefehle kommen weiter an.
+- Selectrix und LNet: Version wird angezeigt, Schalten geht wie bisher.
+- Rechter Arduino ohne eigenes USB-Kabel: Das Programm führt durch das Umstecken.
+- Nano ohne rechten Arduino, ESP32 und Pico: keine Frage nach dem rechten Arduino.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_right_arduino.py` | 1.01 | neu |
+| `serial_transport.py`, `_web/web_serial.py`, `_web/main/connection.py` | 1.07, 1.59, 1.09 | 492 |
+| `_web/forms/options.py`, `_web/forms/select_com_port.py`, `_web/main/dcc_buttons.py` | 1.112, 1.81, 1.02 | 492 |
+| `_web/web_device_rules.py`, `_web/web_startpage.py` | 1.04, 1.25 | 492 |
+| `proggen/M06_Write_Header.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py`, `M28_Diverse.py`, `M32_DCC.py` | 1.47, 1.55, 1.88, 1.07, 1.07 | 492 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.23 | 492 |
+| `LEDs_AutoProg/LEDs_AutoProg.ino`, `23_A.DCC_Interface.ino`, `Right_Arduino_Serial.h` | Rechter Arduino 1.00, 1.62, neu | 492 |
+| `firmware/23_A.DCC_Interface.hex`, `.AUTOMATIC.hex`, `.ON.hex`, `23_A.LNet_Interface.hex`, `23_A.Selectrix_Interface.hex` | DCC 1.62 | 492 |
+| `test_rechter_arduino.py` | 1.00 | neu |
+| `test_codereview_firmware.py`, `test_dcc_geraeteauswahl.py`, `test_firmware_local_zip.py`, `test_geraete_identity.py`, `test_pico_device_dialog.py` | siehe Dateikopf | angepasst |
+| `wiki/webmobaledlib/pg_arduino.txt`, `seiten_update.txt` | 1.35, 1.50 | rechter Arduino |
+| `webmobaledlib.py` | 7.12 | 492, VERSION, REQUIRED_FILES |
 
 ## 7.11 (2026-12-29): ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290)
 

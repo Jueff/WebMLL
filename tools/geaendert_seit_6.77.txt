@@ -310,3 +310,14 @@ python/_web/web_device_rules.py
 python/headless/headless_sheet_settings.py
 python/test_esp32_ch340.py
 python/test_usb_detect.py
+python/_web/main/dcc_buttons.py
+python/headless/headless_right_arduino.py
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.AUTOMATIC.hex
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.ON.hex
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.hex
+python/libraries/MobaLedLib/firmware/23_A.LNet_Interface.hex
+python/libraries/MobaLedLib/firmware/23_A.Selectrix_Interface.hex
+python/libraries/MobaLedLib/src/Right_Arduino_Serial.h
+python/proggen/M32_DCC.py
+python/test_firmware_local_zip.py
+python/test_rechter_arduino.py

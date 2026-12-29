@@ -702,3 +702,11 @@ python/test_bedientes_fenster.py
 python/test_mainboard_pin_alias.py
 python/test_speicherwerte_dyn.py
 python/test_esp32_ch340.py
+python/headless/headless_right_arduino.py
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.AUTOMATIC.hex
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.ON.hex
+python/libraries/MobaLedLib/firmware/23_A.DCC_Interface.hex
+python/libraries/MobaLedLib/firmware/23_A.LNet_Interface.hex
+python/libraries/MobaLedLib/firmware/23_A.Selectrix_Interface.hex
+python/libraries/MobaLedLib/src/Right_Arduino_Serial.h
+python/test_rechter_arduino.py

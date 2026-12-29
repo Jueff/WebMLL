@@ -1,12 +1,13 @@
-# Datei-Version: 7.11 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.12 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.11
+# Version:        7.12
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.12  2026-12-29  Version 7.12: Version des rechten Arduino (Pull Request 492). Version des rechten Arduino abfragen und aktualisieren. Zeilen mit '# v7.12'
 #   7.11  2026-12-29  Version 7.11: ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290). Einstellung des Blatts für die Suche. Zeilen mit '# v7.11'
 #   7.10  2026-12-29  Version 7.10: Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff). Gemeinsame Rückrufe gehen an das bediente Browserfenster. Zeilen mit '# v7.10'
 #   7.09  2026-12-29  Version 7.09: Bibliotheken für PlatformIO mit festem Stand (Issue 454) Zeilen mit '# v7.09'
@@ -36,7 +37,6 @@
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 #   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
 #   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
-#   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -126,10 +126,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/led_color_anim.py": "1.05",
     "_web/forms/macro_params.py": "1.32",
     "_web/forms/macro_tree.py": "1.18",
-    "_web/forms/options.py": "1.109",
+    "_web/forms/options.py": "1.112",
     "_web/forms/pattern_params.py": "1.00",
     "_web/forms/pattern_select.py": "1.02",
-    "_web/forms/select_com_port.py": "1.79",
+    "_web/forms/select_com_port.py": "1.81",
     "_web/forms/select_dest.py": "1.00",
     "_web/forms/select_row.py": "1.00",
     "_web/forms/select_src.py": "1.00",
@@ -140,8 +140,8 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/__init__.py": "1.00",
     "_web/main/columns.py": "1.00",
     "_web/main/commands.py": "1.02",
-    "_web/main/connection.py": "1.07",
-    "_web/main/dcc_buttons.py": "1.01",
+    "_web/main/connection.py": "1.09",
+    "_web/main/dcc_buttons.py": "1.02",
     "_web/main/editing.py": "1.01",
     "_web/main/graphics.py": "1.03",
     "_web/main/main_page.py": "1.11",
@@ -206,7 +206,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_busy.py": "1.00",
     "_web/web_colorcheck.py": "1.17",
     "_web/web_dcckeyboard.py": "1.07",
-    "_web/web_device_rules.py": "1.03",
+    "_web/web_device_rules.py": "1.04",
     "_web/web_dialogs.py": "1.27",
     "_web/web_esp32_ota.py": "1.13",
     "_web/web_file_problems.py": "1.02",
@@ -232,7 +232,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.58",
+    "_web/web_serial.py": "1.59",
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -245,7 +245,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_simulator.py": "1.02",
     "_web/web_soundtest.py": "1.08",
     "_web/web_start.py": "1.00",
-    "_web/web_startpage.py": "1.24",
+    "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
     "_web/web_timeline.py": "1.20",
@@ -293,6 +293,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_process.py": "1.02",
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
+    "headless/headless_right_arduino.py": "1.01",
     "headless/headless_safe_file.py": "1.02",
     "headless/headless_search.py": "1.01",
     "headless/headless_servoanim.py": "1.04",
@@ -341,12 +342,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.46",
+    "proggen/M06_Write_Header.py": "1.47",
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
     "proggen/M06_Write_Header_SW.py": "1.25",
     "proggen/M07_COM_Port.py": "1.36",
-    "proggen/M07_COM_Port_New.py": "1.52",
-    "proggen/M08_ARDUINO.py": "1.84",
+    "proggen/M07_COM_Port_New.py": "1.55",
+    "proggen/M08_ARDUINO.py": "1.88",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -360,9 +361,9 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M22_Hide_UnHide.py": "1.00",
     "proggen/M23_Add_Move_Del_Row.py": "1.01",
     "proggen/M24_Mouse_Insert_Pos.py": "1.01",
-    "proggen/M28_Diverse.py": "1.06",
+    "proggen/M28_Diverse.py": "1.07",
     "proggen/M30_Tools.py": "1.06",
-    "proggen/M32_DCC.py": "1.06",
+    "proggen/M32_DCC.py": "1.07",
     "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.10",
     "proggen/M38_Extensions.py": "1.13",
@@ -377,7 +378,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "recover.py": "1.00",
     "release_tools.py": "1.10",
     "repair.py": "1.06",
-    "serial_transport.py": "1.06",
+    "serial_transport.py": "1.07",
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
@@ -975,7 +976,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.08 (2026-12-28)"  # v7.08  # v7.09 (entfallen)
 # VERSION = "7.09 (2026-12-29)"  # v7.09  # v7.10 (entfallen)
 # VERSION = "7.10 (2026-12-29)"  # v7.10  # v7.11 (entfallen)
-VERSION = "7.11 (2026-12-29)"  # v7.11
+# VERSION = "7.11 (2026-12-29)"  # v7.11  # v7.12 (entfallen)
+VERSION = "7.12 (2026-12-29)"  # v7.12
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
