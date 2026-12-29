@@ -1,14 +1,14 @@
-# Datei-Version: 1.80 (2026-12-28) - select_com_port.py
+# Datei-Version: 1.81 (2026-12-29) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.80
-# Last Update:    2026-12-28
+# Version:        1.81
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.80  2026-12-28  Vorauswahl: ein Gerät, das sich erst nach dem Öffnen als anderes herausstellt (LichtMaschine beim rechten Arduino), bleibt nicht gewählt. Zeilen mit '# v1.80'
-#   1.79  2026-12-27  Geräteauswahl: der rechte Arduino (DCC, Selectrix, LNet) meldet sich mit ~MLLINFO und steht mit seinem Typ in der Liste, ohne Blinken (_answered_mllinfo). Zeilen mit '# v1.72'
+#   1.81  2026-12-28  Vorauswahl: ein Gerät, das sich erst nach dem Öffnen als anderes herausstellt (LichtMaschine beim rechten Arduino), bleibt nicht gewählt. Zeilen mit '# v1.81'
+#   1.80  2026-12-27  Geräteauswahl: der rechte Arduino (DCC, Selectrix, LNet) meldet sich mit ~MLLINFO und steht mit seinem Typ in der Liste, ohne Blinken (_answered_mllinfo). Zeilen mit '# v1.72'
 #   1.78  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.78'
 #   1.77  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.76  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.76'
@@ -660,7 +660,7 @@ class CSelect_COM_Port_UserForm:
     def _answered_mllinfo(self, dev):  # v1.63: hat das Geraet auf ~MLLINFO geantwortet (type aus der Antwort)? Die klassische Startmeldung der LichtMaschine (kind nano) zaehlt nicht
         ent = self._info.get(dev) if dev else None
         info = ent[1] if ent is not None else None
-        return bool(info) and info.get("kind") != "nano" and bool(info.get("type")) and not info.get("start") and not str(info.get("type")).endswith("_INTERFACE")  # v1.79
+        return bool(info) and info.get("kind") != "nano" and bool(info.get("type")) and not info.get("start") and not str(info.get("type")).endswith("_INTERFACE")  # v1.80
 
     def _is_own(self, dev):  # v1.63: das Geraet hat sich mit ~MLLINFO als eigenes Geraet des Suchtyps gemeldet (SelectSpec.identities)
         ent = self._info.get(dev)
@@ -668,7 +668,7 @@ class CSelect_COM_Port_UserForm:
 
     _fw_platform = ""  # v1.49: Plattform der gewaehlten Firmware (leer: keine Vorliebe)
     _sel_user = False  # v1.49: der Anwender hat selbst ein Geraet gewaehlt (dann bleibt es)
-    _auto_sel = None  # v1.80: die vom Programm getroffene Wahl; nur sie darf wieder wechseln
+    _auto_sel = None  # v1.81: die vom Programm getroffene Wahl; nur sie darf wieder wechseln
     _info_lock = threading.Lock()  # v1.30: schuetzt Warteschlange und Abfrageliste
     _info_thread = None  # v1.30: Hintergrund-Thread der Typ- und Versionsabfrage
     _rows = []
@@ -914,20 +914,20 @@ class CSelect_COM_Port_UserForm:
         online = [r for r in rows if not r["offline"] and self._is_selectable(r)]   # v1.19: Servo-Module sind nicht als Lichtmaschine waehlbar  # v1.45
         selectable = [r["dev"] for r in rows if self._is_selectable(r)]  # v1.45
         sel = self._sel_dev
-        if sel is not None and sel == self._auto_sel and not self._sel_user and any(r["dev"] == sel and self._not_auto(r) for r in rows) and any(not self._not_auto(r) for r in online):  # v1.80
-            sel = None  # v1.80: gewählt, bevor das Gerät geantwortet hat: jetzt ist es eines, das nur durch Klick gewählt wird
+        if sel is not None and sel == self._auto_sel and not self._sel_user and any(r["dev"] == sel and self._not_auto(r) for r in rows) and any(not self._not_auto(r) for r in online):  # v1.81
+            sel = None  # v1.81: gewählt, bevor das Gerät geantwortet hat: jetzt ist es eines, das nur durch Klick gewählt wird
         if sel not in selectable:
             auto = [r["dev"] for r in rows if self._is_selectable(r) and not self._not_auto(r)]  # v1.54: andere MobaLedLib Geraete nie von selbst waehlen  # v1.61: auch Geraete anderer Typen nicht
             new = [d for d in auto if self._prev_devs is not None and d not in self._prev_devs and not self._row_offline(rows, d)]  # v1.54
             if new:
                 sel = new[0]                                            # neu angeschlossenes Geraet wird gewaehlt
-            elif stored in [r["dev"] for r in online] and (stored in auto or not auto):  # v1.38: der gespeicherte Anschluss nur, wenn er auch angeschlossen ist  # v1.80
+            elif stored in [r["dev"] for r in online] and (stored in auto or not auto):  # v1.38: der gespeicherte Anschluss nur, wenn er auch angeschlossen ist  # v1.81
                 sel = stored
             else:
                 pref = [r for r in online if r["typ"] == sheet] or [r for r in online if not self._not_auto(r)]  # v1.54: ein anderes MobaLedLib Geraet nur durch Klick  # v1.61: Geraete anderer Typen auch nur durch Klick
-                pref = [r for r in pref if not self._not_auto(r)] or pref  # v1.80
+                pref = [r for r in pref if not self._not_auto(r)] or pref  # v1.81
                 sel = pref[0]["dev"] if pref else (stored if stored in selectable else None)   # v1.38: nur ohne angeschlossenes Geraet bleibt der gespeicherte (offline) gewaehlt
-            self._auto_sel = sel  # v1.80
+            self._auto_sel = sel  # v1.81
         if self._fw_mode and self._fw_platform and not self._sel_user:  # v1.49: ein Geraet derselben Plattform wie die Firmware bevorzugen (die Abfrage liefert die Plattform erst nach und nach)
             want = self._fw_platform.strip().lower()
             match = [r["dev"] for r in rows if self._is_selectable(r) and not r["offline"] and self._device_platform(r["dev"]).lower() == want]
@@ -1491,7 +1491,7 @@ class CSelect_COM_Port_UserForm:
         if self._new_layout:  # v1.11: neuer Dialog der Lichtmaschine
             self._show_unknown = False  # v1.48
             self._rows, self._sel_dev, self._prev_devs = [], None, None
-            self._auto_sel = None  # v1.80
+            self._auto_sel = None  # v1.81
             import proggen.M07_COM_Port_New as _M07B  # v1.39
             _M07B.OTHER_TYPES.clear()
             _M07B.BLOCKED_PORTS.clear()  # v1.39: blockierte Anschluesse werden bei jedem Oeffnen neu ermittelt

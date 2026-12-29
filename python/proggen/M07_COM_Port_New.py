@@ -1,15 +1,15 @@
-# Datei-Version: 1.54 (2026-12-28) - M07_COM_Port_New.py
+# Datei-Version: 1.55 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.54
-# Last Update:    2026-12-28
+# Version:        1.55
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.54  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.54'
-#   1.53  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
-#   1.52  2026-12-26  _Main_Ask wartet mit serial_transport.wait_for_line (gemeinsam mit der Abfrage des rechten Arduino). Zeilen mit '# v1.45'
+#   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
+#   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
+#   1.53  2026-12-26  _Main_Ask wartet mit serial_transport.wait_for_line (gemeinsam mit der Abfrage des rechten Arduino). Zeilen mit '# v1.53'
 #   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
@@ -616,12 +616,12 @@ def _Match_Reply(line, Prefix):  # v1.47
 
 
 def _Main_Ask(con, lines, Cmd, Prefix, Timeout):  # v1.18
-    from serial_transport import wait_for_line  # v1.52
+    from serial_transport import wait_for_line  # v1.53
     """Schickt Cmd ueber die Hauptverbindung und wartet auf die Zeile mit Prefix (die Empfangszeilen sammelt ein rx_listener in lines). None bei '~MLLERR' oder ohne Antwort."""
     mark = len(lines)
     con.send_to_ARDUINO(Cmd + "\n")
-    answer = wait_for_line(lines, lambda line: _Match_Reply(line, Prefix), Timeout, mark)  # v1.52
-    return answer[0] if answer else None  # v1.52
+    answer = wait_for_line(lines, lambda line: _Match_Reply(line, Prefix), Timeout, mark)  # v1.53
+    return answer[0] if answer else None  # v1.53
 
 
 def _Finish_Info(Port, cfg_raw, fw):  # v1.18
@@ -1153,8 +1153,8 @@ def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
     Debug.Print('Res=' + Select_Arduino_w_Blinking_LEDs_Dialog('LED_Image"Auswahl des Com Ports', 'New Title', 'Mit diesem Dialog wird der COM Port gewählt an den der Arduino angeschlossen ist.', 'LED_Image', 'H Hallo;T Test;O O', ComPort))
     Debug.Print('ComPort=' + ComPort)
 
-RIGHT_ARDUINO_PLATFORM = "Classic"  # v1.54: platform, die der rechte Arduino auf ~MLLINFO meldet (Right_Arduino_Serial.h)
-RIGHT_ARDUINO_KEY = "COMM"  # v1.54: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
+RIGHT_ARDUINO_PLATFORM = "Classic"  # v1.55: platform, die der rechte Arduino auf ~MLLINFO meldet (Right_Arduino_Serial.h)
+RIGHT_ARDUINO_KEY = "COMM"  # v1.55: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
 
 
 def _Show_Right_Arduino_Dialog():  # v1.48

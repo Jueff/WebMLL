@@ -1,15 +1,15 @@
-# Datei-Version: 1.111 (2026-12-28) - options.py
+# Datei-Version: 1.112 (2026-12-29) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.111
-# Last Update:    2026-12-28
+# Version:        1.112
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.111  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
-#   1.110  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
-#   1.109  2026-12-27  Nach einem Wechsel des Protokolls wird die Firmware des rechten Arduino neu geprüft (_web_recheck_right_arduino); der Reiter des rechten Arduino zeigt dessen Firmware-Version (right_arduino_version_text). Zeilen mit '# v1.106'
+#   1.112  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
+#   1.111  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
+#   1.110  2026-12-27  Nach einem Wechsel des Protokolls wird die Firmware des rechten Arduino neu geprüft (_web_recheck_right_arduino); der Reiter des rechten Arduino zeigt dessen Firmware-Version (right_arduino_version_text). Zeilen mit '# v1.110'
 #   1.108 2026-12-28  Vor dem Schließen des Fensters fragt das Programm nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (Wunsch von Harold, 7.01). Zeilen mit '# v1.108'
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
@@ -275,7 +275,7 @@ def install_text(protocol):  # v1.107: Beschriftung des Knopfs im Reiter des rec
     return tr(BUTTONS["__ProInstall_Button_Click"][0]["text"], protokoll=protocol)
 
 
-def right_arduino_version_text() -> str:  # v1.109
+def right_arduino_version_text() -> str:  # v1.110
     """Zeile im Reiter des rechten Arduino: die bei der offenen Verbindung abgefragte Firmware-Version"""
     from headless import headless_right_arduino as RA
     found = RA.current(getattr(PG, "global_controller", None))
@@ -290,7 +290,7 @@ def right_arduino_version_text() -> str:  # v1.109
     return tr("Firmware-Version des rechten Arduino: {version}", version=value)
 
 
-def button_release_select(protocol):  # v1.110
+def button_release_select(protocol):  # v1.111
     """Auswahl im Reiter des rechten Arduino, ob der DCC Arduino 'Taste losgelassen' selbst erzeugt; bei Selectrix und LNet unsichtbar. Gilt sofort."""
     from nicegui import ui
     from headless import headless_right_arduino as RA
@@ -653,8 +653,8 @@ async def _options_async(spec: dict, st: dict):
                 else:  # v1.06
                     nano = vals["L"] in nano_values  # v1.64
                 proto = vals.get("protocol") or dcc["proto"]  # v1.64: Reiter heisst wie das Protokoll (DCC/LNet Arduino), bei CAN gibt es ihn nicht
-                if "release" in dcc:  # v1.110
-                    dcc["release"].set_visibility(proto == "DCC")  # v1.110
+                if "release" in dcc:  # v1.111
+                    dcc["release"].set_visibility(proto == "DCC")  # v1.111
                 set_tab_visible(tab, nano and proto != "CAN" and dcc.get("proto_ok", True))  # v1.64  # v1.86: Lichtmaschine ohne Protokoll (Mini): kein DCC/Selectrix/LNet Arduino
                 if proto != "CAN" and tab.props.get("label") != proto + " Arduino":  # v1.64
                     tab.props["label"] = proto + " Arduino"  # v1.64
@@ -787,9 +787,9 @@ async def _options_async(spec: dict, st: dict):
                                     ui.image(sm["image"]).props("fit=contain").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84: feste Flaeche, Bild eingepasst
                                 else:  # v1.84: kein passendes Bild: leere Flaeche gleicher Groesse (wie die Kacheln der Startseite)
                                     ui.element("div").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84
-                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.109 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
-                            ui.label(t["version"]).classes("text-grey-8")  # v1.109: das Bild zum Kabel zeigt erst der Dialog nach dem Knopf
-                            dcc["release"] = button_release_select(vals.get("protocol") or M25.Page_ID)  # v1.110
+                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.110 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
+                            ui.label(t["version"]).classes("text-grey-8")  # v1.110: das Bild zum Kabel zeigt erst der Dialog nach dem Knopf
+                            dcc["release"] = button_release_select(vals.get("protocol") or M25.Page_ID)  # v1.111
                             for b in t["buttons"]:
                                 dcc["button"] = button_row(b, compact=True)
                         elif t["kind"] == "arduino":
@@ -873,10 +873,10 @@ class CUserForm_Options:
         if P01.MsgBox(M09.Get_Language_Str("Öffnet das MobaLedLib Forum 'https://forum.MobaLedLib.de'." + vbCr + "Dort findet man Hilfe. Man kann Fragen stellen, wenn man im Forum angemeldet ist."), vbOKCancel, M09.Get_Language_Str("Hilfe im Forum")) == vbOK:
             P01.Shell("Explorer ""https://forum.MobaLedLib.de""")
 
-    def __ProInstall_Button_Click(self):  # v1.109 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
-        port = self._web_connected_port()  # v1.109: die Geräteauswahl trennt die Verbindung
-        if M08.Connect_and_Upload_Prog_to_Right_Arduino():  # v1.109: erst jetzt der Hinweis mit Bild, wo das Kabel hingehört
-            self._web_recheck_right_arduino(port)  # v1.109
+    def __ProInstall_Button_Click(self):  # v1.110 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
+        port = self._web_connected_port()  # v1.110: die Geräteauswahl trennt die Verbindung
+        if M08.Connect_and_Upload_Prog_to_Right_Arduino():  # v1.110: erst jetzt der Hinweis mit Bild, wo das Kabel hingehört
+            self._web_recheck_right_arduino(port)  # v1.110
             M08.Display_Connect_to_Left_Arduino()  # das USB-Kabel wieder an den linken Arduino stecken
 
     def __Autodetect_Typ_L_CheckBox_Click(self):
@@ -1252,7 +1252,7 @@ class CUserForm_Options:
                 # Wie im Excel-Programm (UpdateDCCSubPage): Der Reiter DCC Arduino gehoert nur zu einem Nano; bei Pico und ESP32 ist er ausgeblendet
                 # (und erscheint wieder, wenn man oben ein Nano-Board waehlt: nano_values, siehe _options_async)
                 tabs.append({"name": M25.Page_ID + " Arduino", "kind": "arduino", "side": "right",
-                             "version": right_arduino_version_text(),  # v1.109
+                             "version": right_arduino_version_text(),  # v1.110
                              "buttons": [dict(b, text=install_text(M25.Page_ID)) for b in tab_buttons(["__ProInstall_Button_Click"])],  # v1.06  # v1.107: nur der Knopf DCC Programm installieren
                              "nano_only": True, "nano": M02a.Get_BoardTyp() == M02.HT_AM328,  # v1.64: Nano und Protokoll getrennt, der Dialog rechnet die Sichtbarkeit
                              "protocol_ok": self._web_has_protocol(),  # v1.86: ohne Protokoll (Mini) kein DCC/Selectrix/LNet Arduino
@@ -1388,7 +1388,7 @@ class CUserForm_Options:
             P01.CellDict[M02.SH_VARS_ROW, M02.PAGE_ID_COL] = new_pid  # v1.49
             M25.Page_ID = new_pid  # v1.49
             logger.info("Optionen: Protokoll des Blattes auf %s gestellt", new_pid)  # v1.49
-            self._web_recheck_right_arduino()  # v1.109
+            self._web_recheck_right_arduino()  # v1.110
             return  # v1.68
         ws = P01.ActiveSheet  # v1.68
         info = PS.analyze(ws, old_pid)  # v1.68
@@ -1399,19 +1399,19 @@ class CUserForm_Options:
                 return  # v1.68
         try:  # v1.68
             PS.convert(ws, new_pid)  # v1.68
-            self._web_recheck_right_arduino()  # v1.109
+            self._web_recheck_right_arduino()  # v1.110
         except Exception as ex:                                    # noqa: BLE001  # v1.68
             logger.exception("Optionen: Protokoll konnte nicht umgestellt werden")  # v1.68
             vals["protocol"] = old_pid  # v1.68
             P01.MsgBox(tr("Das Protokoll konnte nicht umgestellt werden: {ex}", ex=ex), vbCritical, tr("Protokoll umstellen"))  # v1.68
 
-    def _web_connected_port(self):  # v1.109: Anschluss der offenen USB-Verbindung zur LichtMaschine, sonst None
+    def _web_connected_port(self):  # v1.110: Anschluss der offenen USB-Verbindung zur LichtMaschine, sonst None
         ctrl = getattr(PG, "global_controller", None)
         if ctrl is None or not ctrl.is_connection_open() or getattr(ctrl, "ARDUINO_IP", False):
             return None
         return ctrl.ARDUINO_current_portname
 
-    def _web_recheck_right_arduino(self, reconnect=None):  # v1.109
+    def _web_recheck_right_arduino(self, reconnect=None):  # v1.110
         """Der rechte Arduino braucht jetzt vielleicht ein anderes Programm: die Hauptseite prüft ihn, sobald die Optionen geschlossen sind."""
         try:
             import mlpyproggen.Prog_Generator as PG

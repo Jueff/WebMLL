@@ -1,9 +1,9 @@
-# Datei-Version: 1.25 (2026-12-28) - web_startpage.py
+# Datei-Version: 1.25 (2026-12-29) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
 # Version:        1.25
-# Last Update:    2026-12-28
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:

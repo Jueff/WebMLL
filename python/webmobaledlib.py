@@ -1107,7 +1107,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}  # v1.56  # v6.85 (entfallen)
     state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v6.85
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
-    main_page.client = client                          # check_right_arduino arbeitet nur im bedienten Fenster  # v7.03
+    main_page.client = client                          # check_right_arduino arbeitet nur im bedienten Fenster  # v7.12
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75
 
@@ -1373,7 +1373,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     main_page.table.sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70  # v6.74
     # ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70  # v7.03 (entfallen)
-    ctrl.right_arduino_wanted = active_window.hook(client, "right_arduino_wanted", main_page.connection.right_arduino_wanted)  # bei CAN den rechten Arduino nicht abfragen  # v7.03
+    ctrl.right_arduino_wanted = active_window.hook(client, "right_arduino_wanted", main_page.connection.right_arduino_wanted)  # bei CAN den rechten Arduino nicht abfragen  # v7.12
     ctrl.sheet_port_provider = active_window.hook(client, "sheet_port", lambda: (main_page.connection._stored_ports()[0] or None))  # Anschluss des Blatts im bedienten Fenster  # v7.03
 
     from _web import web_esp32_ota
