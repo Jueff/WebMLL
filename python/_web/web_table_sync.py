@@ -1,11 +1,12 @@
-# Datei-Version: 1.13 (2026-12-24) - web_table_sync.py
+# Datei-Version: 1.14 (2026-12-28) - web_table_sync.py
 # Name: web_table_sync.py
 # Path: _web/web_table_sync.py
-# Version: 1.13
-# Last Update: 2026-12-24
+# Version: 1.14
+# Last Update: 2026-12-28
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.14  2026-12-28  Issues 427, 433 und 444: keine Übernahme während eines anderen Vorgangs, die Hauptdatei bleibt unverändert bis der Import geprüft ist, die Freigabe arbeitet nur nach einer Änderung und ohne Datei. Zeilen mit '# v1.14'
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10 2026-11-26 Mindestlaenge des Verbindungscodes sechs statt zwoelf Zeichen; bestehende Codes unveraendert.
 #   1.11  2026-11-27  Version 5.55: LED-Kanal fuer eingefuegte Zeilen heisst LM-Ausgang
@@ -25,6 +26,7 @@ from __future__ import annotations  # v1.06
 
 import asyncio  # v1.06
 import json  # v1.06
+import logging  # v1.14
 import os  # v1.06
 from pathlib import Path  # v1.06
 import socket  # v1.06
@@ -33,6 +35,7 @@ from urllib.parse import urlsplit  # v1.09
 
 from nicegui import ui, run  # v1.06
 from _web.web_i18n import tr  # v1.06
+from _web.web_shared_jobs import SHARED_JOBS  # v1.14
 from headless import headless_table_sync as sync  # v1.06
 
 
@@ -82,11 +85,55 @@ def open_dialog(on_changed=None):  # v1.08
     _open_dialog(on_changed=on_changed)  # v1.08
 
 
+def other_job():  # v1.14
+    return SHARED_JOBS["n"] > 0 or SHARED_JOBS["transfer"] > 0  # v1.14
+
+
+def shared_signature(wb, names):  # v1.14
+    """Ändert sich mit jeder Änderung an den freigegebenen Tabellen"""  # v1.14
+    return tuple((id(s), s.Name, s.tksheet.version, len(getattr(s, "shapelist", None) or [])) for s in wb.sheets if s.Name in names)  # v1.14
+
+
+async def refresh_share(state, settings, workbook, local_columns):  # v1.14
+    """Stand der Freigabe erneuern, wenn sich eine freigegebene Tabelle geändert hat und kein Vorgang läuft"""  # v1.14
+    share = state["share"]  # v1.14
+    if share is None or state["busy"] or other_job():  # v1.14
+        return  # v1.14
+    try:  # v1.14
+        now = shared_signature(workbook(), settings["selected"])  # v1.14
+        if now == state["shared"]:  # v1.14
+            return  # v1.14
+        text = workbook().saved_text()  # in der Ereignisschleife: dabei darf niemand die Blätter ändern  # v1.14
+        selected, name, columns = list(settings["selected"]), settings["name"], local_columns()  # v1.14
+        data = await run.io_bound(lambda: sync.make_package(json.loads(text), selected, name=name, local_columns=columns))  # v1.14
+        if state["share"] is share:  # v1.14
+            with share.lock:  # v1.14
+                share.package = data  # v1.14
+            state["shared"] = now  # v1.14
+    except Exception:  # v1.14
+        logging.getLogger(__name__).exception("Tabellenfreigabe aktualisieren")  # v1.14
+
+
+def import_checked(folder, target, before, raw, *, local_columns=(), row_options=None, allow_conflicts=False):  # v1.14
+    """Import in einer Hilfsdatei mit dem jetzigen Stand (before) zusammenführen und prüfen. Erst danach wird die Hauptdatei ersetzt."""  # v1.14
+    work = folder / "tabellenabgleich_import.json"  # v1.14
+    sync.atomic_write(work, before)  # v1.14
+    try:  # v1.14
+        if row_options is None:  # v1.14
+            sync.import_tables(folder, work, raw, local_columns=local_columns)  # v1.14
+        else:  # v1.14
+            sync.import_rows(folder, work, raw, allow_conflicts=allow_conflicts, **row_options)  # v1.14
+        sync.atomic_write(target, work.read_bytes())  # v1.14
+    finally:  # v1.14
+        work.unlink(missing_ok=True)  # v1.14
+
+
 def install(app, ctrl, workbook, version):  # v1.06
     folder = Path(ctrl.data_dir)  # v1.06
     settings = sync.read_settings(folder)  # v1.06
     settings["enabled"] = False  # v1.05: Freigabe bewusst je Sitzung aktivieren
-    state = {"share": None, "busy": False}  # v1.06
+    # state = {"share": None, "busy": False}  # v1.06  # v1.14 (entfallen)
+    state = {"share": None, "busy": False, "shared": None}  # shared: Stand der Tabellen in der Freigabe  # v1.14
     # sync.save_settings(folder, settings)  # v1.06  # v1.12 (entfallen)
     try:  # v1.12
         sync.save_settings(folder, settings)  # v1.12
@@ -99,31 +146,28 @@ def install(app, ctrl, workbook, version):  # v1.06
         return [columns.COMPort_COL - 1, columns.COMPort_COL]  # v1.06
 
     def capture():  # v1.06
-        wb = workbook()  # v1.06
-        path = folder / "tabellenabgleich_snapshot.json"  # v1.06
-        path.unlink(missing_ok=True)  # v1.06
-        wb.SaveWorkbook(str(path))  # v1.06
-        if not path.is_file():  # v1.06
-            raise ValueError(tr("Tabellen konnten nicht gespeichert werden."))  # v1.06
-        return json.loads(path.read_text(encoding="utf-8"))  # v1.06
+        # wb = workbook()  # v1.06  # v1.14 (entfallen)
+        # path = folder / "tabellenabgleich_snapshot.json"  # v1.06  # v1.14 (entfallen)
+        # path.unlink(missing_ok=True)  # v1.06  # v1.14 (entfallen)
+        # wb.SaveWorkbook(str(path))  # v1.06  # v1.14 (entfallen)
+        # if not path.is_file():  # v1.06  # v1.14 (entfallen)
+            # raise ValueError(tr("Tabellen konnten nicht gespeichert werden."))  # v1.06  # v1.14 (entfallen)
+        # return json.loads(path.read_text(encoding="utf-8"))  # v1.06  # v1.14 (entfallen)
+        return json.loads(workbook().saved_text())  # v1.14
 
     def package():  # v1.06
         return sync.make_package(capture(), settings["selected"], name=settings["name"], local_columns=local_columns())  # v1.06
 
-    def refresh():  # v1.06
-        if state["share"] is not None and not state["busy"]:  # v1.06
-            try:  # v1.06
-                data = package()  # v1.06
-                with state["share"].lock:  # v1.06
-                    state["share"].package = data  # v1.06
-            except Exception:  # v1.06
-                import logging  # v1.06
-                logging.getLogger(__name__).exception("Tabellenfreigabe aktualisieren")  # v1.06
+    # def refresh():  # v1.06  # v1.14 (entfallen)
+        # if state["share"] is not None and not state["busy"]:  # v1.06  # v1.14 (entfallen)
+    async def refresh():  # v1.14
+        await refresh_share(state, settings, workbook, local_columns)  # v1.14
 
     async def refresh_loop():  # v1.06
         while True:  # v1.06
             await asyncio.sleep(3)  # v1.06
-            refresh()  # v1.06
+            # refresh()  # v1.06  # v1.14 (entfallen)
+            await refresh()  # v1.14
 
     async def start_refresh():  # v1.06
         asyncio.create_task(refresh_loop())  # v1.06
@@ -148,17 +192,23 @@ def install(app, ctrl, workbook, version):  # v1.06
         auto = target_file().with_suffix(".autosave.json")  # v1.06
         sync.atomic_write(auto, target_file().read_bytes())  # v1.06
 
+    def no_other_job():  # v1.14
+        if other_job():  # zum Beispiel liest „Setup übertragen“ gerade die Blätter  # v1.14
+            raise ValueError(tr("Es läuft noch ein Vorgang. Bitte warten."))  # v1.14
+
     def apply(raw, *, row_options=None, allow_conflicts=False):  # v1.04
         if state["busy"]:  # v1.06
             raise ValueError(tr("Ein Abgleich läuft bereits."))  # v1.06
+        no_other_job()  # v1.14
         state["busy"] = True  # v1.06
         try:  # v1.06
             before = sync.encode(capture())  # v1.06
-            sync.atomic_write(target_file(), before)  # v1.06
-            if row_options is None:  # v1.04
-                sync.import_tables(folder, target_file(), raw, local_columns=local_columns())  # v1.06
-            else:  # v1.04
-                sync.import_rows(folder, target_file(), raw, allow_conflicts=allow_conflicts, **row_options)  # v1.04
+            # sync.atomic_write(target_file(), before)  # v1.06  # v1.14 (entfallen)
+            # if row_options is None:  # v1.04  # v1.14 (entfallen)
+                # sync.import_tables(folder, target_file(), raw, local_columns=local_columns())  # v1.06  # v1.14 (entfallen)
+            # else:  # v1.04  # v1.14 (entfallen)
+                # sync.import_rows(folder, target_file(), raw, allow_conflicts=allow_conflicts, **row_options)  # v1.04  # v1.14 (entfallen)
+            import_checked(folder, target_file(), before, raw, local_columns=local_columns(), row_options=row_options, allow_conflicts=allow_conflicts)  # v1.14
             load_target()  # v1.06
         finally:  # v1.06
             state["busy"] = False  # v1.06
@@ -211,6 +261,7 @@ def install(app, ctrl, workbook, version):  # v1.06
                                 await run.io_bound(state["share"].close)  # v1.06
                                 state["share"] = None  # v1.06
                             state["share"] = await run.io_bound(sync.Share, settings["name"], settings["code"], data)  # v1.06
+                            state["shared"] = None  # v1.14: beim nächsten Takt neu lesen
                             settings["enabled"] = True  # v1.06
                             sync.save_settings(folder, settings)  # v1.06
                             source_status.set_text(tr("Freigabe aktiv"))  # v1.06
@@ -396,6 +447,7 @@ def install(app, ctrl, workbook, version):  # v1.06
                             ui.label(tr("Letzten Import rückgängig machen?"))  # v1.06
                             def confirm():  # v1.06
                                 try:  # v1.06
+                                    no_other_job()  # v1.14
                                     sync.restore(folder, target_file())  # v1.06
                                     load_target()  # v1.06
                                     dialog.close()  # v1.06

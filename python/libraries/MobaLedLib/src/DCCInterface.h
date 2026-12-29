@@ -37,7 +37,8 @@ public:
   static uint8_t DCCLastDirection;
   static uint16_t DCCLastAddr;
   static uint32_t DCCLastTime;
-  static uint8_t  release_mode;   // 0 = off, 1 = on, 2=detection phase
+  static uint8_t  release_mode;   // 0 = off, 1=detection phase, 2 = on
+  static bool     automatic;      // GEN_AUTOMATIC is configured, release_mode is the current state  // v7.07
 };
 
 #endif

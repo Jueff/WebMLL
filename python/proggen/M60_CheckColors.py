@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.03 (2026-12-24) - M60_CheckColors.py
+# Datei-Version: 1.04 (2026-12-28) - M60_CheckColors.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M60_CheckColors.py
 # Path:           proggen/M60_CheckColors.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.04
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  Issue 460: nicht benutzte Funktionen gelöscht (Start des früheren Farbtest-Programms). Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.01  2026-11-26  Makro Set_ColTab: der Farbtest oeffnet auch ohne Lichtmaschine (kein Anschluss noetig), Kopf eingefuegt; davor nicht erfasst
@@ -139,8 +140,6 @@ class RGB_T:
         self.b = Integer()
 
 __PythonVer = int()
-__Smiley_Direction = int()
-__Smiley_Cnt = int()
 __Proc_CheckColors_Form_Callback = String()
 __ColTab_Dest_Sheet = String()
 __ColTab_Dest_Row = int()
@@ -148,225 +147,12 @@ gl_libmacro_row = 0
 ColTab = vbObjectInitialize((__COLTAB_SIZE,), RGB_T)
 
 
-def __VerStr_to_long(p_str):
-    fn_return_value = None
-    Parts = vbObjectInitialize(objtype=String)
-    #-----------------------------------------------------
-    Parts = Split(p_str, '.')
-    fn_return_value = Parts(0) * 1000000
-    if UBound(Parts) >= 1:
-        fn_return_value = __VerStr_to_long() + Parts(1) * 1000
-    if UBound(Parts) >= 2:
-        fn_return_value = __VerStr_to_long() + Parts(2)
-    return fn_return_value
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ExistingVer - ByRef 
-def __Check_Phyton(ExpVerStr, ExistingVer):
-    fn_return_value = None
-    PythonStr = 'Python '
-
-    Res = String()
-
-    ExpVer = int()
-
-    ActVer = int()
-    #--------------------------------------------------------------------------------------
-    # Return a positiv number if the detected version is >= the expectet version
-    #        a negative number if the detected version is < the expectet version
-    #        The number is the actual version
-    #        0 if python is not installed
-    ExpVer = __VerStr_to_long(ExpVerStr)
-    Res = F_shellExec('cmd /c Python -V')
-    if Res != '':
-        if Left(Res, Len(PythonStr)) == PythonStr:
-            ExistingVer = Trim(Replace(Replace(Mid(Res, Len(PythonStr)), vbLf, ''), vbCr, ''))
-            ActVer = __VerStr_to_long(ExistingVer)
-            if ActVer >= ExpVer:
-                fn_return_value = ActVer
-                fn_return_value = - ActVer
-    return fn_return_value
-
-def __Test_Check_Phyton():
-    ExistingVer = String()
-    #UT----------------------------
-    Debug.Print(__Check_Phyton('3.8.0', ExistingVer) + ' ExistingVer=\'' + ExistingVer + '\'')
-
-def __Start_MobaLedCheckColors_py():
-    __CHECKCOL_EXE_DIR = M02.Ino_Dir_LED + 'pyProg_Generator_MobaLedLib/'
-    __CHECKCOL_DAT_DIR = M02.Ino_Dir_LED
-    __CHECKCOL_ZIP_DIR = M02.Ino_Dir_LED            
-    
-    fn_return_value = None
-    DstDir = String()
-
-    OldDir = String()
-    #--------------------------------------------------------
-    OldDir = CurDir
-    DstDir = M08.GetWorkbookPath() + '/' + __CHECKCOL_EXE_DIR
-    # VB2PY (UntranslatedCode) On Error GoTo DirError
-    ChDrive(DstDir)
-    ChDir(DstDir)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    Debug.Print(Shell('cmd /c start /min python MobaLedCheckColors.py'))
-    #Debug.Print Shell("cmd /c start /min Start_py.cmd") ' Program is started in background because otherwise Excel "hangs"
-    ChDrive(OldDir)
-    ChDir(OldDir)
-    fn_return_value = True
-    return fn_return_value
-    MsgBox(Get_Language_Str('Fehler beim Wechsel in das Verzeichnis:') + vbCr + '  \'' + DstDir + '\'', vbCritical, Get_Language_Str('Fehler beim Start der Farbauswahl'))
-    return fn_return_value
-
-def __Start_MobaLedCheckColors_exe():
-    global __CHECKCOL_DAT_DIR,__CHECKCOL_EXE_DIR,__CHECKCOL_ZIP_DIR
-    fn_return_value = None
-    DstDir = String()
-
-    OldDir = String()
-    #---------------------------------------------------------
-    OldDir = CurDir
-    DstDir = M08.GetWorkbookPath() + '/' + __CHECKCOL_EXE_DIR
-    # VB2PY (UntranslatedCode) On Error GoTo DirError
-    ChDrive(DstDir)
-    ChDir(DstDir)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    Debug.Print(Shell('cmd /c start ' + __CHECK_COLORS_EXE + __PYCMDLINE_PARAMS))
-    ChDrive(OldDir)
-    ChDir(OldDir)
-    fn_return_value = True
-    return fn_return_value
-    MsgBox(Get_Language_Str('Fehler beim Wechsel in das Verzeichnis:') + vbCr + '  \'' + DstDir + '\'', vbCritical, Get_Language_Str('Fehler beim Start der Farbauswahl'))
-    return fn_return_value
-
-def Disconnect_CheckColors():
-    fp = Integer()
-
-    Name = String()
-    #----------------------------------
-    Name = M08.GetWorkbookPath() + '/' + __CHECKCOL_DAT_DIR + __DISCONECTED_NAME
-    fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    VBFiles.openFile(fp, Name, 'w') 
-    VBFiles.closeFile(fp)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    return
-    MsgBox(Get_Language_Str('Fehler beim erzeugen der Disconnect Datei:') + vbCr + '  \'' + Name + '\'', vbCritical, Get_Language_Str('Fehler beim trennen der Verbindung zum Arduino'))
-
-def Close_CheckColors():
-    fp = Integer()
-
-    Name = String()
-    #-----------------------------
-    Name = ThisWorkbook.Path + '/' + __CHECKCOL_EXE_DIR + __CLOSE_CHECKCOL_N
-    fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    VBFiles.openFile(fp, Name, 'w') 
-    VBFiles.closeFile(fp)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    return
-    MsgBox(Get_Language_Str('Fehler beim erzeugen der Close Datei:') + vbCr + '  \'' + Name + '\'', vbCritical, Get_Language_Str('Fehler beim beenden des Farbtest Programms'))
-
-def __Delete_CheckColors_CloseFile():
-    Name = String()
-    #-----------------------------------------
-    Name = M08.GetWorkbookPath() + '/' + __CHECKCOL_EXE_DIR + __CLOSE_CHECKCOL_N
-    if Dir(Name) != '':
-        Kill(Name)
-
-def Write_ColTest_Only_File():
-    fp = Integer()
-
-    Name = String()
-    #-----------------------------------
-    Name = ThisWorkbook.Path + '/' + __CHECKCOL_EXE_DIR + __COLTEST_ONLYFILE
-    fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    VBFiles.openFile(fp, Name, 'w') 
-    VBFiles.closeFile(fp)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    return
-    MsgBox(Get_Language_Str('Fehler beim erzeugen der Datei:') + vbCr + '  \'' + Name + '\'', vbCritical, Get_Language_Str('Fehler beim anlegen einer Datei'))
-
 def __Delete_ColTest_Only_File():
     Name = String()
     #-------------------------------------
     Name = M08.GetWorkbookPath() + '/' + __CHECKCOL_EXE_DIR + __COLTEST_ONLYFILE
     if Dir(Name) != '':
         Kill(Name)
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ColTab - ByRef 
-def __Set_Default_ColTab():
-    global DefaultColTab
-    #------------------------------------------------------
-    DefaultColTab[0].r = 15
-    DefaultColTab[0].g = 13
-    DefaultColTab[0].b = 3
-    # 0  ROOM_COL0 (very dark warm White)
-    DefaultColTab[1].r = 22
-    DefaultColTab[1].g = 44
-    DefaultColTab[1].b = 27
-    # 1  ROOM_COL1 (cold dark White)
-    DefaultColTab[2].r = 155
-    DefaultColTab[2].g = 73
-    DefaultColTab[2].b = 5
-    # 2  ROOM_COL2 (warm Yellow)
-    DefaultColTab[3].r = 39
-    DefaultColTab[3].g = 18
-    DefaultColTab[3].b = 1
-    # 3  ROOM_COL345 (Dark Yellow)  randomly color 3: 4 or 5 is used
-    DefaultColTab[4].r = 30
-    DefaultColTab[4].g = 0
-    DefaultColTab[4].b = 0
-    # 4  ROOM_COL345 (Dark Red)
-    DefaultColTab[5].r = 79
-    DefaultColTab[5].g = 39
-    DefaultColTab[5].b = 7
-    # 5  ROOM_COL345 (Dark warm White)
-    DefaultColTab[6].r = 50
-    DefaultColTab[6].g = 50
-    DefaultColTab[6].b = 50
-    # 6  Gas light  dark    Bei einzeln adressierten Gas LEDs wird der individuelle Helligkeitswert verwendet (GAS_LIGHT1: GAS_LIGHT2: GAS_LIGHT3)
-    DefaultColTab[7].r = 255
-    DefaultColTab[7].g = 255
-    DefaultColTab[7].b = 255
-    # 7  Gas light  bright  Wenn 3 Kanaele zusammen verwendet werden dan bestimmt der erste Wert die Helligkeit das ist wichtig damit alle Ausgaenge gleich belastet werden (GAS_LIGHT und GAS_LIGHT)
-    DefaultColTab[8].r = 20
-    DefaultColTab[8].g = 20
-    DefaultColTab[8].b = 27
-    # 8  Neon light dark  (Achtung: Muss groesser als 2*MAX_FLICKER_CNT sein)
-    DefaultColTab[9].r = 70
-    DefaultColTab[9].g = 70
-    DefaultColTab[9].b = 80
-    # 9  Neon light medium
-    DefaultColTab[10].r = 245
-    DefaultColTab[10].g = 245
-    DefaultColTab[10].b = 255
-    # 10 Neon light bright
-    DefaultColTab[11].r = 50
-    DefaultColTab[11].g = 50
-    DefaultColTab[11].b = 20
-    # 11 TV0 and chimney color A randomly color A or B is used
-    DefaultColTab[12].r = 70
-    DefaultColTab[12].g = 70
-    DefaultColTab[12].b = 30
-    # 12 TV0 and chimney color B
-    DefaultColTab[13].r = 50
-    DefaultColTab[13].g = 50
-    DefaultColTab[13].b = 8
-    # 13 TV1 and chimney color A
-    DefaultColTab[14].r = 50
-    DefaultColTab[14].g = 50
-    DefaultColTab[14].b = 8
-    # 14 TV2 and chimney color B
-    DefaultColTab[15].r = 255
-    DefaultColTab[15].g = 255
-    DefaultColTab[15].b = 255
-    # 15 Single LED Room:      Fuer einzeln adressierte LEDs wird der individuelle Helligkeitswert verwendet (SINGLE_LED1:  SINGLE_LED2:  SINGLE_LED3)
-    # 06.09.19:
-    DefaultColTab[16].r = 50
-    DefaultColTab[16].g = 50
-    DefaultColTab[16].b = 50
-    # 16 Single dark LED Room: Fuer einzeln adressierte LEDs wird der individuelle Helligkeitswert verwendet (SINGLE_LED1D: SINGLE_LED2D: SINGLE_LED3D)
-    return
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ColTab - ByRef 
 def __Set_ColTab_to_Default():
@@ -510,90 +296,6 @@ def Write_Default_CheckColors_Parameter_File():
     MsgBox(Get_Language_Str('Fehler beim Schreiben der Parameter Datei:') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Fehler beim Schreiben der Parameter Datei'))
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Txt - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Sp - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Ep - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: FileName - ByRef 
-def __Open_Cfg_File_and_Get_Sp_and_Ep(Txt, Sp, Ep, FileName):
-    fn_return_value = None
-    #---------------------------------------------------------------------------------------------------------------------------------------------
-    FileName = M08.GetWorkbookPath() + '/' + __CHECKCOL_DAT_DIR + __CONFIG_FILE_NAME
-    Txt = Read_File_to_String(FileName)
-    if Txt == '#ERROR#':
-        return fn_return_value
-    Sp = InStr(Txt, __START_PALETTETXT)
-    if Sp == 0:
-        MsgBox(Get_Language_Str('Fehler: Der Text \'') + __START_PALETTETXT + Get_Language_Str('\' existiert nicht in der Datei:') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Fehler: Anfang der Farbpalette nicht gefunden'))
-        return fn_return_value
-    Ep = InStr(Txt, __ENDE_PALETTE_TXT)
-    if Ep == 0:
-        MsgBox(Get_Language_Str('Fehler: Das Ende der Farbpalette wurde nicht gefunden in') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Ende der Farbpalette nicht gefunden'))
-        return fn_return_value
-    fn_return_value = True
-    return fn_return_value
-
-def __Insert_ColTab_to_ConfigFile(ColTab):
-    fn_return_value = None
-    FileName = String()
-
-    Txt = String()
-
-    Sp = int()
-
-    Ep = int()
-
-    fp = Integer()
-    #-------------------------------------------------------------------------
-    if not __Open_Cfg_File_and_Get_Sp_and_Ep(Txt, Sp, Ep, FileName):
-        return fn_return_value
-    fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    VBFiles.openFile(fp, FileName, 'w') 
-    VBFiles.writeText(fp, Left(Txt, Sp - 1))
-    __Write_ColTab(fp, ColTab)
-    VBFiles.writeText(fp, Mid(Txt, Ep + Len(__ENDE_PALETTE_TXT) + 2))
-    VBFiles.closeFile(fp)
-    fn_return_value = True
-    return fn_return_value
-    MsgBox(Get_Language_Str('Fehler beim aktualisieren der Parameter Datei:') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Fehler beim aktualisieren der Parameter Datei'))
-    return fn_return_value
-
-def __Insert_Default_ColTab_to_ConfigFile():
-    global ColTab
-    fn_return_value = None
-    
-
-    FileName = String()
-
-    Txt = String()
-
-    Sp = int()
-
-    Ep = int()
-
-    fp = Integer()
-
-    #ColTab = vbObjectInitialize((__COLTAB_SIZE,), RGB_T)
-    #----------------------------------------------------------------
-    
-    __Set_ColTab_to_Default()
-    fn_return_value = __Insert_ColTab_to_ConfigFile(ColTab)
-    ## VB2PY (CheckDirective) VB directive took path 1 on False
-    if not __Open_Cfg_File_and_Get_Sp_and_Ep(Txt, Sp, Ep, FileName):
-        return fn_return_value
-    fp = FreeFile()
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    VBFiles.openFile(fp, FileName, 'w') 
-    VBFiles.writeText(fp, Left(Txt, Sp - 1))
-    __Set_ColTab_to_Default()
-    __Write_ColTab(fp, ColTab)
-    VBFiles.writeText(fp, Mid(Txt, Ep + Len(__ENDE_PALETTE_TXT) + 2))
-    VBFiles.closeFile(fp)
-    fn_return_value = True
-    return fn_return_value
-    MsgBox(Get_Language_Str('Fehler beim aktualisieren der Parameter Datei:') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Fehler beim aktualisieren der Parameter Datei'))
-    return fn_return_value
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Txt - ByRef 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: FromTxt - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ToTxt - ByVal 
 def __Replace_in_String_from_To(Txt, FromTxt, ToTxt, ReplaceTxt, FileName):
@@ -641,44 +343,6 @@ def __Change_Comport_in_ConfigFile(ComNr):
     MsgBox(Get_Language_Str('Fehler beim aktualisieren des COM Ports in der Parameter Datei:') + vbCr + '  \'' + FileName + '\'', vbCritical, Get_Language_Str('Fehler beim aktualisieren der Parameter Datei'))
     return fn_return_value
 
-def __Test_Change_Comport_in_ConfigFile():
-    #UT--------------------------------------------
-    __Change_Comport_in_ConfigFile(4)
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ColTab - ByRef 
-def __Read_ColTab_from_Config_File():
-    fn_return_value = None
-    global ColTab
-    FileName = String()
-
-    Txt = String()
-
-    Sp = int()
-
-    Ep = int()
-
-    Nr = Integer()
-
-    #ColTabList = vbObjectInitialize(objtype=String)
-
-    Line = Variant()
-    #--------------------------------------------------------------------------------
-    #if not __Open_Cfg_File_and_Get_Sp_and_Ep(Txt, Sp, Ep, FileName):
-    #    return fn_return_value
-    Sp = Sp + Len(__START_PALETTETXT) + 1
-    ColTabList = Split(Mid(Txt, Sp, Ep - Sp), vbCr)
-    for Line in ColTabList:
-        if Nr < __COLTAB_SIZE:
-            ColStr = Replace(Replace(Trim(Split(Line, ':')(1)), '"', ''), ',', '')
-            #ColTab[Nr].r = '&H' + Mid(ColStr, 2, 2)
-            #ColTab[Nr].g = '&H' + Mid(ColStr, 4, 2)
-            #ColTab[Nr].b = '&H' + Mid(ColStr, 6, 2)
-            ColTab[Nr].r = int(Mid(ColStr, 2, 2), 16)
-            ColTab[Nr].g = int(Mid(ColStr, 4, 2), 16)
-            ColTab[Nr].b = int(Mid(ColStr, 6, 2), 16)            
-            Nr = Nr + 1
-    return fn_return_value
-
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ColTab - ByRef 
 def __Read_ColTab_from_palette(palette):
     global ColTab
@@ -692,11 +356,6 @@ def __Read_ColTab_from_palette(palette):
         Nr += 1
     return
 
-
-def __Test_Read_ColTab_from_Config_File():
-    #ColTab = vbObjectInitialize((__COLTAB_SIZE,), RGB_T)
-    #UT--------------------------------------------
-    __Read_ColTab_from_Config_File(ColTab)
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ColTab - ByRef 
 def __ColTab_to_C_String():
@@ -752,10 +411,6 @@ def __ColTab_to_C_String():
     fn_return_value = Res
     return fn_return_value
 
-def __TestColTab_to_C_String():
-    #ColTab = vbObjectInitialize((__COLTAB_SIZE,), RGB_T)
-    #UT---------------------------------
-    __Read_ColTab_from_Config_File(ColTab)
     #Debug.Print(__ColTab_to_C_String(ColTab))
     #ActiveCell = ColTab_to_C_String(ColTab)
 
@@ -775,18 +430,6 @@ def __C_String_to_ColTab(C_Str):
             Nr = Nr + 1
     return
 
-def __Test_C_String_to_ColTab():
-    #ColTab = vbObjectInitialize((__COLTAB_SIZE,), RGB_T)
-
-    C_Str = String()
-    #UT----------------------------------
-    __Read_ColTab_from_Config_File(ColTab)
-    C_Str = __ColTab_to_C_String()
-    __C_String_to_ColTab(C_Str)
-    #ColTab(1).g = 212 ' Simulate an error
-    Debug.Print('Vergleich: ' +  ( C_Str == __ColTab_to_C_String(ColTab) ))
-    
-
 def __Show_Wait_CheckColors_Form(callback =None):
     global ColTab
     #---------------------------------------
@@ -800,49 +443,6 @@ def __Show_Wait_CheckColors_Form(callback =None):
     Debug_print_coltab("__Show_Wait_CheckColors_Form")
     PG.dialog_parent.checkcolor(ColTab,callback=callback)
     
-
-def __Update_Wait_CheckColors_Form():
-    Step = 3
-    #-----------------------------------------
-    # Update the wait dialog and check if the finish file is generated
-    # If the Proc_CheckColors_Form_Callback function is defined it's
-    # called when the finish file is detected.
-    with_1 = Wait_CheckColors_Form.Activity_Label
-    if (__Smiley_Direction == 0):
-        with_1.Caption = ' ' + with_1.Caption
-        if Len(with_1.Caption) >= 10:
-            __Smiley_Direction = __Smiley_Direction + 1
-    elif (__Smiley_Direction == 1):
-        with_1.Caption = Mid(with_1.Caption, 2)
-        if Len(Wait_CheckColors_Form.Activity_Label) <= 1:
-            __Smiley_Direction = 0
-            __Smiley_Cnt = __Smiley_Cnt + 1
-            if (__Smiley_Cnt == Step * 1):
-                with_1.Caption = 'K'
-            elif (__Smiley_Cnt == Step * 2):
-                with_1.Caption = 'L'
-            elif (__Smiley_Cnt == Step * 3):
-                with_1.Caption = 'M'
-            elif (__Smiley_Cnt == Step * 4):
-                with_1.Caption = '>'
-            elif (__Smiley_Cnt == Step * 5):
-                with_1.Caption = 'T'
-            elif (__Smiley_Cnt == Step * 6):
-                with_1.Caption = 'N'
-            elif (__Smiley_Cnt == Step * 7):
-                with_1.Caption = '('
-            elif (__Smiley_Cnt == Step * 8):
-                with_1.Caption = 'J'
-                __Smiley_Cnt = 0
-    Calculate()
-    #Debug.Print "*Update_Wait_CheckColors_Form"
-    if Dir(ThisWorkbook.Path + '/' + __FINISHEDTXT_FILE) != '':
-        Wait_CheckColors_Form.Hide()
-        if __Proc_CheckColors_Form_Callback != '':
-            Run(__Proc_CheckColors_Form_Callback)
-    else:
-        if Wait_CheckColors_Form.Visible:
-            Application.OnTime(1000, 'Update_Wait_CheckColors_Form')
 
 def __Move_Cursor_to_visible_Macro_Cell(Row):
     OldEvents = Boolean()

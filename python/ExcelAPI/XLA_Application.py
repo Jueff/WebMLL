@@ -1,12 +1,14 @@
-# Datei-Version: 1.35 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.37 (2026-12-28) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.35
+# Version:        1.37
 # Last Update:    2026-12-28
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-28  Issues 444 und 446: Zwischensicherung ohne zweite Kopie und ohne Einrückung schneller, saved_text liefert den Inhalt der Datei ohne sie zu schreiben. Zeilen mit '# v1.37'
+#   1.36  2026-12-28  Issues 416 und 417: SaveWorkbook gibt Fehler weiter, LoadWorkbook hebt eine unlesbare Datei auf (load_error). Zeilen mit '# v1.36'
 #   1.35  2026-12-28  CSV-Leser: die zweite Datei (Filename2, second_csv_file) entfällt, neu SkipType (Zeilen mit diesem Typ in der ersten Spalte überspringen, für Languages.csv). Zeilen mit '# v1.35'
 #   1.34  2026-12-28  Excel-Datei abgelöst: Blätter werden beim Anlegen nicht mehr aus .xlsm geladen (Zweig entfernt). LoadSheetfromExcelWorkbook bleibt für 'Importieren v. altem Programm'
 #   1.33  2026-12-28  Issues 400 bis 404: CSV-Leser (importCSV_int) ohne BOM in der ersten Zelle, fehlende Zellen leer statt None, Spalten über Fieldnames hinaus, zweite Datei (Filename2). CEntireRow.Delete löschte die Zeile darunter. Zeilen mit '# v1.33'
@@ -16,7 +18,6 @@
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.06  2026-10-18  SaveWorkbook: in eine Hilfsdatei schreiben und ersetzen, nicht serialisierbare Werte (Command der Steuerelemente) weglassen; ein Formularknopf im Blatt hat die ganze JSON-Datei abgebrochen
 #   1.07  2026-10-19  Zeilenhoehen nach Datenzeile (RowHeight von CRange und CRow, Sichern und Laden: row_heights); bei Tk unveraendert
 #   1.08  2026-10-19  Pruefung auf die Zeilenhoehen nach Datenzeile ueber die Klasse (hasattr(type(...))): HeadlessSheet liefert fuer jede unbekannte Methode ein No-Op, bei einer veralteten headless_sheet.py war hasattr immer wahr
 #   1.09  2026-10-19  Versteckte Zeilen mit dem Blatt sichern und wiederherstellen (hidden_rows); getCellCoords fuer versteckte Zeilen: Hoehe 0 an der naechsten angezeigten Zeile; nach einem Neustart war die Goto-Zeile 47 wieder versteckt und die Pfeile lagen unten
@@ -36,7 +37,6 @@
 #   1.23  2026-11-18  ESP-Einstellungen je Blatt sichern und laden (Beitrag von moosbewohner, Pull Request 11)
 #   1.24  2026-11-21  Manuell gesetzte Feldfarben werden mit dem Blatt gesichert und geladen (TKSHEET_manual_cells/rows) und von apply_formatting (Tabelle faerben) nicht geloescht
 #   1.25  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen und Zeilen verschieben (Quelle und Ziel) geschuetzt (_first_data_row0)
-#   1.26  2026-12-07  CRowDict merkt sich das aktive Blatt nicht mehr beim ersten Zugriff (Rows[...] = Wert schrieb immer in das Blatt, in dem zuerst Zeilen dupliziert wurden); CSheetsDict ebenso, Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -88,6 +88,7 @@ import json
 import copy
 import openpyxl
 from _web import web_dialogs  # v1.30
+from headless import headless_safe_file  # v1.36
 from .headless_sheet import HeadlessSheet  # v1.30
 
 from vb2py.vbconstants import *
@@ -296,6 +297,10 @@ class Worksheet(object):
 
 # https://learn.microsoft.com/en-us/office/vba/api/excel.workbook
 
+class OldWorkbookError(ValueError):  # v1.36
+    """Die Datei hat eine ältere DataVersion, als das Programm lesen kann"""  # v1.36
+
+
 class CWorkbook(object):
     def __init__(self, path=None,pyProgPath=None,workbookName=None, workbookFilename=None, workbookdict=None,init_workbook=None,open_workbook=None,start_sheet=None,controller=None,width=None,height=None, application=None):
         global Workbooks,pyProgfile_dir,Worksheets, DefaultFont
@@ -317,6 +322,7 @@ class CWorkbook(object):
             self.Name = "PyProgramWorkbook"
         Workbooks.append(self)
         self.workbookfilename = None
+        self.load_error = ""  # v1.36: warum das letzte LoadWorkbook die Tabellen nicht (vollständig) laden konnte
         self.Path = path
         self.pyProgPath = pyProgPath
         self.init_workbook_proc=init_workbook
@@ -679,39 +685,43 @@ class CWorkbook(object):
             # the destinations attribute contains a list of ranges in the definitions
         return        
     
+    @staticmethod  # v1.37
+    def _json_default(obj):  # v1.06  # v1.37
+        # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen  # v1.37
+        logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06  # v1.37
+        return None  # v1.06  # v1.37
+
+    def saved_text(self, allsheets=False) -> str:  # v1.37
+        """Inhalt der Datei von SaveWorkbook als Text, ohne sie zu schreiben"""  # v1.37
+        return json.dumps(self._save_data(allsheets), ensure_ascii=False, default=self._json_default)  # v1.37
+
     def SaveWorkbook(self,filename,allsheets=False):
+        """Schreibt die Arbeitsmappe. Bei einem Fehler bleibt die alte Datei, und der Fehler geht an den Aufrufer."""  # v1.36
+        try:  # v1.37
+            headless_safe_file.write_json(filename, self._save_data(allsheets), default=self._json_default, compact=str(filename).endswith(".autosave.json"))  # v1.37
+            logger.debug("Save Workbook: %s", filename)  # v1.37
+        except BaseException:  # v1.36: Issue 416  # v1.37
+            logger.exception("Workbook: Save Workbook Error: %s", filename)  # v1.36  # v1.37
+            raise  # v1.36  # v1.37
+
+    def _save_data(self, allsheets=False) -> dict:  # v1.37
+        """Die zu sichernden Daten der Arbeitsmappe als eigene Kopie"""  # v1.37
         workbookdata = {}
         for sheet in self.sheets:
             if sheet.Datasheet or sheet.Configsheet or allsheets:
                 sheetdata = sheet.getData()
                 workbookdata[sheet.Name] = copy.deepcopy(sheetdata)
-        #fd = open(filename,'wb')
-        try:
-            saveData={}
-            saveData["Version"]=self.controller.ProgVersion
-            saveData["DataVersion"] = self.controller.DataVersion
-            saveData["Workbookdata"]= copy.deepcopy(workbookdata)
-            saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
-            saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
-            saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
-            saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
-            saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
-            def _json_default(obj):  # v1.06
-                # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen
-                logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06
-                return None  # v1.06
-            tmpname = filename + ".tmp"                                  # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Sicherung nicht  # v1.06
-            with open(tmpname, 'w', encoding='utf8') as outfile:  # v1.06
-                json.dump(saveData, outfile, ensure_ascii=False, indent=4, default=_json_default)  # v1.06
-            os.replace(tmpname, filename)  # v1.06
-            logger.debug("Save Workbook:" + filename)            
-            #pickle.dump(saveData,fd)
-            #fd.close()
-        except BaseException as e:
-            logger.debug(e,  exc_info=True)            
-            logger.debug("Workbook: Save Workbook Error: "+filename)            
-        return
-    
+        saveData={}
+        saveData["Version"]=self.controller.ProgVersion
+        saveData["DataVersion"] = self.controller.DataVersion
+        saveData["Workbookdata"]= workbookdata  # v1.37
+        saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
+        saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
+        saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
+        saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
+        saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
+        return saveData  # v1.37
+
     def apply_sheet_layout(self, savedData):  # v1.14
         """Reihenfolge (SheetOrder) und Farben (TabColors) der Reiter aus einer gesicherten Arbeitsmappe anwenden. Fehlt eines davon (Datei aus aelteren Versionen), bleibt alles, wie es ist."""  # v1.14
         colors = savedData.get("TabColors") or {}  # v1.14
@@ -755,27 +765,17 @@ class CWorkbook(object):
         if not self.controller.loaddatafile:
             logger.debug("Load Workbook: arg loaddatafile=False - "+filename+" not loaded")
             return
-        jsondata={}
-        file_not_found=True
+        # v1.36 (Issue 417): Ein Fehler beim Lesen wurde verschluckt, das Beenden überschrieb die Datei dann mit leeren Tabellen.
+        self.load_error = ""  # v1.36
+        applying = False  # v1.36: True, sobald Tabellen geändert werden
         try:
-            try:
-                with open(filename, "r", encoding='utf8') as read_file:
-                    file_not_found=False
-                    jsondata = json.load(read_file)
-                    if keep_filename:
-                        self.workbookfilename = filename
-            except ValueError as err:
-                logger.error ("ERROR: JSON Error in Config File %s",filename)
-                logger.error(err)
-            except:
-                if file_not_found:
-                    logger.warning ("Warning: Config File %s not found",filename)
-                else:
-                    logger.error ("ERROR: JSON Error in Config File %s",filename)
-                    logger.error(jsondata)
-                    jsondata = {}                
-            #savedData = pickle.load(read_file)
-            savedData = jsondata
+            if not os.path.exists(filename):  # v1.36: erster Start
+                logger.warning("Warning: Config File %s not found", filename)  # v1.36
+                return  # v1.36
+            with open(filename, "r", encoding='utf8') as read_file:  # v1.36
+                savedData = json.load(read_file)  # v1.36
+            if not isinstance(savedData, dict) or not isinstance(savedData.get("Workbookdata"), dict):  # v1.36
+                raise ValueError("Workbookdata fehlt")  # v1.36
             logger.debug("Load Workbook:"+filename)
             logger.debug("FileVersion:"+savedData.get("Version","000"))
             dataversion = savedData.get("DataVersion","000")
@@ -783,12 +783,15 @@ class CWorkbook(object):
             if workbookname=="ProgGenerator":
                 from_sheet = "DCC"
                 if int(dataversion) < int(self.controller.ProgGenMinDataVersion):
-                    return
+                    raise OldWorkbookError(f"Die Datei stammt aus einer zu alten Version (DataVersion {dataversion}).")  # v1.36
             elif workbookname =="PatternWorkbook":
                 from_sheet = "Main"
                 copyshapes = False
                 if int(dataversion) < int(self.controller.PattGenMinDataVersion):
-                    return                    
+                    raise OldWorkbookError(f"Die Datei stammt aus einer zu alten Version (DataVersion {dataversion}).")  # v1.36
+            applying = True  # v1.36
+            if keep_filename:  # v1.36
+                self.workbookfilename = filename  # v1.36
             workbookdata=savedData["Workbookdata"]
             for sheetname in workbookdata.keys():
                 sheet = self.Sheets(sheetname)
@@ -829,9 +832,16 @@ class CWorkbook(object):
             if workbookname == "ProgGenerator":  # v1.32: alte Dateien mit dem WLAN-Pico
                 import proggen.M28_Diverse as M28_  # v1.32
                 M28_.Replace_WLAN_Pico(self.sheets)  # v1.32
-        except BaseException as e:
-            logger.debug(e, exc_info=True)            
-            logger.debug("Workbook: Load Workbook Error"+filename)
+        # except BaseException as e:  # v1.36 (entfallen)
+        #     logger.debug(e, exc_info=True)  # v1.36 (entfallen)
+        #     logger.debug("Workbook: Load Workbook Error"+filename)  # v1.36 (entfallen)
+        except Exception as e:  # v1.36
+            logger.exception("Workbook: Load Workbook Error %s", filename)  # v1.36
+            self.load_error = str(e) or type(e).__name__  # v1.36
+            if not keep_filename:  # v1.36: vom Anwender gewählte Datei: der Befehl meldet den Fehler, die Datei bleibt, wie sie ist
+                raise  # v1.36
+            kind = "old" if isinstance(e, OldWorkbookError) else "patterns" if workbookname == "PatternWorkbook" else "tables"  # v1.36
+            headless_safe_file.keep_broken(filename, kind, self.load_error, copy=applying)  # v1.36
         return
     
     def install_Betatest(self):

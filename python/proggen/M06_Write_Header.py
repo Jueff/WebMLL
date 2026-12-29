@@ -1,12 +1,13 @@
-# Datei-Version: 1.42 (2026-12-28) - M06_Write_Header.py
+# Datei-Version: 1.43 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.42
+# Version:        1.43
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.43  2026-12-28  Issue 443: Hinweis, wenn der Nano den Zustand von mehr als 8 Ein/Aus-Eingängen einer Zeile speichern soll. Zeilen mit '# v1.43'
 #   1.42  2026-12-28  Issue 380: Write_Header_File_and_Upload_to_Arduino in kleinere Funktionen geteilt, Verhalten unverändert. Zeilen mit '# v1.42'
 #   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
@@ -177,6 +178,8 @@ includeCount = Long()
 AddrComment = String()
 Start_Values = String()
 Store_ValuesTxt = String()
+Store_Wide_Rows = []                  # Zeilen mit mehr als 8 Ein/Aus-Eingängen, deren Zustand gespeichert wird  # v1.43
+_Store_Warned = set()                 # schon gezeigte Hinweise von _Warn_Nano_Store (einmal je Programmlauf)  # v1.43
 Store_Val_Written = String()
 MaxLEDNr = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long) # 08.02.23 Juergen (include feature)
 IncludeStack = Collection()                 # 10.03.23 Juergen (include feature)
@@ -214,6 +217,7 @@ def Init_HeaderFile_Generation():
     CurrentCounterId = 0
     Ext_AddrTxt = ''
     Store_ValuesTxt = ''
+    del Store_Wide_Rows[:]  # v1.43
     Store_Val_Written = ''
     InChTxt = ''
     ConfigTxt = ''
@@ -973,6 +977,8 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
             if ( InStr(Store_Val_Written, ' ' + Channel_or_define + ' ') )  == 0:
                 if storeStatusType == M02.SST_S_ONOFF:
                     TextLine = STORE_BORDER + 'IS_TOGGLE + '
+                    if InCnt > 8:  # v1.43
+                        Store_Wide_Rows.append(r)  # v1.43
                 else:
                     TextLine = STORE_BORDER + 'IS_PULSE  + '
                     
@@ -1964,6 +1970,18 @@ def _Write_Start_Values(fp, DynMode):  # v1.42
         VBFiles.writeText(fp, '}', '\n')
     VBFiles.writeText(fp, '', '\n')
 
+def _Warn_Nano_Store():  # v1.43
+    """Der Nano speichert je Zeile ein Byte, also den Zustand der ersten 8 Eingänge. ESP32 und Pico speichern alle (Issue 335)."""  # v1.43
+    if not Store_Wide_Rows or M02a.Get_BoardTyp() in (M02.HT_ESP32, M02.HT_PICO):  # v1.43
+        return  # v1.43
+    if not (M06SW.Store_Status_Enabled or 'define ENABLE_STORE_STATUS' in ConfigTxt):  # v1.43
+        return  # v1.43
+    key = (str(P01.ActiveSheet.Name), tuple(Store_Wide_Rows))  # v1.43
+    if key in _Store_Warned:  # v1.43
+        return  # v1.43
+    _Store_Warned.add(key)  # v1.43
+    P01.MsgBox(Replace(M09.Get_Language_Str('Der Nano speichert je Zeile nur den Zustand der ersten 8 Ein/Aus-Eingänge. Nach dem Einschalten sind die übrigen aus. Betroffene Zeilen: #1#. Abhilfe: die Eingänge auf mehrere Zeilen verteilen oder einen ESP32 oder Pico benutzen.'), '#1#', ', '.join(str(n) for n in Store_Wide_Rows)), vbInformation, M09.Get_Language_Str('Schaltzustände speichern'))  # v1.43
+
 def _Write_Store_Values(fp, DynMode):  # v1.42
     """Kanaele, deren Zustand im EEPROM gespeichert wird"""
     #begin change 01.05.20: Jürgen
@@ -2050,6 +2068,7 @@ def _Write_Header_Content(fp, Name, NumLeds, DynMode):  # v1.42
         return False
     _Write_Configuration(fp, DynMode)
     _Write_Start_Values(fp, DynMode)
+    _Warn_Nano_Store()  # v1.43
     _Write_Store_Values(fp, DynMode)
     return _Write_File_End(fp, DynMode)
 

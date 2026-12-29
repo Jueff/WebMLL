@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-24) - web_auth.py
+# Datei-Version: 1.07 (2026-12-28) - web_auth.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_auth.py
 # Path:           _web/web_auth.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 421: Host und Origin werden vor der Anmeldung geprüft, auch bei lokalen Verbindungen (web_hosts). Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-11-10  Sitzungs-Cookie nach der Anmeldung: Safari und alle Browser auf dem iPad/iPhone (WebKit) senden die Anmeldung (HTTP Basic) nicht beim Aufbau der WebSocket-Verbindung mit; die Verbindung wurde mit 1008 abgewiesen und brach bei groesseren Aktionen (Wechsel des Blatts) ab. Cookies werden mitgesendet; abgewiesene WebSocket-Verbindungen werden einmal je Adresse ins Protokoll geschrieben (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
@@ -131,4 +132,6 @@ class BasicAuthMiddleware:
 def install(app, allow_local: bool = True):
     """Middleware in die FastAPI-/NiceGUI-App einhaengen (prueft nur, wenn ein Passwort eingerichtet ist)"""
     app.add_middleware(BasicAuthMiddleware, allow_local=allow_local)
+    from _web import web_hosts  # v1.07
+    app.add_middleware(web_hosts.HostMiddleware)  # zuletzt eingehängt: läuft zuerst  # v1.07
     logger.info("Passwortschutz eingehaengt (Passwort eingerichtet: %s, localhost ohne Passwort: %s)", web_password.auth_required(), allow_local)

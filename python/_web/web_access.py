@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-24) - web_access.py
+# Datei-Version: 1.16 (2026-12-28) - web_access.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_access.py
 # Path:           _web/web_access.py
-# Version:        1.15
-# Last Update:    2026-12-24
+# Version:        1.16
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-28  Issue 421: Feld für weitere Namen, unter denen die Oberfläche antwortet. Zeilen mit '# v1.16'
 #   1.05  2026-10-18  Bereich Firewall (Windows): Knoepfe Zugriff aus dem Netz freigeben und Freigabe entfernen (web_firewall), Hinweis fuer macOS und Linux, SERVER (Adresse und Port des Servers); davor bis 1.04 (2026-10-15), nicht erfasst
 #   1.06  2026-10-18  Bereich Firewall: Status nach Wirkung (auch von Hand angelegte Regeln und Regeln fuer Python), Blockierregeln als Warnung, Entfernen loescht alle Regeln webMobaLedLib*
 #   1.07  2026-10-18  Firewall: Fehler beim Lesen des Zustands werden angezeigt (statt keine Regel), Warten liefert ok, timeout oder unknown
@@ -133,6 +134,7 @@ class WebAccess:
                 ui.button("Passwort ändern", on_click=self.change).props("color=primary no-caps")
                 self.reset_btn = ui.button("Eigenes Passwort entfernen", on_click=self.reset).props("outline no-caps")
         self.refresh()
+        self.build_names()  # v1.16
         self.build_firewall()  # v1.05
         if hostname_change_possible():
             self.build_hostname()
@@ -152,6 +154,20 @@ class WebAccess:
             self.lan_addr = ui.label("").classes("text-caption")  # v1.08
             self.lan_restart = ui.button("Jetzt neu starten", on_click=self.restart_now).props("color=primary no-caps")  # v1.08
         self.refresh_lan()  # v1.08
+
+    def build_names(self):  # v1.16
+        from nicegui import ui  # v1.16
+        with ui.card().props("flat bordered").classes("w-full gap-2"):  # v1.16
+            ui.label("Weitere Namen").classes("text-subtitle1").style("font-weight: 600")  # v1.16
+            ui.label("Die Oberfläche antwortet unter der IP-Adresse, dem Rechnernamen und üblichen Namen im Heimnetz (zum Beispiel NAME.local oder NAME.fritz.box). Andere Namen, "  # v1.16
+                     "zum Beispiel für einen Reverse Proxy, hier eintragen, mehrere mit Komma trennen.").classes("text-caption text-grey-8")  # v1.16
+            with ui.row().classes("items-end gap-3 w-full"):  # v1.16
+                field = ui.input("Zugelassene Namen", value=", ".join(web_network.allowed_names())).props("dense outlined").classes("w-96")  # v1.16
+
+                def save():  # v1.16
+                    field.set_value(", ".join(web_network.set_allowed_names(field.value)))  # v1.16
+                    ui.notify("Die Namen sind gespeichert und gelten sofort.", type="positive")  # v1.16
+                ui.button("Namen speichern", on_click=save).props("color=primary no-caps")  # v1.16
 
     def refresh_lan(self):  # v1.08
         if self.lan_status is None:  # v1.08

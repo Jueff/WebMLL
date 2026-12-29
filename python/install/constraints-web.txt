@@ -1,4 +1,4 @@
-# Datei-Version: 1.00 (2026-12-05) - constraints-web.txt, gilt fuer Version 6.06
+# Datei-Version: 1.01 (2026-12-28) - constraints-web.txt, gilt fuer Version 7.04
 # Getestete Versionen der Python-Pakete der Web-Oberflaeche. Die Installer (Windows, Linux, macOS, Raspberry Pi) rufen pip mit
 # "-c constraints-web.txt" auf: pip installiert dann genau diese Versionen, auch wenn es inzwischen neuere gibt.
 # Anlass: opentelemetry-api 1.46.0 (4.12.2026) brach FastAPI ("Internal Server Error", TypeError get_logger()).
