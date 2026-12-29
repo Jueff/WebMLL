@@ -1,13 +1,13 @@
-# Datei-Version: 1.24 (2026-12-28) - M06_Write_Header_SW.py
+# Datei-Version: 1.25 (2026-12-29) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.24
-# Last Update:    2026-12-28
+# Version:        1.25
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.24  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.24'
+#   1.25  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.25'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
@@ -479,49 +479,49 @@ def Pin_In_List(PinList, Pin):  # v1.20
     return str(Pin).strip() != '' and str(Pin).strip() in str(PinList).split()  # v1.20
 
 
-def Alias_To_Output_Pin(Alias):  # v1.24
+def Alias_To_Output_Pin(Alias):  # v1.25
     """Pin eines Pin-Alias (zum Beispiel KEY80_P1) auf der aktuellen Plattform, wenn er dort als Ausgang benutzt werden kann, sonst ''. Alias und Pins stehen in Platform_Parameters
-    (PIN_ALIAS_..., O_Pins). Die SPI Pins sind wie bei den Pin-Listen nur ohne CAN frei. Auf ESP32 und Pico ist auch die Schreibweise GPIO17 erlaubt."""  # v1.24
-    GPIO = _re.fullmatch(r'GPIO(\d+)', UCase(Trim(Alias)))  # v1.24
-    if GPIO:  # v1.24: eine nackte Zahl ist die LED-Nummer, deshalb mit Vorsatz. Der Nano hat keine GPIO-Nummern.
-        Pin = '' if M02a.Get_BoardTyp() == M02.HT_AM328 else str(int(GPIO.group(1)))  # v1.24
-    else:  # v1.24
-        Pin = Trim(M30.Get_Current_Platform_String('PIN_ALIAS_' + UCase(Trim(Alias)), False, True))  # v1.24
-    ValidPins = M30.Get_Current_Platform_String('O_Pins', True)  # v1.24
-    SPI_Pins = M30.Get_Current_Platform_String('SPI_Pins')  # v1.24
-    if M25.Page_ID == 'CAN':  # v1.24
-        ValidPins = ' '.join(P for P in ValidPins.split() if not Pin_In_List(SPI_Pins, P))  # v1.24
-    else:  # v1.24
-        ValidPins = SPI_Pins + ' ' + ValidPins  # v1.24
-    return Pin if Pin_In_List(ValidPins, Pin) else ''  # v1.24
+    (PIN_ALIAS_..., O_Pins). Die SPI Pins sind wie bei den Pin-Listen nur ohne CAN frei. Auf ESP32 und Pico ist auch die Schreibweise GPIO17 erlaubt."""  # v1.25
+    GPIO = _re.fullmatch(r'GPIO(\d+)', UCase(Trim(Alias)))  # v1.25
+    if GPIO:  # v1.25: eine nackte Zahl ist die LED-Nummer, deshalb mit Vorsatz. Der Nano hat keine GPIO-Nummern.
+        Pin = '' if M02a.Get_BoardTyp() == M02.HT_AM328 else str(int(GPIO.group(1)))  # v1.25
+    else:  # v1.25
+        Pin = Trim(M30.Get_Current_Platform_String('PIN_ALIAS_' + UCase(Trim(Alias)), False, True))  # v1.25
+    ValidPins = M30.Get_Current_Platform_String('O_Pins', True)  # v1.25
+    SPI_Pins = M30.Get_Current_Platform_String('SPI_Pins')  # v1.25
+    if M25.Page_ID == 'CAN':  # v1.25
+        ValidPins = ' '.join(P for P in ValidPins.split() if not Pin_In_List(SPI_Pins, P))  # v1.25
+    else:  # v1.25
+        ValidPins = SPI_Pins + ' ' + ValidPins  # v1.25
+    return Pin if Pin_In_List(ValidPins, Pin) else ''  # v1.25
 
 
-def Show_Invalid_Mainboard_Pin(Alias):  # v1.24
-    P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", Alias), '#2#', 'Mainboard_LED()') + _Board_Hint(Alias, 'O'), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.24
+def Show_Invalid_Mainboard_Pin(Alias):  # v1.25
+    P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", Alias), '#2#', 'Mainboard_LED()') + _Board_Hint(Alias, 'O'), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.25
 
 
-def Check_Mainboard_LED_Pins(Pins):  # v1.24
-    """Kein über einen Alias benutzter Pin von Mainboard_LED (Pins: Pin -> Alias) darf in dieser Konfiguration schon anders benutzt sein: ein Ausgang würde sonst gegen Taster oder LED-Bus arbeiten."""  # v1.24
-    Used = []  # v1.24
-    for Letter, Cnt, Lst in (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst)):  # v1.24
-        if Cnt > 0:  # v1.24
-            Used.append(('Switch' + Letter, Lst))  # v1.24
-    if SwitchB_InpCnt > 0 or SwitchC_InpCnt > 0:  # v1.24
-        Used.append(('Reset', RST_Pin_Number))  # v1.24
-        Used.append(('Clock', CLK_Pin_Number))  # v1.24
-    if Read_LDR:  # v1.24
-        Used.append(('LDR', LDR_Pin_Number))  # v1.24
-    Used.append(('SOUND', Serial_PinLst))  # v1.24
-    LED_Pins = [str(Pin) for _Ch, Pin, _Off, _Cnt in Get_LED_Controller_List()]  # v1.24
-    LED_PINNr_Arr = LED_PINNr_List.split()  # v1.24
-    if 0 <= DMX_LedChan < len(LED_PINNr_Arr):  # v1.24
-        LED_Pins.append(LED_PINNr_Arr[DMX_LedChan])  # v1.24
-    Used.append(('LED', ' '.join(LED_Pins)))  # v1.24
-    for Pin, Alias in Pins.items():  # v1.24
-        for Name, Lst in Used:  # v1.24
-            if not No_Duplicates_in_two_Lists(Name, Pin, str(Lst), 'Mainboard_LED(' + Alias + ')'):  # v1.24
-                return False  # v1.24
-    return True  # v1.24
+def Check_Mainboard_LED_Pins(Pins):  # v1.25
+    """Kein über einen Alias benutzter Pin von Mainboard_LED (Pins: Pin -> Alias) darf in dieser Konfiguration schon anders benutzt sein: ein Ausgang würde sonst gegen Taster oder LED-Bus arbeiten."""  # v1.25
+    Used = []  # v1.25
+    for Letter, Cnt, Lst in (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst)):  # v1.25
+        if Cnt > 0:  # v1.25
+            Used.append(('Switch' + Letter, Lst))  # v1.25
+    if SwitchB_InpCnt > 0 or SwitchC_InpCnt > 0:  # v1.25
+        Used.append(('Reset', RST_Pin_Number))  # v1.25
+        Used.append(('Clock', CLK_Pin_Number))  # v1.25
+    if Read_LDR:  # v1.25
+        Used.append(('LDR', LDR_Pin_Number))  # v1.25
+    Used.append(('SOUND', Serial_PinLst))  # v1.25
+    LED_Pins = [str(Pin) for _Ch, Pin, _Off, _Cnt in Get_LED_Controller_List()]  # v1.25
+    LED_PINNr_Arr = LED_PINNr_List.split()  # v1.25
+    if 0 <= DMX_LedChan < len(LED_PINNr_Arr):  # v1.25
+        LED_Pins.append(LED_PINNr_Arr[DMX_LedChan])  # v1.25
+    Used.append(('LED', ' '.join(LED_Pins)))  # v1.25
+    for Pin, Alias in Pins.items():  # v1.25
+        for Name, Lst in Used:  # v1.25
+            if not No_Duplicates_in_two_Lists(Name, Pin, str(Lst), 'Mainboard_LED(' + Alias + ')'):  # v1.25
+                return False  # v1.25
+    return True  # v1.25
 
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Dest_InpLst - ByRef 

@@ -1,5 +1,5 @@
 // Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
-//                den GPIO direkt. Zeilen mit '// v7.03'. Entfallen: nichts.
+//                den GPIO direkt. Zeilen mit '// v7.10'. Entfallen: nichts.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -2012,7 +2012,7 @@ void setup(){
   #if defined(Mainboard_LED16) || defined(Mainboard_LED_A0)
     FastPin<LED16_PIN>::setOutput();
   #endif
-  #if defined(MLL_MB_PINS)                                                                                    // v7.03: GPIOs aus Mainboard_LED mit Pin-Alias
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
     #define MLL_MB_PIN_SETUP(Pin, Input) pinMode(Pin, OUTPUT);
     MLL_MB_PINS(MLL_MB_PIN_SETUP)
   #endif
@@ -2199,7 +2199,7 @@ void Set_Mainboard_LEDs()
   #if defined(Mainboard_LED16)
     FAST_SET_MAINBOARDLED(16);
   #endif
-  #if defined(MLL_MB_PINS)                                                                                    // v7.03: GPIOs aus Mainboard_LED mit Pin-Alias
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
     #define MLL_MB_PIN_SET(Pin, Input) digitalWrite(Pin, MobaLedLib.Get_Input(Input) ? HIGH : LOW);
     MLL_MB_PINS(MLL_MB_PIN_SET)
   #endif
