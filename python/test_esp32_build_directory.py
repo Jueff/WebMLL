@@ -1,19 +1,24 @@
-# Datei-Version: 1.00 (2026-11-23) - test_esp32_build_directory.py
+# Datei-Version: 1.01 (2026-12-29) - test_esp32_build_directory.py
 # Name: test_esp32_build_directory.py
 # Path: test_esp32_build_directory.py
-# Version: 1.00
-# Last Update: 2026-11-23
-# Author: Harold Linke
+# Version: 1.01
+# Last Update: 2026-12-29
+# Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
 #   1.00 2026-11-23 Externe PlatformIO-Build-Pfade nach erfolgreichem ESP32-Build pruefen.
+#   1.01 2026-12-29 Jedes Projekt bekommt ein eigenes build_dir (Generator, Hilfsprojekte). Zeilen mit '# v1.01'
 import json  # v1.00
+import shutil  # v1.01
 import tempfile  # v1.00
 import unittest  # v1.00
 from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
 from unittest.mock import patch  # v1.00
 from headless import headless_esp32_ota as ota  # v1.00
+from headless import headless_hex_upload as hex_upload  # v1.01
+
+ROOT = Path(__file__).resolve().parent  # v1.01
 
 
 class BuildDirectoryTests(unittest.TestCase):  # v1.00
@@ -56,6 +61,29 @@ class BuildDirectoryTests(unittest.TestCase):  # v1.00
                 (build / "firmware.bin").unlink()  # v1.00
                 with self.assertRaisesRegex(ValueError, "ESP32-Dateien"):  # v1.00
                     ota.build_platformio_project(sketch, "pio", "", lambda line: None, config)  # v1.00
+
+
+class OwnBuildDirectoryTests(unittest.TestCase):  # v1.01
+    def test_generator_and_helper_projects_set_build_dir(self):  # v1.01
+        generator = (ROOT / "proggen/M08_ARDUINO.py").read_text(encoding="utf-8")  # v1.01
+        self.assertIn("writeText(fp2, '%s'" % hex_upload.BUILD_DIR_LINE, generator)  # v1.01
+        self.assertIn(hex_upload.BUILD_DIR_LINE, hex_upload.ini_text("nano_new").split("[env:")[0])  # v1.01
+
+    @unittest.skipUnless(shutil.which("pio"), "PlatformIO nicht im Suchpfad")  # v1.01
+    def test_platformio_resolves_separate_directories_in_shared_workspace(self):  # v1.01
+        with tempfile.TemporaryDirectory() as folder:  # v1.01
+            workspace = Path(folder).resolve() / "workspace"  # v1.01
+            found = []  # v1.01
+            with patch.dict(ota.os.environ, {"PLATFORMIO_BUILD_DIR": "", "PLATFORMIO_WORKSPACE_DIR": str(workspace)}):  # v1.01
+                for name in ("first", "second"):  # v1.01
+                    project = Path(folder).resolve() / name  # v1.01
+                    project.mkdir()  # v1.01
+                    (project / "platformio.ini").write_text(hex_upload.ini_text("nano_new"), encoding="utf-8")  # v1.01
+                    build = ota.platformio_build_directory(shutil.which("pio"), project).parent  # v1.01
+                    self.assertEqual(build.parent, workspace)  # v1.01
+                    self.assertTrue(build.name.startswith("build_%s-" % name), build.name)  # v1.01
+                    found.append(build)  # v1.01
+            self.assertNotEqual(*found)  # v1.01
 
 
 if __name__ == "__main__":  # v1.00

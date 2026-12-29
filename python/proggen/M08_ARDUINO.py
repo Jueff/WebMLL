@@ -1,12 +1,13 @@
-# Datei-Version: 1.82 (2026-12-29) - M08_ARDUINO.py
+# Datei-Version: 1.83 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.82
+# Version:        1.83
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.83  2026-12-29  platformio.ini: eigenes build_dir je Projektordner (build_<PROJECT_HASH>). Mit PLATFORMIO_WORKSPACE_DIR teilten sich alle Projekte den Ordner build, und PlatformIO löschte ihn beim Wechsel des Projekts. Zeile mit '# v1.83'
 #   1.82  2026-12-29  Issue 454: WiFiManager, LocoNet2 und AnalogScanner mit festem Stand (Commit) in der platformio.ini. Zeilen mit '# v1.82'
 #   1.81  2026-12-28  Issue 459: die PlatformIO-Umgebung zur Platine kommt überall aus PIO_Environment, eine unbekannte Platine wird gemeldet. Issue 461: nicht benutzte Funktion Create_Start_ESP32_Sub_Linux gelöscht. Zeilen mit '# v1.81'
 #   1.80  2026-12-28  Issues 424 und 425: nach „Ino-Programm nicht vorhanden“ kein Bauen mehr, Name des rechten Arduinos, Abbrechen bei der Frage zum rechten Arduino beendet das Hochladen. Zeilen mit '# v1.80'
@@ -963,6 +964,7 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '[platformio]', '\n')
     VBFiles.writeText(fp2, 'src_dir = LEDs_AutoProg', '\n')
     VBFiles.writeText(fp2, 'boards_dir = Boards', '\n')  # v1.46 (eigene Platine nanoatmega328full; unter Linux zaehlt die Schreibweise)
+    VBFiles.writeText(fp2, 'build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}', '\n')  # v1.83: eigener Build-Ordner je Projekt
     VBFiles.writeText(fp2, '    ', '\n')
     VBFiles.writeText(fp2, '[env]', '\n')
     VBFiles.writeText(fp2, 'framework = arduino', '\n')
