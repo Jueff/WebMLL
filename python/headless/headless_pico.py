@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-29) - headless_pico.py
+# Datei-Version: 1.12 (2026-12-29) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.11
+# Version:        1.12
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-29  picotool: fehlt das Arduino-Paket, wird das picotool von PlatformIO (Kernordner, Paket tool-picotool*) genommen. Zeilen mit '# v1.12'
 #   1.11  2026-12-29  picotool: mehrere Arduino-Ordner werden durchsucht (LOCALAPPDATA, USERPROFILE), die Meldung nennt sie. Zeilen mit '# v1.11'
 #   1.10  2026-12-29  Pico: flash_uf2 schreibt die UF2-Datei mit picotool (headless_process), das Kopieren auf das Laufwerk RPI-RP2 (copy_to_drive) entfällt. Zeilen mit '# v1.10'
 #   1.09  2026-12-29  Issue 330: Der Grund für einen Fehler beim Öffnen kommt aus serial_transport.open_error_kind, bei fehlendem Recht nennt die Meldung die Gruppe. Zeilen mit '# v1.09'
@@ -393,8 +394,14 @@ def picotool_search_dirs() -> list:  # v1.11
     return result  # v1.11
 
 
+def platformio_packages_dir() -> str:  # v1.12
+    """Paketordner von PlatformIO (Kernordner wie in headless_pio_cache.core_dir)"""  # v1.12
+    from headless import headless_pio_cache as HC  # v1.12
+    return os.path.join(HC.core_dir(), "packages")  # v1.12
+
+
 def picotool_exe() -> str:  # v1.11
-    """picotool aus dem Arduino-Paket rp2040 (gleicher Ort wie beim Pico-Upload); '' wenn es nicht da ist"""  # v1.11
+    """picotool aus dem Arduino-Paket rp2040, sonst aus den Paketen von PlatformIO; '' wenn es nicht da ist"""  # v1.12
     name = "picotool.exe" if platform.system() == "Windows" else "picotool"  # v1.11
     for arduino in picotool_search_dirs():  # v1.11
         base = os.path.join(arduino, "packages", "rp2040", "tools", "pqt-picotool")  # v1.11
@@ -403,6 +410,9 @@ def picotool_exe() -> str:  # v1.11
                 path = os.path.join(base, ver, name)  # v1.11
                 if os.path.isfile(path):  # v1.11
                     return path  # v1.11
+    for path in sorted(glob.glob(os.path.join(glob.escape(platformio_packages_dir()), "tool-picotool*", name)), reverse=True):  # v1.12
+        if os.path.isfile(path):  # v1.12
+            return path  # v1.12
     return ""  # v1.11
 
 
@@ -416,7 +426,7 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
     enter_boot_mode(serial_port=serial_port, wait_s=wait_s, log=say)  # v1.10  (tut nichts, wenn der Pico schon im Bootmodus ist)
     exe = picotool_exe()  # v1.10
     if exe == "":  # v1.10
-        raise RuntimeError("picotool wurde nicht gefunden (Arduino-Erweiterung rp2040, tools/pqt-picotool). Gesucht in: " + "; ".join(picotool_search_dirs()))  # v1.11
+        raise RuntimeError("picotool wurde nicht gefunden (Arduino-Erweiterung rp2040, tools/pqt-picotool, oder PlatformIO-Paket tool-picotool). Gesucht in: " + "; ".join(picotool_search_dirs() + [platformio_packages_dir()]))  # v1.12
     say("Firmware wird mit picotool geschrieben: " + os.path.basename(uf2_path))  # v1.10
     out = []  # v1.10
     try:  # v1.10

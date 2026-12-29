@@ -1,12 +1,13 @@
-# Datei-Version: 1.113 (2026-12-29) - options.py
+# Datei-Version: 1.114 (2026-12-29) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.113
+# Version:        1.114
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.114  2026-12-29  Pico: Während die Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window). Zeilen mit '# v1.114'
 #   1.113  2026-12-29  Issue 480: Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster Firmware installieren statt im Reiter WLAN (OTA). Zeilen mit '# v1.113'
 #   1.112  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
 #   1.111  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
@@ -1731,7 +1732,8 @@ class CUserForm_Options:
                 except Exception:                              # noqa: BLE001  # v1.47
                     logger.debug("Trennen vor der Firmware nicht moeglich", exc_info=True)  # v1.47
         try:  # v1.09
-            HP.flash_uf2(path, serial_port=serial_port, log=lambda text: logger.info("%s", text))  # v1.47
+            with wd.busy_window(tr("Die Firmware wird auf den Pico geschrieben. Bitte warten und den Pico nicht abziehen ..."), title):  # v1.114
+                HP.flash_uf2(path, serial_port=serial_port, log=lambda text: logger.info("%s", text))  # v1.47  # v1.114
         except RuntimeError as ex:  # v1.09
             P01.MsgBox(tr(str(ex)), vbCritical, title)  # v1.09
             return  # v1.09
