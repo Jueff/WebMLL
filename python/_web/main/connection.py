@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - connection.py
+# Datei-Version: 1.07 (2026-12-29) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.06
-# Last Update:    2026-12-28
+# Version:        1.07
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.06  2026-12-28  Nach dem Hochladen per USB (Nano, ESP32, Pico): 0,3 s statt 2 s warten, mindestens drei Versuche im Abstand 0,5 s (statt zwei mit 2 s); schlagen sie sofort fehl (Anschluss fehlt noch, Pico startet neu), weitere Versuche bis USB_RETRY_SECONDS (Pull Request 462, Jueff). Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Issue 65, Schritt 6: Verbinden nach der Wahl des Blatts statt mit Rückfrage. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
@@ -177,8 +178,13 @@ class Connection:
         if client is None:  # v4.26
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
+        from _web import web_dialogs as WD  # v1.07
+        bridge = WD.set_bridge(asyncio.get_running_loop(), client)  # v1.07: das Wartefenster der Chip-Prüfung braucht den Browserbezug
         with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
-            await run.io_bound(lambda: self._silent_connect(None, False, chip_check=True))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
+            try:  # v1.07
+                await run.io_bound(WD.in_own_context(lambda: self._silent_connect(None, False, chip_check=True)))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)  # v1.07
+            finally:  # v1.07
+                WD.clear_bridge(bridge)  # v1.07
             self.after_connect()  # v4.26
 
     async def connect_arduino(self):  # v2.01
@@ -294,6 +300,8 @@ class Connection:
                     # continue  # v4.14  # v1.03 (entfallen)
             for cp in HP.list_ports():  # v1.03
                 t = _M07.Classify_Port(cp)  # v4.14
+                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.07: nur der eigene Anschluss, sonst nicht raten
+                    t = _M07.Port_Type_For(cp, want_type)  # v1.07
                 if t:  # v4.14
                     cands.append((str(cp.device), t))  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14

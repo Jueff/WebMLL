@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-25) - headless_sheet_settings.py
+# Datei-Version: 1.01 (2026-12-28) - headless_sheet_settings.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_sheet_settings.py
 # Path:           headless/headless_sheet_settings.py
-# Version:        1.00
-# Last Update:    2026-11-25
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Neue Einstellung des Blattes 'ESP32 mit CH340 oder FTDI bei der Suche erkennen' (usb_serial_detection, esp32_options['usb_serial'], Vorgabe aus). Zeilen mit '# v1.01'
 #   1.00  2026-11-25  Neu: Einstellungen der Hauptplatine (Optionen, Reiter Lichtmaschine -> Einstellungen) im Blatt. 'Lichtsensor aktivieren' und 'Schaltzustaende
 #                     speichern' sind Makrozeilen des Blattes (#define READ_LDR, #define ENABLE_STORE_STATUS()): sie werden hier gesetzt (Zeile einfuegen oder eine
 #                     ausgeschaltete/versteckte Zeile einschalten) und entfernt (Zeilen loeschen). Die frueheren Schluessel 'ldr' und 'store_status' in esp32_options
@@ -72,6 +73,12 @@ def is_set(key: str, sheet=None) -> bool:
     if any(active for _r, active in macro_rows(key, ws)):
         return True
     return (getattr(ws, "esp32_options", None) or {}).get(key) is True
+
+
+def usb_serial_detection(sheet=None) -> bool:  # v1.01
+    """Einstellung des Blattes 'ESP32 mit CH340 oder FTDI bei der Suche erkennen' (ESP32-Geräteoptionen), Vorgabe aus"""
+    ws = sheet or _modules()[0].ActiveSheet  # v1.01
+    return (getattr(ws, "esp32_options", None) or {}).get("usb_serial") is True  # v1.01
 
 
 def set_macro(key: str, value: bool, sheet=None, description: str | None = None) -> bool:

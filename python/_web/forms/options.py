@@ -1,12 +1,13 @@
-# Datei-Version: 1.108 (2026-12-28) - options.py
+# Datei-Version: 1.109 (2026-12-29) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.108
-# Last Update:    2026-12-28
+# Version:        1.109
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.109  2026-12-28  ESP32-Geräteoptionen: Haken 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', im Blatt gespeichert. Zeilen mit '# v1.109'
 #   1.108 2026-12-28  Vor dem Schließen des Fensters fragt das Programm nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (Wunsch von Harold, 7.01). Zeilen mit '# v1.108'
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
@@ -492,6 +493,9 @@ async def _options_async(spec: dict, st: dict):
                         OLED_TYP_DEFAULT = 2  # v1.73: wie in ESP32Extensions.h (#define OLED_TYP 2 = 0,96" an der ESP32-Hauptplatine)
                         start_typ = esp_settings.get("oled_typ", OLED_TYP_DEFAULT) if esp_settings.get("oled_typ", OLED_TYP_DEFAULT) in oled_types else OLED_TYP_DEFAULT  # v1.72  # v1.73
                         oled_typ = ui.select(oled_types, value=start_typ, label=tr("Displaytyp")).props("outlined dense" if compact else "").classes("w-56" if compact else "w-64")  # v1.72
+                        usb_cb = ui.checkbox(tr("ESP32 mit CH340 oder FTDI bei der Suche erkennen"), value=esp_settings.get("usb_serial") is True).props("dense").classes("q-py-xs")  # v1.109
+                        usb_cb.tooltip(tr("Mit Haken sucht das Programm eine ESP32-Platine auch an Anschlüssen mit CH340, CH341, FTDI oder CH9102. Derselbe USB-Chip sitzt auch auf Arduino Nano, deshalb wird bei Bedarf der Chip geprüft (das Gerät startet dabei neu). Wird im Blatt gespeichert. Vorgabe: aus."))  # v1.109
+                        usb_cb.on_value_change(lambda e: vals.__setitem__("esp32_options", {**vals["esp32_options"], "usb_serial": bool(e.value)}))  # v1.109
                         # ldr/store (Lichtsensor, Zustaende speichern) stehen jetzt auf der Hauptseite (Einstellungen)  # v1.52
                     with ui.column().classes("items-center gap-0" if compact else "items-center gap-1"):  # v1.30  # v1.59
                         if not compact:  # v1.59: auf der Hauptseite steht die Ueberschrift als Tooltip
