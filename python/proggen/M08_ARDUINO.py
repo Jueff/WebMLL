@@ -1,13 +1,13 @@
-# Datei-Version: 1.84 (2026-12-29) - M08_ARDUINO.py
+# Datei-Version: 1.83 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.84
+# Version:        1.83
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.84  2026-12-29  platformio.ini: eigenes build_dir je Projektordner (build_<PROJECT_HASH>). Mit PLATFORMIO_WORKSPACE_DIR teilten sich alle Projekte den Ordner build, und PlatformIO löschte ihn beim Wechsel des Projekts. Zeile mit '# v1.84'
+#   1.83  2026-12-29  platformio.ini: eigenes build_dir je Projektordner (build_<PROJECT_HASH>). Mit PLATFORMIO_WORKSPACE_DIR teilten sich alle Projekte den Ordner build, und PlatformIO löschte ihn beim Wechsel des Projekts. Zeile mit '# v1.83'
 #   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
 #   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
@@ -971,7 +971,7 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '[platformio]', '\n')
     VBFiles.writeText(fp2, 'src_dir = LEDs_AutoProg', '\n')
     VBFiles.writeText(fp2, 'boards_dir = Boards', '\n')  # v1.46 (eigene Platine nanoatmega328full; unter Linux zaehlt die Schreibweise)
-    VBFiles.writeText(fp2, 'build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}', '\n')  # v1.84: eigener Build-Ordner je Projekt
+    VBFiles.writeText(fp2, 'build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}', '\n')  # v1.83: eigener Build-Ordner je Projekt
     VBFiles.writeText(fp2, '    ', '\n')
     VBFiles.writeText(fp2, '[env]', '\n')
     VBFiles.writeText(fp2, 'framework = arduino', '\n')
