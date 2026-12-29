@@ -1,4 +1,4 @@
-Datei-Version: 1.321 (2026-12-29) - HOC_intern.md
+Datei-Version: 1.322 (2026-12-29) - HOC_intern.md
 Stand: Version 7.13
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -22,7 +22,9 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Nicht umgesetzt:** 93 (Signatur), 264 und 268 (Geräteauswahl und Menü zusammenführen), 461 (lange Funktionen teilen).
 
-**Prüfung.** Gesamtlauf mit 204 Testdateien: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner), `test_sprachcode` ist einzeln in Ordnung. Firmware-Build-Test (nur Übersetzen, im Container): 15 von 17 im ersten Lauf in Ordnung, die beiden OTA-Varianten (ESP32, ESP32-S3) scheiterten an der neuen WLAN-Abfrage (Makro `sec` in `MobaLedLib.h` gegen `esp_wifi.h`) und laufen nach der Korrektur. Dazu die minimale ESP32-Firmware über `build_platformio_project`. Das Programm des DCC-Arduinos (`23_A.DCC_Interface.ino`) gehört nicht zu diesem Test, die Hex-Dateien stammen aus Pull Request 492. **Nicht geprüft:** echte Hardware.
+**Prüfung.** Gesamtlauf mit 204 Testdateien: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner), `test_sprachcode` ist einzeln in Ordnung. Firmware-Build-Test (nur Übersetzen, im Container): 15 von 17 im ersten Lauf in Ordnung, die beiden OTA-Varianten (ESP32, ESP32-S3) scheiterten an der neuen WLAN-Abfrage (Makro `sec` in `MobaLedLib.h` gegen `esp_wifi.h`) und laufen nach der Korrektur. Dazu die minimale ESP32-Firmware über `build_platformio_project`. Das Programm des DCC-Arduinos (`23_A.DCC_Interface.ino`) gehört nicht zu diesem Test, die Hex-Dateien stammen aus Pull Request 492. Harold hat am 2026-12-29 geprüft: Übertragen und Verbinden mit Nano, ESP32 und Pico, „WLAN über USB einrichten“ und das schnelle Update nach der ersten DCC-Adresse (ESP32, Pico). **Nicht geprüft:** rechter Arduino, ESP32-S3, Zugriff vom iPad.
+
+**Test-Release V4.1.0-7.13.** Enthält 7.03 bis 7.13, kein neuer Programmcode. Gesamtlauf mit deutscher Spracheinstellung: rot ist nur `test_dyn_config_ext`. Update von V4.0.1 und 7.02 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 243 und 2 Dateien gelöscht, die Prüfliste stimmt danach.
 
 **Neue Punkte für die Checkliste:**
 - ESP32 mit neuer Firmware, WLAN eingerichtet: „WLAN über USB einrichten“ zeigt WLAN-Name und IP-Adresse. Ohne erreichbares WLAN erscheint die Liste der WLANs.
@@ -42,7 +44,9 @@ Pfade beziehen sich auf den Ordner `python`.
 | `csv/Languages.csv` | | acht neue Texte |
 | `test_issues_713.py` | 1.00 | neu |
 | `test_esp32_ota_ablauf.py`, `test_esp32_build_directory.py`, `test_dyn_config_wlan.py`, `test_pico_driver.py` | 1.04, 1.02, 1.14, 1.05 | angepasst |
-| `wiki/webmobaledlib/ota.txt`, `seiten_update.txt` | 1.17, 1.51 | 479, 480 |
+| `wiki/webmobaledlib/ota.txt`, `seiten_update.txt` | 1.17, 1.52 | 479, 480 |
+| `install/BETATEST_Checkliste.md` | 5.04 | Punkte 750 bis 785 zu 7.03 bis 7.13 |
+| `install/ANLEITUNG_Installation.md` | 7.13 | Version |
 | `webmobaledlib.py` | 7.13 | VERSION, REQUIRED_FILES |
 
 ## 7.12 (2026-12-29): Version des rechten Arduino (Pull Request 492)
