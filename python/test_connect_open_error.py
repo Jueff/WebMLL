@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-28) - test_connect_open_error.py
+# Datei-Version: 1.01 (2026-12-28) - test_connect_open_error.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_connect_open_error.py
 # Path:           test_connect_open_error.py
-# Version:        1.00
-# Last Update:    2026-11-28
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Version 7.05 (Issue 430): der gewählte Anschluss wird über connect verbunden. Zeilen mit '# v1.01'
 #   1.00  2026-11-28  Neu: Verbinden scheitert beim Oeffnen: Geraeteauswahl ohne Rueckfrage, wenn der Anschluss fehlt; Ja/Nein mit Grund, wenn er vorhanden ist (web_serial 1.34)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_connect_open_error.py  (mit dem Python von venv_web: braucht pyserial)
@@ -99,17 +100,14 @@ class OpenErrorTests(unittest.TestCase):
         ctl = Ctl()
         self.dialog_result = (True, "COM5")
         tried = []
-        original = ctl._connect
 
         def spy(port=None):
             tried.append(port)
-            if port == "COM5":
-                return True
-            return original(port)
-        ctl._connect = spy
+            return True  # v1.01
+        ctl.connect = spy  # v1.01
         with mock.patch("serial.tools.list_ports.comports", comports("COM5")):
             self.assertTrue(ctl._connect("COM3"))
-        self.assertEqual(tried, ["COM3", "COM5"])
+        self.assertEqual(tried, ["COM5"])  # v1.01
 
     def test_missing_port_quiet_no_dialog(self):
         ctl = Ctl()

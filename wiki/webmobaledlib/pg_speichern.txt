@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.14 (2026-12-16), gilt für Version 6.36//
+//Seitenstand 1.16 (2026-12-28), gilt für Version 7.06//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -7,6 +7,9 @@ Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie a
 
   * Beim **Beenden** (Knopf **Beenden** oder Menü //Datei → Beenden …//) fragt das Programm: **Speichern und beenden**, **Beenden ohne Speichern** oder **Abbrechen**. Wähle normalerweise **Speichern und beenden**: Dann sind deine Tabellen und Einstellungen beim nächsten Start wieder da.
   * Zwischendurch macht das Programm eine **Zwischensicherung**, wenn du etwas geändert hast und eine Weile nicht weiterarbeitest. Oben rechts im Menü steht dann „Zwischengespeichert <Uhrzeit>“. Wurde das Programm einmal **nicht normal beendet** (Absturz, Stromausfall, Browserfenster geschlossen), fragt es beim nächsten Start mit der Meldung **„Gesicherter Stand gefunden“**, ob die Zwischensicherung wiederhergestellt werden soll. Mit **Verwerfen** bleibt der gespeicherte Stand. Diese Meldung lässt sich nicht abschalten.
+  * Speichern, **Strg+S** und die Zwischensicherung umfassen seit 7.03 auch die **Muster des Timeline Editors**. **Inkrementell speichern** sichert nur die Blätter des Programm Generators.
+  * Lässt sich **nicht speichern** (Datenträger voll, keine Schreibrechte), meldet das Programm den Fehler. Der zuletzt gespeicherte Stand bleibt erhalten (seit 7.03).
+  * Ist eine gespeicherte Datei **beschädigt**, meldet das Programm das und hebt sie im Datenordner unter dem Namen **<Datei>.defekt_<Datum>_<Uhrzeit>** auf, statt sie zu überschreiben (seit 7.03). Lade dann mit //Datei → Sicherungsdatei öffnen …// eine frühere Sicherung. Die aufgehobene Datei kannst du bei einer Frage im Forum mitschicken.
   * Mit //Datei → Jetzt zwischenspeichern// löst du die Zwischensicherung selbst aus.
   * Mit **Strg+S** (oder //Datei → Speichern//) speicherst du wie im Excel-Programm **dauerhaft**: Beendest du danach mit „Beenden ohne Speichern“, ist beim nächsten Start dieser Stand wieder da. Die Zwischensicherung wird dabei nicht gebraucht. **Strg+Z** macht rückgängig, **Strg+Y** oder **Strg+Umschalt+Z** wiederholt, überall auf der Seite (nicht beim Tippen in einem Feld).
   * **Beenden ohne Speichern** hebt die nicht gespeicherten Änderungen auf. Beim nächsten Start fragt das Programm einmal mit der Meldung **„Sicherungskopie gefunden“** („Die letzte Sitzung wurde mit Beenden ohne Speichern beendet … Möchtest du sie doch wieder laden?“, seit 4.02, neu formuliert in 6.03). Mit **Nein** beginnst du mit dem gespeicherten Stand. Wer diese Frage nicht möchte, schaltet sie unter //Einstellungen, Allgemein// mit dem Haken **Nach „Beenden ohne Speichern“ beim Start fragen** aus (seit 6.03).
@@ -68,7 +71,9 @@ Du hast MobaLedLib Studio auf zwei PCs, zum Beispiel im Büro und an der Anlage?
 
 **Was enthalten ist:** die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten.
 
-**Was nicht enthalten ist:** das Passwort und der Zugriff aus dem Netz, die Protokolle und der **USB-Anschluss**. Sie gehören zum jeweiligen PC. Wähle den USB-Anschluss und das Board am anderen PC einmal neu, am einfachsten mit //Board und USB Port erkennen//.
+**OTA-Passwörter** der LichtMaschinen kommen seit 7.06 nur mit, wenn du den Haken //OTA-Passwörter der LichtMaschinen mitnehmen// setzt. Sie stehen dann **lesbar** in der ZIP-Datei: Gib diese Datei nicht weiter. Ohne Haken bleiben Passwörter erhalten, die es auf dem anderen PC schon gibt, neue trägst du dort einmal ein.
+
+**Was nicht enthalten ist:** das Passwort der Oberfläche und der Zugriff aus dem Netz, die Protokolle und der **USB-Anschluss**. Sie gehören zum jeweiligen PC. Wähle den USB-Anschluss und das Board am anderen PC einmal neu, am einfachsten mit //Board und USB Port erkennen//.
 
 **Gut zu wissen:**
   * Die vorhandenen Einstellungen des anderen PCs werden vorher gesichert (die letzten drei Sicherungen bleiben im Datenordner, Ordner //settings_backup_…//).

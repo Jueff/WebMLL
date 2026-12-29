@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-24) - M06_Write_Header_SW.py
+# Datei-Version: 1.24 (2026-12-28) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.23
-# Last Update:    2026-12-24
+# Version:        1.24
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-28  Issue 422: Meldung, wenn mehr Schalter und Variablen gemeldet werden sollen, als in eine Nachricht passen. Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
@@ -130,6 +131,7 @@ LED_PINNr_List = String()
 Read_LDR = Boolean()
 Use_WS2811 = Boolean()
 Store_Status_Enabled = Boolean()
+MAX_SEND_INPUTS = 1778                # wie MLL_MAX_SEND_INPUTS in MLLDynConfig.h: die Länge der Nachricht passt sonst nicht in ein Byte  # v1.24
 Switch_Damping_Fact = String()
 USE_ATTiny_CAN_GBM = Boolean()
 ATTINY_GBM_CHECK_ERROR = Boolean()
@@ -1387,6 +1389,9 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
     # 21.03.23 Juergen write also TOTAL_...
     if Min_Channel != 99999999:
         Total_Send_Inputs = To_Eight(Used_AButton_Channels * 16) + To_Eight(CTR_Channels_1 * List_Lenght(But_Inp_List_1)) + To_Eight(CTR_Channels_2 * List_Lenght(But_Inp_List_2)) + SwitchD_InpCnt + List_Lenght(DstVar_List)  # v1.10
+        if Total_Send_Inputs > MAX_SEND_INPUTS and (M42.Active() or 'define SEND_INPUTS' in str(M06.ConfigTxt)):  # v1.24
+            P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Es können höchstens #1# Schalter und Variablen gemeldet werden, in den Tabellen sind es #2#.'), '#1#', str(MAX_SEND_INPUTS)), '#2#', str(Total_Send_Inputs)), vbCritical, M09.Get_Language_Str('Fehler: Anzahl der Eingänge zu groß'))  # v1.24
+            return False, Channel  # v1.24
         if M42.Active():  # v1.10: Start und Anzahl kommen aus der Konfigurationsdatei, in der Firmware steht nur der Schalter
             VBFiles.writeText(fp, '#define ENABLE_SEND_INPUT                         // Send_Inputs() is part of the firmware. Start address and number of the inputs are loaded from the configuration file', '\n')  # v1.10
             VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.10

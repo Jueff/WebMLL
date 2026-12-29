@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-13) - run_tests.py
+# Datei-Version: 1.01 (2026-12-28) - run_tests.py
 # ----------------------------------------------------------------------------------------------
 # Name:           run_tests.py
 # Path:           run_tests.py
-# Version:        1.00
-# Last Update:    2026-12-13
-# Author:         J체rgen Winkler
+# Version:        1.01
+# Last Update:    2026-12-28
+# Author:         J체rgen Winkler, Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 455: Warnung, wenn andere Paketversionen installiert sind als in install/constraints-web.txt. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: ein gemeinsamer Aufruf f체r alle test_*.py (Windows, Linux, Raspberry Pi, macOS)
 # ----------------------------------------------------------------------------------------------
 """Alle Tests des Projekts mit einem Aufruf:
@@ -22,12 +23,36 @@ Server f체r den Browser starten (ui.run, ohne unittest), werden als 'Handtest' �
 R체ckgabewert: 0, wenn alle bestanden haben, sonst 1."""
 import argparse
 import glob
+import importlib.metadata  # v1.01
 import os
+import re  # v1.01
 import subprocess
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def package_differences(path: str = "", installed=None, python=None) -> list:  # v1.01
+    """Zeilen zu den Paketen, deren installierte Version von install/constraints-web.txt abweicht. Nicht installierte Pakete z채hlen nicht."""  # v1.01
+    installed = installed or importlib.metadata.version  # v1.01
+    python = python or sys.version_info[:2]  # v1.01
+    result = []  # v1.01
+    with open(path or os.path.join(HERE, "install", "constraints-web.txt"), encoding="utf-8") as handle:  # v1.01
+        for line in handle:  # v1.01
+            found = re.match(r'([A-Za-z0-9_.-]+)==([^;\s]+)\s*(?:;\s*python_version\s*(>=|<)\s*"(\d+)\.(\d+)")?', line)  # v1.01
+            if not found:  # v1.01
+                continue  # v1.01
+            name, wanted, sign, major, minor = found.groups()  # v1.01
+            if sign and (python >= (int(major), int(minor))) != (sign == ">="):  # v1.01
+                continue  # v1.01
+            try:  # v1.01
+                version = installed(name)  # v1.01
+            except importlib.metadata.PackageNotFoundError:  # v1.01
+                continue  # v1.01
+            if version != wanted:  # v1.01
+                result.append("%s %s (Anwender: %s)" % (name, version, wanted))  # v1.01
+    return result  # v1.01
 
 
 def run_one(name: str, timeout: int):
@@ -57,6 +82,9 @@ def main(argv=None) -> int:
     names = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(HERE, "test_*.py")))
     if args.filter:
         names = [n for n in names if any(part.lower() in n.lower() for part in args.filter)]
+    differences = package_differences()  # v1.01
+    if differences:  # v1.01
+        print("WARNUNG: Andere Paketversionen als beim Anwender (install/constraints-web.txt): " + ", ".join(differences), flush=True)  # v1.01
     failed = []
     start = time.time()
     for name in names:

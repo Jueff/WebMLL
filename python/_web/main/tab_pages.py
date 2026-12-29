@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - tab_pages.py
+# Datei-Version: 1.01 (2026-12-28) - tab_pages.py
 # ----------------------------------------------------------------------------------------------
 # Name:           tab_pages.py
 # Path:           _web/main/tab_pages.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issues 417 und 419: Bezugsstand der Muster, Meldung bei unlesbaren Mustern. Zeilen mit '# v7.03'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Reiter: Behaelter der Reiter anlegen, Seiten beim ersten Oeffnen aufbauen, Wechsel des Reiters
@@ -177,11 +178,14 @@ class TabPages:
         with self.patt_container:  # v1.39
             try:  # v1.39
                 from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v1.39  erst hier: nach dem Laden der Excel-Schicht
-                from _web import web_timeline  # v6.28
+                from _web import web_file_problems, web_timeline  # v6.28  # v7.03
                 if _PATT["page"] is None:  # v1.39
                     _PATT["page"] = HeadlessPatternGeneratorPage(self.page.ctrl)  # v1.39
                 self.patt_state["view"] = web_timeline.build(self.page.ctrl, _PATT["page"], lambda: font_scales(self.page.ctrl)["grid"], offer_download=self.page.offer_download)  # v1.60  # v6.28  # v6.74
                 self.patt_state["view"].mux_to_generator = lambda: self.page.tabs.set_value("pg")  # v6.42
+                self.page.saving.remember_loaded(_PATT["page"].workbook)  # v7.03: Bezug für „geändert“
+                for text in web_file_problems.take_texts():  # v7.03: Muster nicht lesbar
+                    ui.notify(text, type="negative", timeout=0, close_button="OK", multi_line=True)  # v7.03
             except Exception:  # noqa: BLE001  # v1.39
                 logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
                 ui.label("Der Timeline Editor konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe \u2192 Logfile anzeigen).").classes("text-negative")  # v1.39

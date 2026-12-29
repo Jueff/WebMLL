@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-28) - Tabelle2.py
+# ----------------------------------------------------------------------------------------------
+# Name:           Tabelle2.py
+# Path:           proggen/Tabelle2.py
+# Version:        1.00
+# Last Update:    2026-12-28
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-28  Kopf eingefügt; Issue 460: Del_Button_Click gelöscht (nicht benutzt)
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import proggen.M06_Write_Header as M06
@@ -123,11 +134,6 @@ def Hide_Button_Click():
 def Insert_Button_Click():
     Button_Pressed_Proc()
     proggen.M23_Add_Move_Del_Row.Proc_Insert_Line()
-
-def Del_Button_Click():
-    #-----------------------------
-    Button_Pressed_Proc()
-    proggen.M23_Add_Move_Del_Row.Proc_Del_Row()
 
 def Move_Button_Click():
     #------------------------------

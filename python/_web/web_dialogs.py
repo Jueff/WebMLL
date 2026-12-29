@@ -1,13 +1,14 @@
-# Datei-Version: 1.26 (2026-12-27) - web_dialogs.py
+# Datei-Version: 1.27 (2026-12-29) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.26
-# Last Update:    2026-12-27
+# Version:        1.27
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.26  2026-12-27  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter (Zeilen mit '# v1.26')
+#   1.27  2026-12-29  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter (Zeilen mit '# v1.27')
+#   1.26  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang (set_bridge, clear_bridge), Dialoge erscheinen immer im Fenster ihres Vorgangs. Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
@@ -45,7 +46,9 @@ Pro Befehl:  web_dialogs.set_bridge(loop, client) vor dem Start des Worker-Threa
 from __future__ import annotations
 
 import asyncio
-import contextlib  # v1.26
+import contextlib  # v1.27
+import contextvars  # v1.26
+import functools  # v1.26
 import logging
 import threading
 
@@ -69,7 +72,24 @@ ICONS = {vbCritical: ("error", "negative"), vbQuestion: ("help", "primary"),
 
 DIALOG_TIMEOUT = 3600          # Sekunden; danach gilt der Dialog als abgebrochen
 
-_bridge: dict = {"loop": None, "client": None}
+# _bridge: dict = {"loop": None, "client": None}  # v1.26 (entfallen)
+_own_bridge: contextvars.ContextVar = contextvars.ContextVar("mll_dialog_bridge", default=None)      # Bezug des eigenen Vorgangs  # v1.26
+_bridges: list = []                                       # Bezüge aller laufenden Vorgänge, der neueste zuletzt  # v1.26
+
+
+class _Bridge(dict):  # v1.26
+    """Bezug zum Browserfenster: der des eigenen Vorgangs, in Threads ohne eigenen Bezug der zuletzt gesetzte"""  # v1.26
+
+    def __getitem__(self, key):  # v1.26
+        own = _own_bridge.get()  # v1.26
+        return own[key] if own is not None else dict.__getitem__(self, key)  # v1.26
+
+    def get(self, key, default=None):  # v1.26
+        own = _own_bridge.get()  # v1.26
+        return own.get(key, default) if own is not None else dict.get(self, key, default)  # v1.26
+
+
+_bridge = _Bridge(loop=None, client=None)  # v1.26
 
 # Fenster am unteren Rand (seamless, position=bottom) werden vom Rand abgehoben: Auf manchen Systemen verdeckt die Taskleiste von Windows die untere Kante
 # des Browserfensters (auch im Vollbild), und das Fenster sah aus, als gehe es unten weiter. Etwa 3 rem plus 2 % der Fensterhoehe.
@@ -115,11 +135,29 @@ def default_result(msg_type: int) -> int:
 
 # --------------------------------------------------------------------------- Bruecke
 def set_bridge(loop, client):
-    _bridge["loop"], _bridge["client"] = loop, client
+    # _bridge["loop"], _bridge["client"] = loop, client  # v1.26 (entfallen)
+    """Bezug für den Vorgang, der jetzt beginnt. Den Worker mit in_own_context starten, danach clear_bridge mit der Rückgabe aufrufen."""  # v1.26
+    own = {"loop": loop, "client": client}  # v1.26
+    _bridges.append(own)  # v1.26
+    _own_bridge.set(own)  # v1.26
+    _bridge.update(own)  # v1.26
+    return own  # v1.26
 
 
-def clear_bridge():
-    _bridge["loop"] = _bridge["client"] = None
+# def clear_bridge():  # v1.26 (entfallen)
+    # _bridge["loop"] = _bridge["client"] = None  # v1.26 (entfallen)
+def clear_bridge(own=None):  # v1.26
+    """Bezug eines Vorgangs entfernen, die Bezüge anderer Vorgänge bleiben. Ohne Angabe: der des eigenen Vorgangs"""  # v1.26
+    own = own if own is not None else _own_bridge.get()  # v1.26
+    _bridges[:] = [b for b in _bridges if b is not own]  # v1.26
+    if _own_bridge.get() is own:  # v1.26
+        _own_bridge.set(None)  # v1.26
+    _bridge.update(_bridges[-1] if _bridges else {"loop": None, "client": None})  # v1.26
+
+
+def in_own_context(fn):  # v1.26
+    """fn so verpacken, dass der Bezug dieses Vorgangs auch im Worker-Thread gilt (run.io_bound gibt ihn nicht weiter)"""  # v1.26
+    return functools.partial(contextvars.copy_context().run, fn)  # v1.26
 
 
 def bridge_usable() -> bool:
@@ -200,22 +238,22 @@ def show_busy(text, title=""):  # v1.08
     return call_in_loop(_go, default=None)  # v1.08
 
 
-@contextlib.contextmanager  # v1.26
-def busy_window(text, title=""):  # v1.26
+@contextlib.contextmanager  # v1.27
+def busy_window(text, title=""):  # v1.27
     """show_busy als with-Block: aus jedem Thread aufrufbar, ohne Seite ohne Anzeige; eine fehlende Anzeige bricht die Aktion nie ab"""
-    handle = None  # v1.26
-    try:  # v1.26
-        if bridge_usable():  # v1.26
-            handle = show_busy(text, title)  # v1.26
-    except Exception:  # noqa: BLE001  # v1.26
-        logger.debug("Wartefenster nicht gezeigt", exc_info=True)  # v1.26
-    try:  # v1.26
-        yield handle  # v1.26
-    finally:  # v1.26
-        try:  # v1.26
-            hide_busy(handle)  # v1.26
-        except Exception:  # noqa: BLE001  # v1.26
-            logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.26
+    handle = None  # v1.27
+    try:  # v1.27
+        if bridge_usable():  # v1.27
+            handle = show_busy(text, title)  # v1.27
+    except Exception:  # noqa: BLE001  # v1.27
+        logger.debug("Wartefenster nicht gezeigt", exc_info=True)  # v1.27
+    try:  # v1.27
+        yield handle  # v1.27
+    finally:  # v1.27
+        try:  # v1.27
+            hide_busy(handle)  # v1.27
+        except Exception:  # noqa: BLE001  # v1.27
+            logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.27
 
 
 def update_busy(handle, text) -> None:  # v1.18

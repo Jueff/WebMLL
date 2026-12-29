@@ -1,12 +1,14 @@
-# Datei-Version: 1.05 (2026-12-25) - saving.py
+# Datei-Version: 1.07 (2026-12-28) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.05
-# Last Update:    2026-12-25
+# Version:        1.07
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 435: OTA-Passwörter kommen nur mit Haken in die ZIP. Issue 434: nicht abgeholte Dateien verfallen. Zeilen mit '# v1.07'
+#   1.06  2026-12-28  Issues 416, 417 und 419: Strg+S und Zwischensicherung mit den Mustern des Timeline Editors, nach einem Ladefehler fragt das Beenden. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.75 (Issue 234): area_snapshot (Stand der Arbeitsmappen fuer einen Arbeitsbereich) aus build_page() uebernommen
 #   1.04  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.73 (Issue 234): Rueckgaengig und Wiederholen ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.03'
@@ -45,10 +47,19 @@ _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at":
              "sig_clean": None}  # v6.22: sig_clean = Signatur des geladenen bzw. zuletzt dauerhaft gespeicherten Stands (None: noch nicht festgehalten, False: nach dem Wiederherstellen nie unveraendert, bis gespeichert wird)
 AUTOSAVE_IDLE = 3.0          # Sekunden Ruhe nach der letzten Aenderung
 AUTOSAVE_INTERVAL = 30.0     # frueheste Zeit zwischen zwei Sicherungen
+OTHER_WORKBOOKS = ("PatternWorkbook",)  # v1.06: Mappen neben der des Programm Generators, die erst später geladen werden
 INCR_KEY = "IncrementalSave"  # Konfiguration: {Workbook-Datei: {"dir": Ordner, "base": Basisname}}
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Kennung -> Pfad (mll_drop in webmobaledlib.py legt sie ab, on_drop laedt sie)
 _DROPPED: dict = {}
+DROP_SECONDS = 120.0  # so lange bleibt eine abgelegte Datei liegen, wenn der Browser sie nicht abholt  # v1.07
+
+
+def discard_dropped(token):  # v1.07
+    """Abgelegte Datei verwerfen, die nicht geladen wurde"""  # v1.07
+    path = _DROPPED.pop(token, None)  # v1.07
+    if path:  # v1.07
+        shutil.rmtree(os.path.dirname(path), ignore_errors=True)  # v1.07
 
 
 class Saving:
@@ -64,7 +75,78 @@ class Saving:
         return os.path.splitext(self.main_workbook_file())[0] + ".autosave.json"
 
     def workbook_signature(self):
-        return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items())), tuple(sorted((getattr(s, "esp32_wlan", None) or {}).items()))) for s in list(self.page.wb.sheets))  # v6.35: auch die WLAN/OTA-Einstellungen (Issue 191)
+        # return tuple((id(s), s.tksheet.version, ...) for s in list(self.page.wb.sheets))  # v1.06 (entfallen, unten um die übrigen Mappen ergänzt)
+        return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items())), tuple(sorted((getattr(s, "esp32_wlan", None) or {}).items()))) for s in list(self.page.wb.sheets)) + self.changed_in_others()  # v6.35: auch die WLAN/OTA-Einstellungen (Issue 191)  # v1.06
+
+    # ------------------------------------------------------------------ Mappe des Timeline Editors (v1.06, Issue 419)
+    # Sie wird erst mit dem Reiter geladen. Verglichen wird der Inhalt: Anzeigen und Neuberechnen erhöhen die Version der Blätter auch ohne Änderung.
+    def other_workbooks(self) -> list:
+        """Geladene Arbeitsmappen außer der des Programm Generators"""
+        import ExcelAPI.XLA_Application as P01
+        return [w for w in list(P01.Workbooks.getlist()) if w is not self.page.wb]     # getlist: der Iterator von Workbooks ist nicht für mehrere Threads gedacht
+
+    def workbook_file(self, name):
+        return os.path.join(self.page.ctrl.data_dir, userdata.flat(self.page.ctrl.tempworkbookFilname) + "_" + name + ".json")
+
+    @staticmethod
+    def contents(w) -> tuple:
+        """Inhalt der Blätter einer Mappe: (Name, Prüfsumme) je Blatt, in der Reihenfolge der Reiter"""
+        result = []
+        for s in list(w.sheets):
+            if not (s.Datasheet or s.Configsheet):
+                continue
+            cached = getattr(s, "_saved_data_sum", None)
+            version = s.tksheet.version
+            if cached is None or cached[0] != version:
+                cached = s._saved_data_sum = (version, hash(json.dumps(s.tksheet.get_data(s.tksheet.span("")), default=str)))
+            rest = (getattr(s, "persistent_controls_dict", None), getattr(s, "tab_color", ""), getattr(s, "user_hidden", False))
+            result.append((s.Name, cached[1], hash(json.dumps(rest, default=str))))
+        return tuple(result)
+
+    def remember_loaded(self, w):
+        """Der Stand nach dem Laden ist der Bezug für „geändert“ (nur beim ersten Mal, nicht für jedes Browserfenster)"""
+        if getattr(w, "saved_contents", None) is None:
+            w.saved_contents = self.contents(w)
+
+    def changed_in_others(self) -> tuple:
+        """Leer, solange die übrigen Mappen den gespeicherten Stand haben"""
+        result = ()
+        for w in self.other_workbooks():
+            now = self.contents(w)
+            if getattr(w, "saved_contents", None) not in (None, now):
+                result += ((w.Name, now),)
+        return result
+
+    def save_others(self, suffix):
+        """Geänderte übrige Mappen neben ihre Hauptdatei schreiben (suffix ".autosave.json" oder ".discarded.json"). Ist eine Mappe unverändert, ist ihre Sicherung veraltet."""
+        for w in self.other_workbooks():
+            path = os.path.splitext(self.workbook_file(w.Name))[0] + suffix
+            if getattr(w, "saved_contents", None) not in (None, self.contents(w)):
+                w.Save(filename=path)
+            elif os.path.exists(path):
+                os.remove(path)
+
+    def side_files(self, suffix) -> list:
+        """Vorhandene Sicherungen der übrigen Mappen: [(Name der Mappe, Pfad)]. Auch ohne geladene Mappe, zum Beispiel nach einem Absturz."""
+        found = []
+        for name in OTHER_WORKBOOKS:
+            path = os.path.splitext(self.workbook_file(name))[0] + suffix
+            if os.path.exists(path):
+                found.append((name, path))
+        return found
+
+    def restore_others(self, suffix):
+        """Sicherungen der übrigen Mappen übernehmen: in die geladene Mappe, sonst als Hauptdatei, die der Reiter dann lädt"""
+        for name, path in self.side_files(suffix):
+            w = next((x for x in self.other_workbooks() if x.Name == name), None)
+            if w is not None:
+                w.Load(filename=path)
+            else:
+                os.replace(path, self.workbook_file(name))
+
+    def mark_unsaved(self):
+        """Beim Beenden fragen, auch wenn seit dem Laden nichts geändert wurde"""
+        _AUTOSAVE["sig_clean"] = False
 
     def nothing_to_save(self) -> bool:  # v6.22
         """Beenden: Seit dem Laden bzw. dem letzten dauerhaften Speichern (Strg+S) wurde an den Tabellen nichts geaendert und es laeuft kein Vorgang: dann entfaellt die Rueckfrage.
@@ -72,6 +154,8 @@ class Saving:
         Solange der Stand noch nicht festgehalten ist (kurz nach dem Start, vor dem ersten Durchlauf von autosave_tick), nach dem Wiederherstellen einer Sicherung oder wenn etwas laeuft, gilt das nicht: es wird wie bisher gefragt."""  # v6.22
         try:  # v6.22
             clean = _AUTOSAVE["sig_clean"]  # v6.22
+            if getattr(getattr(self.page, "wb", None), "load_error", ""):  # v1.06 (Issue 417): die Tabellen ließen sich nicht laden: die leeren nicht ohne Frage speichern
+                return False  # v1.06
             if not isinstance(clean, tuple) or self.page.state["busy"] or _AUTOSAVE["running"]:  # v6.22
                 return False  # v6.22
             return self.workbook_signature() == clean  # v6.22
@@ -81,11 +165,15 @@ class Saving:
     def save_now(self):
         self.page.table.sync_all_sheets()  # v1.04
         path = self.autosave_path()
-        tmp = path + ".tmp"
-        self.page.wb.Save(filename=tmp)                    # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Sicherung nicht
-        os.replace(tmp, path)
+        # tmp = path + ".tmp"  # v1.06 (entfallen: Save schreibt selbst zuerst in eine Hilfsdatei)
+        # self.page.wb.Save(filename=tmp)  # v1.06 (entfallen)
+        # os.replace(tmp, path)  # v1.06 (entfallen)
+        # _AUTOSAVE["sig_saved"] = self.workbook_signature()  # v1.06 (entfallen)
+        signature = self.workbook_signature()  # v1.06: vor dem Schreiben, eine Änderung währenddessen gilt als ungesichert
+        self.save_others(".autosave.json")  # v1.06 (Issue 419)
+        self.page.wb.Save(filename=path)  # v1.06
         _AUTOSAVE["saved_at"] = time.monotonic()
-        _AUTOSAVE["sig_saved"] = self.workbook_signature()
+        _AUTOSAVE["sig_saved"] = signature  # v1.06
         self.page.autosave_label.set_text(tr("Zwischengespeichert") + " " + time.strftime("%H:%M:%S"))  # v3.03
         self.page.autosave_label.set_visibility(True)  # v4.16
 
@@ -96,6 +184,8 @@ class Saving:
         try:
             if os.path.exists(self.discarded_path()):
                 os.remove(self.discarded_path())
+            for _name, path in self.side_files(".discarded.json"):  # v1.06
+                os.remove(path)  # v1.06
         except OSError:
             logger.debug("Verworfener Stand nicht loeschbar", exc_info=True)
 
@@ -105,11 +195,15 @@ class Saving:
             changed = self.workbook_signature() != _AUTOSAVE["sig_saved"] and _AUTOSAVE["sig_saved"] is not None
             if changed:
                 self.page.table.sync_all_sheets()  # v1.04
-                tmp = self.discarded_path() + ".tmp"
-                self.page.wb.Save(filename=tmp)
-                os.replace(tmp, self.discarded_path())
+                # tmp = self.discarded_path() + ".tmp"  # v1.06 (entfallen)
+                # self.page.wb.Save(filename=tmp)  # v1.06 (entfallen)
+                # os.replace(tmp, self.discarded_path())  # v1.06 (entfallen)
+                self.save_others(".discarded.json")  # v1.06
+                self.page.wb.Save(filename=self.discarded_path())  # v1.06
                 logger.info("Verworfener Stand gesichert: %s", self.discarded_path())
             elif os.path.exists(self.autosave_path()):
+                for name, path in self.side_files(".autosave.json"):  # v1.06
+                    os.replace(path, os.path.splitext(self.workbook_file(name))[0] + ".discarded.json")  # v1.06
                 os.replace(self.autosave_path(), self.discarded_path())      # Zwischensicherung ist der letzte Stand
                 logger.info("Zwischensicherung als verworfener Stand aufgehoben")
         except Exception:                                          # noqa: BLE001
@@ -119,6 +213,8 @@ class Saving:
         try:
             if os.path.exists(self.autosave_path()):
                 os.remove(self.autosave_path())
+            for _name, path in self.side_files(".autosave.json"):  # v1.06
+                os.remove(path)  # v1.06
         except OSError:
             logger.debug("Sicherung nicht loeschbar", exc_info=True)
 
@@ -165,9 +261,15 @@ class Saving:
                 self.page.ctrl.SaveConfigData()
                 self.page.ctrl.SaveParamData()
                 path = self.main_workbook_file()
-                tmp = path + ".tmp"
-                self.page.wb.Save(filename=tmp)                # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Datei nicht
-                os.replace(tmp, path)
+                # tmp = path + ".tmp"  # v1.06 (entfallen)
+                # self.page.wb.Save(filename=tmp)  # v1.06 (entfallen)
+                # os.replace(tmp, path)  # v1.06 (entfallen)
+                for w in self.other_workbooks():  # v1.06 (Issue 419): auch die Muster des Timeline Editors
+                    now = self.contents(w)  # v1.06
+                    w.Save(filename=self.workbook_file(w.Name))  # v1.06
+                    w.saved_contents, w.load_error = now, ""  # v1.06
+                self.page.wb.Save(filename=path)  # v1.06
+                self.page.wb.load_error = ""  # v1.06
                 _AUTOSAVE["sig_saved"] = self.workbook_signature()
                 _AUTOSAVE["sig_clean"] = _AUTOSAVE["sig_saved"]  # v6.22: dauerhaft gespeichert: Bezug fuer 'nichts geaendert' beim Beenden
                 _AUTOSAVE["saved_at"] = time.monotonic()
@@ -240,7 +342,10 @@ class Saving:
         web_dialogs.safe_delete(dlg)
         logger.info("Verworfener Stand vom %s: Auswahl %s", when, choice)
         if choice == "restore":
-            await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04
+            # await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04  # v1.06 (entfallen)
+            await self.page.commands.run_command(lambda: (self.restore_others(".discarded.json"), self.page.wb.Load(filename=path)), "Wiederherstellen", live=False)()  # v1.06
+            if self.page.wb.load_error:  # v1.06: nicht lesbar: die Datei behalten
+                return  # v1.06
             _AUTOSAVE["sig_saved"] = None
             _AUTOSAVE["sig_clean"] = False  # v6.22: der wiederhergestellte Stand weicht von der Datei ab: beim Beenden fragen
         self.remove_discarded()                                         # nur einmal anbieten
@@ -248,15 +353,30 @@ class Saving:
     async def offer_recovery(self):
         import proggen.M25_Columns as M25
         path = self.autosave_path()
-        if not os.path.exists(path):
+        # if not os.path.exists(path):  # v1.06 (entfallen)
+        side = self.side_files(".autosave.json")  # v1.06
+        if not os.path.exists(path) and not side:  # v1.06
             await self.offer_discarded()  # v4.02
             return
         self.remove_discarded()  # v4.02: nach einem Absturz gilt der neuere Zwischenstand
         main = self.main_workbook_file()
-        if os.path.exists(main) and os.path.getmtime(main) >= os.path.getmtime(path):
-            self.remove_autosave()                                  # veraltet: die normale Sicherung ist neuer
-            return
-        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
+        # if os.path.exists(main) and os.path.getmtime(main) >= os.path.getmtime(path):  # v1.06 (entfallen)
+        #     self.remove_autosave()  # v1.06 (entfallen)
+        #     return  # v1.06 (entfallen)
+        newer = []  # v1.06: Sicherungen, die neuer sind als ihre Hauptdatei
+        for saved, backup in [(main, path)] + [(self.workbook_file(name), p) for name, p in side]:  # v1.06
+            if not os.path.exists(backup):  # v1.06
+                continue  # v1.06
+            if os.path.exists(saved) and os.path.getmtime(saved) >= os.path.getmtime(backup):  # v1.06
+                try:  # v1.06
+                    os.remove(backup)                                  # veraltet: die normale Sicherung ist neuer  # v1.06
+                except OSError:  # v1.06
+                    logger.debug("Sicherung nicht loeschbar", exc_info=True)  # v1.06
+            else:  # v1.06
+                newer.append(backup)  # v1.06
+        if not newer:  # v1.06
+            return  # v1.06
+        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(max(os.path.getmtime(p) for p in newer)))  # v1.06
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
             ui.label(tr("Gesicherter Stand gefunden")).classes("text-h6")  # v6.03
             ui.label(tr("Die letzte Sitzung wurde nicht mit „Beenden“ geschlossen (zum Beispiel Absturz, Stromausfall oder geschlossenes Browserfenster). Eine automatische Sicherung vom {when} ist neuer als der gespeicherte Stand. Möchtest du sie laden? Mit „Verwerfen“ bleibt der gespeicherte Stand.", when=when))  # v6.03
@@ -267,7 +387,12 @@ class Saving:
         web_dialogs.safe_delete(dlg)
         logger.info("Zwischengespeicherter Stand vom %s: Auswahl %s", when, choice)  # v3.70
         if choice == "restore":
-            await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04
+            # await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04  # v1.06 (entfallen)
+            def restore():  # v1.06
+                self.restore_others(".autosave.json")  # v1.06 (Issue 419)
+                if path in newer:  # v1.06
+                    self.page.wb.Load(filename=path)  # v1.06
+            await self.page.commands.run_command(restore, "Wiederherstellen", live=False)()  # v1.06
             await self.page.connection.connection_after_restore()  # v1.02  # v5.42: Board oder Anschluss im wiederhergestellten Blatt koennen andere sein
         else:
             self.remove_autosave()
@@ -378,8 +503,12 @@ class Saving:
         from _web import web_settings_transfer as wst  # v4.24
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-full"):  # v4.24
             ui.label(tr("Einstellungen sichern")).classes("text-h6")  # v4.24
-            ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Passwort, Zugriff aus dem Netz, USB-Anschluss und Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24
+            # ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Passwort, Zugriff aus dem Netz, USB-Anschluss und Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24  # v1.07 (entfallen)
+            ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Das Passwort der Oberfläche, der Zugriff aus dem Netz, der USB-Anschluss und die Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24  # v1.07
             ui.label(tr("Die Tabellen sind nicht enthalten: Sie kommen mit Datei → ProgrammGenerator-Workbook speichern als und von Datei lesen auf den anderen PC.")).classes("text-caption")  # v4.24
+
+            passwords_cb = ui.checkbox(tr("OTA-Passwörter der LichtMaschinen mitnehmen (im Klartext in der ZIP-Datei)"), value=False)  # v1.07
+            ui.label(tr("Ohne Haken bleiben Passwörter, die es auf dem anderen PC schon gibt, erhalten. Neue müssen dort einmal eingetragen werden.")).classes("text-caption")  # v1.07
 
             def make():  # v4.24
                 try:  # v4.24
@@ -390,7 +519,8 @@ class Saving:
                         self.page.ctrl.SaveConfigData()  # v4.24: Konfiguration in den Datenordner schreiben
                     except Exception:  # noqa: BLE001  # v4.24
                         logger.debug("Einstellungen vor dem Sichern nicht geschrieben", exc_info=True)  # v4.24
-                    data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False)  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)
+                    # data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False)  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)  # v1.07 (entfallen)
+                    data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False, with_passwords=bool(passwords_cb.value))  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)  # v1.07
                 except Exception as ex:  # noqa: BLE001  # v4.24
                     logger.exception("Einstellungen sichern")  # v4.24
                     ui.notify(str(ex), type="negative")  # v4.24

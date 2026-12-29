@@ -1,9 +1,83 @@
-Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.02
+Datei-Version: 1.309 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.09
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Bibliotheken für die Firmware werden immer im selben, geprüften Stand geladen. Neue Fassungen aus dem Internet können das Hochladen nicht mehr stören. Beim ersten Hochladen werden sie einmal neu geladen.
+
+## Version 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
+
+Neue Funktionen:
+- Keine. Diese Version räumt im Programm auf.
+
+Korrekturen:
+- Passt die gewählte Platine zu keiner bekannten LichtMaschine, meldet das Programm das. Bisher baute es dann für den Nano.
+- Die DCC-Bibliothek wird mit einer festen Version benutzt, damit eine neue Fassung das Hochladen nicht stört.
+
+## Version 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
+
+Neue Funktionen:
+- Nano: Das Programm weist darauf hin, wenn eine Zeile mehr als 8 Ein/Aus-Eingänge hat und die Schaltzustände gespeichert werden sollen. Gespeichert werden nur die ersten 8.
+
+Korrekturen:
+- Sehr viele Schalter oder LED-Variablen halten die LichtMaschine nicht mehr an.
+- DCC am ESP32 und Pico: Erkennt die LichtMaschine einmal fälschlich, dass die Zentrale das Loslassen nicht meldet, berichtigt sie das jetzt von selbst.
+- Töne: Viele Tonbefehle kurz nacheinander bringen die Konfiguration nicht mehr durcheinander.
+- CAN: Ungewöhnliche Nachrichten auf dem Bus schalten nichts mehr.
+- Damit die Korrekturen wirken, die Firmware einmal neu übertragen.
+
+## Version 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
+
+Neue Funktionen:
+- Einstellungen → Netzzugriff → Weitere Namen: Namen eintragen, unter denen die Oberfläche zusätzlich erreichbar sein soll, zum Beispiel über einen Reverse Proxy.
+- Einstellungen sichern: OTA-Passwörter kommen nur noch mit, wenn du es ausdrücklich wählst.
+
+Korrekturen:
+- Fremde Webseiten können die Oberfläche nicht mehr über deinen Browser ansprechen.
+- Ein zweites Programm mit demselben Datenordner startet nicht mehr. Bisher konnten sich beide die Tabellen überschreiben.
+- Scheitert das Übernehmen von Einstellungen, bleibt der alte Stand vollständig erhalten, und das Programm meldet den Fehler.
+- Zu große Dateien werden abgewiesen, ohne den Speicher zu füllen. Temporäre Dateien werden früher gelöscht.
+
+## Version 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
+
+Neue Funktionen:
+- Läuft beim Beenden, beim Neustart oder beim Update noch ein Vorgang, zum Beispiel das Hochladen, fragt das Programm nach.
+
+Korrekturen:
+- Wird das Browserfenster während des Hochladens geschlossen, kann kein zweites Hochladen mehr dazwischenkommen.
+- Meldungen erscheinen immer in dem Browserfenster, in dem der Vorgang gestartet wurde.
+- Beim Beenden bleibt die Oberfläche nicht mehr stehen, während die LichtMaschine getrennt wird.
+- Solange beim Verbinden eine Meldung offen ist, blockiert sie andere Funktionen nicht mehr.
+- Tabellenabgleich: Scheitert das Übernehmen, bleibt die gespeicherte Tabelle unverändert. Während eines anderen Vorgangs ist es gesperrt.
+- Große Tabellen werden schneller gesichert.
+
+## Version 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
+
+Korrekturen:
+- „Abbrechen“ bei der Frage zum rechten Arduino bricht das Hochladen jetzt wirklich ab.
+- Fehlt ein Programm zum Hochladen, kommt nur noch eine Meldung.
+- Lässt sich eine Erweiterung nicht neu laden, bleibt die alte erhalten.
+- Eine beschädigte Datei des Tabellenabgleichs verhindert den Programmstart nicht mehr.
+- Mehrere Meldungen beim Start, beim Update und beim Verbinden erscheinen jetzt in der eingestellten Sprache.
+- Raspberry Pi: Die Installation beachtet die Optionen auch, wenn sie ohne sudo gestartet wird.
+
+## Version 7.03 (2026-12-28): Schutz vor Datenverlust
+
+Neue Funktionen:
+- Speichern mit Strg+S und die Zwischensicherung umfassen jetzt auch die Muster des Timeline Editors.
+
+Korrekturen:
+- Lässt sich eine Tabelle nicht speichern, meldet das Programm den Fehler. Der zuletzt gespeicherte Stand bleibt erhalten.
+- Beschädigte Tabellen und Einstellungen werden nicht mehr überschrieben. Das Programm meldet sie und hebt die Datei im Datenordner mit der Endung „.defekt_“ und Datum auf.
+- Bricht das Speichern der Einstellungen ab, bleiben die bisherigen Einstellungen erhalten.
 
 ## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
 

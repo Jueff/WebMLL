@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-27) - headless_proggen.py
+# Datei-Version: 1.16 (2026-12-28) - headless_proggen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_proggen.py
 # Path:           headless/headless_proggen.py
-# Version:        1.15
-# Last Update:    2026-12-27
+# Version:        1.16
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-28  Issue 417: eine aufgehobene unlesbare Tabelle gilt nicht als Neuinstallation. Zeilen mit '# v1.16'
 #   1.15  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.14  2026-12-24  Version 6.65 (Issue 241, Schritt C): HeadlessStatusForm nach _web/forms/status_msg.py, F00.init_UserForms wird nicht mehr ersetzt
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -26,6 +27,7 @@ from __future__ import annotations
 import logging
 import os
 
+from headless import headless_safe_file  # v1.16
 import userdata                               # Datenordner ausserhalb des Projektordners
 
 import mlpyproggen.Prog_Generator as PG
@@ -74,7 +76,7 @@ class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
 
         workbook_dict = PG.build_workbook_dict(self.default_font, self.default_smallfont, self.default_boldfont)
 
-        new_install = not os.path.exists(temp_workbook_filename)  # v1.09: noch keine gespeicherte Tabelle: erster Start einer Neuinstallation
+        new_install = not os.path.exists(temp_workbook_filename) and not headless_safe_file.broken_copies(temp_workbook_filename)  # v1.16: eine aufgehobene unlesbare Datei ist keine Neuinstallation  # v1.09: noch keine gespeicherte Tabelle: erster Start einer Neuinstallation
         import ExcelAPI.XLA_Application as _X02_first  # v1.11
         _X02_first.first_start_hook = (lambda: new_install_defaults(controller)) if new_install else None  # v1.11: Workbook_Open (DieseArbeitsmappe) ruft ihn vor der Pruefung der ARDUINO IDE auf
         self.workbook = self.Application.Workbooks.Open(

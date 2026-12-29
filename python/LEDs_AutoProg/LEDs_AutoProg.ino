@@ -1,3 +1,5 @@
+// Datei-Version: Grenzen 1.00 (2026-12-28, Harold Linke): Send_Inputs() und Update_LED2Var() (ESP32, Pico) mit 16-Bit-Zähler, vorher endlos ab 253 Eingängen bzw. 256 Einträgen
+//                (Issues 422, 442). CAN: RTR-Rahmen und zu kurze Nachrichten werden verworfen, Länge höchstens 8 (Issue 441). Zeilen mit '// v7.07'.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -1369,7 +1371,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		  #else
 			#define SEND_LEN (uint8_t)((((TOTAL_SEND_INPUTS+6)/7))+1)                                   // add one byte for checksum
 			static uint8_t send_buffer[SEND_LEN+2];
-			uint8_t i;                                                                                      // v1.01 (vorher in der for Schleife)
+			// uint8_t i;                                                                                   // v1.01 (vorher in der for Schleife)  // v7.07 (entfallen)
+			uint16_t i;                                                                                     // v7.07: mit 8 Bit endlos ab 253 Eingängen
 		  #endif
 			uint8_t outByte = 0;
 			uint8_t chkSum = (uint8_t)~(SEND_LEN^0xD0);												    // compiler will make correct value out of it (saves memory)
@@ -1664,6 +1667,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
           //Serial.print("packet with id 0x");
           //Serial.print(CAN.packetId(), HEX);
           rxId = CAN.packetId();
+          if (CAN.packetRtr()) return;             // Anforderung ohne Daten                                  // v7.07
+          if (len > sizeof(rxBuf)) len = sizeof(rxBuf);                                                       // v7.07
           CAN.readBytes(rxBuf, len);
    #else
    if (CAN_ok && CAN.checkReceive() == CAN_MSGAVAIL)
@@ -1682,7 +1687,12 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		 }
 		 Serial.println();
 #endif
-         if (((rxId>>16) & 0xFF) == 0x16) Proc_Accessory(rxBuf); // Check if it's a accessory message
+         // if (((rxId>>16) & 0xFF) == 0x16) Proc_Accessory(rxBuf); // Check if it's a accessory message      // v7.07 (entfallen)
+         if (rxId & 0x40000000) return;            // MCP_CAN: Anforderung ohne Daten (RTR)                   // v7.07
+         if (((rxId>>16) & 0xFF) == 0x16)          // Check if it's a accessory message                       // v7.07
+            {                                                                                                 // v7.07
+            if (len >= 6) Proc_Accessory(rxBuf);                                                              // v7.07
+            }                                                                                                 // v7.07
          #if defined(USE_ATTiny_CAN_GBM)
            else if (len == 2 && Is_in_ATTINY_GBM_SW_Filter(rxId))
               Proc_ATTiny_GBM_Return_Messages(rxId, rxBuf);
@@ -2300,7 +2310,11 @@ void Set_Mainboard_LEDs()
   // Uses 194 bytes + 4 bytes per processed LED
   {
        {
+#ifdef LONG_INP_ADDR                                                                                          // v7.07
+       for (uint16_t i = 0; i < MLL_L2V_COUNT; i++)   // ESP32 und Pico: auch mehr als 255 Einträge           // v7.07
+#else                                                                                                         // v7.07
        for (uint8_t i = 0; i < MLL_L2V_COUNT; i++)
+#endif                                                                                                        // v7.07
            {
            const LED2Var_Tab_T *p = &MLL_L2V_TAB[i];
            inch_t Var_Nr          = pgm_read_inch(&p->Var_Nr);                                                // v6.89

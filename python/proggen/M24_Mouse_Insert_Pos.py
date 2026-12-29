@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - M24_Mouse_Insert_Pos.py
+# Datei-Version: 1.01 (2026-12-28) - M24_Mouse_Insert_Pos.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M24_Mouse_Insert_Pos.py
 # Path:           proggen/M24_Mouse_Insert_Pos.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 460: nicht benutzte Funktionen gelöscht, es bleiben die Tastenwerte für den Import. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -107,130 +108,6 @@ from vb2py.vbdebug import *
 #*HL __hTimer = LongPtr()
 VK_SHIFT = 0x10
 VK_CONTROL = 0x11
-class POINTAPI:
-    def __init__(self):
-        self.Xcoord = Long()
-        self.Ycoord = Long()
-
-__VK_LBUTTON = 0x1
-__VK_RBUTTON = 0x2
-__VK_MBUTTON = 0x4
-__VK_UP = 0x26
-__VK_DOWN = 0x28
-__VK_RETURN = 0xD
-__VK_ESCAPE = 0x1B
-__LeftMousePressed = Boolean()
-__ESCButtonPressed = Boolean()
-__EnterKey_Pressed = Boolean()
-__LastRow = Long()
-__Col1 = Long()
-__ColN = Long()
-
-def __MouseCheckTimerProc():
-    global __LeftMousePressed
-    Result = Variant()
-    #--------------------------------
-    KillTimer(0, __hTimer)
-    Result = P01.GetAsyncKeyState(__VK_LBUTTON)
-    if Result != 0:
-        __LeftMousePressed = True
-    __hTimer = SetTimer(0, 0, 50, AddressOf(__MouseCheckTimerProc))
-
-def __Show_Insert_Pos(Row):
-    #---------------------------------------
-    if Row > 0:
-        with_0 = P01.Range(P01.Cells(Row, __Col1), P01.Cells(Row, __ColN)).Borders(xlEdgeTop)
-        with_0.ThemeColor = 10
-        with_0.TintAndShade = - 0.249977111117893
-        with_0.Weight = xlThick
-
-def __Normal_Line(Sh, Row):
-    #----------------------------------------------------
-    with_1 = Sh
-    with_2 = with_1.Range(with_1.Cells(Row, __Col1), with_1.Cells(Row, __ColN)).Borders(xlEdgeTop)
-    with_2.ColorIndex = 0
-    with_2.TintAndShade = 0
-    with_2.Weight = xlThin
-
-def __GetRange(X, Y):
-    fn_return_value = None
-    #-------------------------------------------------------
-    # VB2PY (UntranslatedCode) On Error Resume Next
-    fn_return_value = P01.ActiveWindow.RangeFromPoint(X, Y)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    return fn_return_value
-
-
-
-def __Show_InsertLine_until_Mousepressed(MinRow, SheetName):
-    global __ESCButtonPressed,__EnterKey_Pressed
-    fn_return_value = None
-    llCoord = POINTAPI()
-
-    #rng = Range()
-
-    MoveByKey = Boolean()
-
-    Row = Long()
-    #--------------------------------------------------------------------------------------------------
-    P01.GetCursorPos(llCoord)
-    #Debug.print "X Position: " & llCoord.Xcoord & vbNewLine & "Y Position: " & llCoord.Ycoord ' Display the cursor position coordinates
-    P01.DoEvents()
-    if P01.GetAsyncKeyState(__VK_ESCAPE) != 0:
-        __ESCButtonPressed = True
-    if P01.GetAsyncKeyState(__VK_UP) != 0:
-        MoveByKey = True
-    if P01.GetAsyncKeyState(__VK_DOWN) != 0:
-        MoveByKey = True
-    if P01.GetAsyncKeyState(__VK_RETURN) != 0:
-        __EnterKey_Pressed = True
-    if MoveByKey:
-        P01.SetCursorPos(P01.ActiveWindow.ActivePane.PointsToScreenPixelsX(ActiveCell().Left +  ( ActiveCell().Width / 2 )), ActiveWindow.ActivePane.PointsToScreenPixelsY(ActiveCell().Top +  ( ActiveCell().Height / 2 )))
-        rng = P01.ActiveCell()
-    else:
-        rng = __GetRange(llCoord.Xcoord, llCoord.Ycoord)
-    if not rng is None:
-        Row = rng.Row
-        if Row < MinRow:
-            Row = MinRow
-    if ( Row != 0 and Row != __LastRow )  or __LeftMousePressed or __EnterKey_Pressed or __ESCButtonPressed:
-        OldUpdating = P01.Application.ScreenUpdating
-        P01.Application.ScreenUpdating = False
-        if __LastRow > 0:
-            __Normal_Line(PG.ThisWorkbook.Sheets(SheetName), __LastRow)
-        if Row != 0:
-            __LastRow = Row
-        if __LeftMousePressed or __EnterKey_Pressed or __ESCButtonPressed or SheetName != P01.ActiveSheet().Name:
-            fn_return_value = True
-        else:
-            __Show_Insert_Pos(Row)
-        P01.Application.ScreenUpdating = OldUpdating
-    return fn_return_value
-
-def Select_Move_Dest_by_Mouse(FirstCol, LastCol):
-    global __Col1,__ColN, __hTimer, __LeftMousePressed, __EnterKey_Pressed, __ESCButtonPressed
-    fn_return_value = 0
-    ShName = String()
-    #-----------------------------------------------------------------------------------
-    # End when Left Mouse, Enter or ESC is pressed
-    # Return the destination Row
-    # Return 0 if aborted with ESC
-    #
-    __Col1 = FirstCol
-    __ColN = LastCol
-    #__hTimer = SetTimer(0, 0, 50, AddressOf(__MouseCheckTimerProc))
-    __LeftMousePressed = False
-    __EnterKey_Pressed = False
-    __ESCButtonPressed = False
-    ShName = P01.ActiveSheet.Name
-    #HL ShName.EnableMousePosition()
-    while __Show_InsertLine_until_Mousepressed(M02.FirstDat_Row, ShName) == False:
-        pass
-    #M30.KillTimer(0, __hTimer)
-    if P01.ActiveSheet.Name == ShName and  ( __LeftMousePressed or __EnterKey_Pressed ) :
-        fn_return_value = __LastRow
-    return fn_return_value
-
 # VB2PY (UntranslatedCode) Option Explicit
 # VB2PY (UntranslatedCode) Private Declare PtrSafe Function SetTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal nIDEvent As LongPtr, ByVal uElapse As LongLong, ByVal lpTimerFunc As LongPtr) As LongLong
 # VB2PY (UntranslatedCode) Private Declare PtrSafe Function KillTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal nIDEvent As LongPtr) As LongLong

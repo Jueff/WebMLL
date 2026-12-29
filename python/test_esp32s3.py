@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-28) - test_esp32s3.py
+# Datei-Version: 1.09 (2026-12-28) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  NmraDcc mit fester Version (Issue 454). Zeilen mit '# v1.09'
 #   1.08  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.08'
 #   1.07  2026-12-25  Firmware meldet platform=PRO und die Hardware in hw= (MLLAdminCommunication.h 1.05). Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
@@ -163,7 +164,8 @@ class PlatformIOTests(Base):
         s3 = deps("env:esp32s3")
         self.assertEqual(self.M02.FASTLED_VERSION_ESP32S3, "3.9.13")  # v1.03
         self.assertEqual([d for d in s3 if d.startswith("fastled/FastLED")], ["fastled/FastLED@=3.9.13"])  # v1.03      # genau eine FastLED-Angabe, die aktuelle
-        for needed in ("NmraDcc", "EspSoftwareSerial@^8.1.0"):
+        # for needed in ("NmraDcc", "EspSoftwareSerial@^8.1.0"):  # v1.09 (entfallen)
+        for needed in ("NmraDcc@2.0.17", "EspSoftwareSerial@^8.1.0"):  # v1.09
             self.assertIn(needed, s3)
         self.assertTrue(any(d.startswith("MobaLedLib=") for d in s3))
         self.assertTrue(any(d.startswith("WiFiManager=") for d in s3) and any(d.startswith("LocoNet2=") for d in s3))
