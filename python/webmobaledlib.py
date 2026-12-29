@@ -1,12 +1,13 @@
-# Datei-Version: 7.09 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.10 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.09
+# Version:        7.10
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.10  2026-12-29  Version 7.10: Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff). Gemeinsame Rückrufe gehen an das bediente Browserfenster. Zeilen mit '# v7.10'
 #   7.09  2026-12-29  Version 7.09: Bibliotheken für PlatformIO mit festem Stand (Issue 454) Zeilen mit '# v7.09'
 #   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
@@ -36,7 +37,6 @@
 #   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
 #   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
 #   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
-#   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -121,10 +121,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/connector.py": "1.00",
     "_web/forms/description.py": "1.00",
     "_web/forms/dialog_guide.py": "1.00",
-    "_web/forms/exchange_banner.py": "1.09",
+    "_web/forms/exchange_banner.py": "1.10",
     "_web/forms/house.py": "1.15",
     "_web/forms/led_color_anim.py": "1.05",
-    "_web/forms/macro_params.py": "1.31",
+    "_web/forms/macro_params.py": "1.32",
     "_web/forms/macro_tree.py": "1.18",
     "_web/forms/options.py": "1.108",
     "_web/forms/pattern_params.py": "1.00",
@@ -144,7 +144,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/dcc_buttons.py": "1.01",
     "_web/main/editing.py": "1.01",
     "_web/main/graphics.py": "1.03",
-    "_web/main/main_page.py": "1.10",
+    "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
     "_web/main/quit.py": "1.04",
@@ -154,7 +154,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/settings.py": "1.00",
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.01",
-    "_web/main/tab_pages.py": "1.01",
+    "_web/main/tab_pages.py": "1.02",
     "_web/main/table.py": "1.00",
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.04",
@@ -198,6 +198,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline_tabs.py": "1.02",
     "_web/timeline_validation.py": "1.01",
     "_web/web_access.py": "1.16",
+    "_web/web_active_window.py": "1.00",
     "_web/web_ansi.py": "1.01",
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
@@ -265,7 +266,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
-    "headless/headless_dyn_config.py": "1.20",
+    "headless/headless_dyn_config.py": "1.21",
     "headless/headless_esp32_ota.py": "1.33",
     "headless/headless_extensions.py": "1.06",
     "headless/headless_firmware_dl.py": "1.01",
@@ -275,7 +276,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_graph_layout.py": "1.07",
     "headless/headless_graph_ops.py": "1.09",
     "headless/headless_gridmodel.py": "1.08",
-    "headless/headless_hex_upload.py": "1.03",
+    "headless/headless_hex_upload.py": "1.04",
     "headless/headless_isp.py": "1.00",
     "headless/headless_ledcoloranim.py": "1.01",
     "headless/headless_macro_edit.py": "1.03",
@@ -340,12 +341,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.43",
+    "proggen/M06_Write_Header.py": "1.46",
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
-    "proggen/M06_Write_Header_SW.py": "1.24",
+    "proggen/M06_Write_Header_SW.py": "1.25",
     "proggen/M07_COM_Port.py": "1.35",
     "proggen/M07_COM_Port_New.py": "1.51",
-    "proggen/M08_ARDUINO.py": "1.82",
+    "proggen/M08_ARDUINO.py": "1.83",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -972,7 +973,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.06 (2026-12-28)"  # v7.06  # v7.07 (entfallen)
 # VERSION = "7.07 (2026-12-28)"  # v7.07  # v7.08 (entfallen)
 # VERSION = "7.08 (2026-12-28)"  # v7.08  # v7.09 (entfallen)
-VERSION = "7.09 (2026-12-29)"  # v7.09
+# VERSION = "7.09 (2026-12-29)"  # v7.09  # v7.10 (entfallen)
+VERSION = "7.10 (2026-12-29)"  # v7.10
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

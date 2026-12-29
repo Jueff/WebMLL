@@ -1,5 +1,5 @@
-Datei-Version: 1.317 (2026-12-29) - HOC_intern.md
-Stand: Version 7.09
+Datei-Version: 1.318 (2026-12-29) - HOC_intern.md
+Stand: Version 7.10
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,49 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.10 (2026-12-29): Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff)
+
+**Anlass.** Jürgen hat nach dem Test-Release 7.02 elf Pull Requests erstellt, alle auf Stand 7.02. 486 folgt mit 7.11, 492 mit 7.12.
+
+**Umsetzung.**
+- **489 (Issue 488):** `Mainboard_LED` nimmt Pin-Aliasse wie `KEY80_P1` an, auf ESP32 und Pico auch `GPIO17`. Ein Pin, der kein Ausgang sein kann oder schon anders benutzt wird, wird mit Meldung abgelehnt. Beim ESP32 stehen 34, 35, 36 und 39 nicht mehr in `O_Pins` (reine Eingänge).
+- **493:** Schnelles Update: Der erste Speicherwert und die erste externe Adresse eines Blatts ändern die Signatur der Firmware nicht mehr. Ohne Adressen bleibt Pin A1 (Pico: GP27) frei. Ausnahme: CAN-Blatt mit ESP32-S3.
+- **494:** Jedes PlatformIO-Projekt hat seinen eigenen Build-Ordner (`build_<PROJECT_HASH>`). Vorher löschten sich die Projekte den gemeinsamen Ordner, wenn `PLATFORMIO_WORKSPACE_DIR` gesetzt ist. Die Wege, die `firmware.bin` suchen, fragen PlatformIO nach dem Ordner und passen weiter.
+- **491:** Mehrere Browserfenster: Gemeinsame Rückrufe (Anschluss des Blatts, WLAN-Ziel, Fenster aus den Optionen) gehen an das bediente Fenster, siehe `_web/web_active_window.py`.
+- **Geändert gegenüber 491:** Seit 7.05 läuft ein Vorgang weiter, wenn sein Fenster geschlossen wird. Die Zuordnung zum Fenster wird deshalb im Worker gesetzt und gilt bis zum Ende des Vorgangs.
+- **481 (Issue 442):** Übernommen ist nur der Zähler im Simulator. Die Firmware ist seit 7.07 berichtigt.
+- **485:** Testwerkzeug: Der ESP32-Fake liefert eine Partitionstabelle.
+- **Nicht übernommen:** 482 (Issue 440) und 483 (Issue 422) stecken seit 7.07 im Programm. 484 (Issue 443) bricht beim Nano mit mehr als 8 gespeicherten Eingängen je Zeile ab, seit 7.07 kommt stattdessen ein Hinweis.
+
+**Prüfung.** Gesamtlauf mit 201 Testdateien (ohne `test_firmware_build.py`): rot sind dieselben vier wie in 7.09 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`, nur im Container). **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand, echte Geräte, Windows.
+
+**Neue Punkte für die Checkliste:**
+- LichtMaschine Pro: `Mainboard_LED(KEY80_P1, …)` schaltet Pin 1 des KEY80-Steckers, mit und ohne schnelles Update.
+- ESP32: `KEY80_P12` wird mit Meldung abgelehnt, `GPIO17` schaltet wie `KEY80_P1`. `GPIO34` und auf dem Nano `GPIO2` werden abgelehnt.
+- ESP32 und Pico: Erste DCC-Adresse mit Typ AnAus eintragen und hochladen. Es wird nur die Konfiguration übertragen und der Eingang schaltet (nach dem Update einmal vollständig).
+- Mit „Schaltzustände speichern“: Der Zustand ist nach einem Neustart wiederhergestellt.
+- Pico mit zweitem Arduino: Die Befehle kommen weiter an.
+- Zwei Browserfenster, in jedem ein Blatt mit anderem Anschluss: „Verbinden“ öffnet immer den Anschluss des Blatts in dem Fenster, in dem geklickt wurde.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | PinAlias 1.00, Adressen 1.00 | 489, 493 |
+| `proggen/M06_Write_Header.py` | 1.46 | 489 (1.44), 493 (1.45, 1.46) |
+| `proggen/M06_Write_Header_SW.py` | 1.25 | 489 |
+| `proggen/M08_ARDUINO.py`, `platformio.ini` | 1.83 | 494 |
+| `headless/headless_hex_upload.py` | 1.04 | 494 |
+| `headless/headless_dyn_config.py` | 1.21 | 489 |
+| `_web/forms/macro_params.py` | 1.32 | 489 |
+| `_web/web_active_window.py` | 1.00 | neu, 491 |
+| `_web/main/main_page.py`, `_web/main/tab_pages.py` | 1.11, 1.02 | 491 |
+| `_web/forms/exchange_banner.py` | 1.10 | 491 |
+| `simulator_linux/wrapper_linux.cpp` | 1.02 | 481 |
+| `csv/Platform_Parameters.csv`, `csv/Par_Description.csv`, `csv/Languages.csv` | | 489 |
+| `fake_geraete.py`, `fakedevice.md` | 1.01, 1.02 | 485 |
+| `test_mainboard_pin_alias.py`, `test_speicherwerte_dyn.py`, `test_bedientes_fenster.py` | 1.00, 1.01, 1.00 | neu |
+| `test_esp32_build_directory.py`, `test_fake_geraete.py` | 1.01, 1.02 | 494, 485 |
+| `webmobaledlib.py` | 7.10 | 491, VERSION, REQUIRED_FILES |
 
 ## 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
 

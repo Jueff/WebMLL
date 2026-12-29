@@ -296,3 +296,13 @@ python/proggen/M33_WebApi.py
 python/proggen/M60_CheckColors.py
 python/proggen/Tabelle2.py
 python/test_codereview_aufraeumen.py
+python/_web/forms/exchange_banner.py
+python/_web/web_active_window.py
+python/csv/Platform_Parameters.csv
+python/headless/headless_hex_upload.py
+python/platformio.ini
+python/simulator_linux/wrapper_linux.cpp
+python/test_bedientes_fenster.py
+python/test_esp32_build_directory.py
+python/test_mainboard_pin_alias.py
+python/test_speicherwerte_dyn.py

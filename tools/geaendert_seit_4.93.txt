@@ -697,3 +697,7 @@ python/libraries/MobaLedLib/src/DCCInterface.h
 python/test_codereview_firmware.py
 python/proggen/Tabelle2.py
 python/test_codereview_aufraeumen.py
+python/_web/web_active_window.py
+python/test_bedientes_fenster.py
+python/test_mainboard_pin_alias.py
+python/test_speicherwerte_dyn.py
