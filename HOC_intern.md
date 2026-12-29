@@ -19,7 +19,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - Die Stände stehen oben in `M08_ARDUINO.py` (`NMRADCC_VERSION`, `WIFIMANAGER_LIB`, `LOCONET2_LIB`, `ANALOGSCANNER_LIB`).
 - PlatformIO lädt die drei Bibliotheken beim ersten Hochladen einmal neu.
 
-**Prüfung.** `test_firmware_build.py` mit PlatformIO 6.1.18: 17 von 17 Varianten bauen (Nano 3, Pico 2, ESP32 8, ESP32-S3 4), damit sind auch die Firmware-Änderungen aus 7.07 übersetzt. @@SUITE@@ **Nicht geprüft:** Hochladen und Betrieb an Hardware.
+**Prüfung.** `test_firmware_build.py` mit PlatformIO 6.1.18: 17 von 17 Varianten bauen (Nano 3, Pico 2, ESP32 8, ESP32-S3 4), damit sind auch die Firmware-Änderungen aus 7.07 übersetzt. Gesamtlauf mit 194 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). **Nicht geprüft:** Hochladen und Betrieb an Hardware.
 
 **Neue Punkte für die Checkliste:**
 - Mit PlatformIO auf ESP32 und Pico hochladen (Internet nötig): Die Bibliotheken werden einmal neu geladen, danach geht alles wie bisher.
