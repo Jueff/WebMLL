@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-28) - headless_dyn_config.py
+# Datei-Version: 1.22 (2026-12-30) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.21
-# Last Update:    2026-12-28
+# Version:        1.22
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-30  Arduino15-Ordner aus headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.22'
 #   1.21  2026-12-28  Mainboard_LED mit Pin-Alias: die Tabelle .mllmb enthält zusätzlich die GPIOs aus MLL_MB_PINS (LED-Nummer 1, ohne Bedeutung), zu viele Einträge haben eine eigene Meldung. Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 65, Schritt 4: LoginError, wenn der ESP32 das OTA-Passwort ablehnt. Zeilen mit '# v1.20'
 #   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
@@ -147,7 +148,7 @@ def find_avr_tools(extra_bin_dirs=(), extra_plat_dirs=()):
     import headless.headless_pio_cache as HC  # v1.10
     core = HC.core_dir(home=home)  # v1.10: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
     packages = os.path.join(core, "packages")
-    arduino15 = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Arduino15"), os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]
+    arduino15 = HC.arduino15_dirs(home=home)  # v1.22: gemeinsame Ordnerliste
     bins = [os.environ.get("MLL_AVR_BIN", "")] + list(extra_bin_dirs) + [os.path.join(packages, "toolchain-atmelavr", "bin")]
     plats = [os.environ.get("MLL_AVR_PLATFORM", "")] + list(extra_plat_dirs) + [os.path.join(packages, "framework-arduino-avr")]
     for a in arduino15:

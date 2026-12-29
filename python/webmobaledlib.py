@@ -1,12 +1,13 @@
-# Datei-Version: 7.16 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.17 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.16
-# Last Update:    2026-12-29
+# Version:        7.17
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.17  2026-12-30  Version 7.17: doppelten Code aus der Zusammenführung entfernt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.17'
 #   7.16  2026-12-29  Version 7.16: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
 #   7.15  2026-12-29  Version 7.15: picotool wird in mehreren Arduino-Ordnern und in den Paketen von PlatformIO gesucht (headless_pico 1.12), Wartefenster beim Schreiben der Firmware (M07_COM_Port_New 1.58, options 1.114). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
 #   7.14  2026-12-29  Version 7.14: Issue 526: fehlende Simulator-Bibliothek beendet das Programm nicht mehr (M39 1.21). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
@@ -234,7 +235,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.61",
+    "_web/web_serial.py": "1.67",  # v7.17
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -268,7 +269,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
-    "headless/headless_dyn_config.py": "1.21",
+    "headless/headless_dyn_config.py": "1.22",  # v7.17
     "headless/headless_esp32_ota.py": "1.34",
     "headless/headless_extensions.py": "1.06",
     "headless/headless_firmware_dl.py": "1.01",
@@ -286,10 +287,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
     "headless/headless_pattgen.py": "1.28",
-    "headless/headless_pico.py": "1.12",  # v7.15
+    "headless/headless_pico.py": "1.13",  # v7.17
     "headless/headless_pico_reset.py": "1.01",  # v7.15
     "headless/headless_pio.py": "1.00",
-    "headless/headless_pio_cache.py": "1.03",
+    "headless/headless_pio_cache.py": "1.04",  # v7.17
     "headless/headless_port_events.py": "1.00",
     "headless/headless_ports.py": "1.04",
     "headless/headless_process.py": "1.02",
@@ -348,7 +349,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
     "proggen/M06_Write_Header_SW.py": "1.25",
     "proggen/M07_COM_Port.py": "1.36",
-    "proggen/M07_COM_Port_New.py": "1.60",  # v7.16
+    "proggen/M07_COM_Port_New.py": "1.61",  # v7.17
     "proggen/M08_ARDUINO.py": "1.88",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
@@ -983,7 +984,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
 # VERSION = "7.14 (2026-12-29)"  # v7.14 (entfallen)
 # VERSION = "7.15 (2026-12-29)"  # v7.15 (entfallen)
-VERSION = "7.16 (2026-12-29)"  # v7.16
+# VERSION = "7.16 (2026-12-29)"  # v7.16 (entfallen)
+VERSION = "7.17 (2026-12-30)"  # v7.17
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

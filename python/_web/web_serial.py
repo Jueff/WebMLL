@@ -1,12 +1,13 @@
-# Datei-Version: 1.66 (2026-12-29) - web_serial.py
+# Datei-Version: 1.67 (2026-12-30) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.66
-# Last Update:    2026-12-29
+# Version:        1.67
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.67  2026-12-30  Der Neustart über ~MLLRESET prüft die laufende Konfigurationsübertragung nicht mehr selbst, die Prüfung in reset_device gilt für alle Geräte. Zeilen mit '# v1.67'
 #   1.66  2026-12-29  Verbinden mit der LichtMaschine Pro unter Linux: startet das Gerät beim Öffnen neu, wartet das Verbinden bis zu 4 s auf die Startmeldung (vorher 2 s, der ESP32 braucht bis zu 2,5 s). Zeilen mit '# v1.66'
 #   1.65  2026-12-29  Issue 500: eigene Meldung beim Verbinden, wenn das Gerät unter Windows einen Fehler meldet (bisher: von einem anderen Programm benutzt). Zeilen mit '# v1.65'
 #   1.64  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.64'
@@ -1841,9 +1842,7 @@ class SerialMixin:
     def _reset_pico(self) -> bool:  # v1.51
         """Neustart des Pico, Aufruf unter _conn_lock. Zuerst der Befehl ~MLLRESET. Kennt ihn die Firmware nicht, startet der Pico über den Bootmodus neu (headless_pico_reset, der Flash
         bleibt unverändert). Der USB-Anschluss verschwindet dabei: die Verbindung wird geschlossen und danach selbsttätig neu aufgebaut."""
-        if self.cfg_lines is not None:                         # die Konfiguration wird gerade übertragen
-            return False
-        ser = self.arduino
+        ser = self.arduino  # v1.67: die Prüfung 'Konfiguration wird übertragen' steht in reset_device
         port = str(getattr(self, "ARDUINO_current_portname", "") or getattr(ser, "portstr", "") or getattr(ser, "port", "") or "")
         monitor = bool(getattr(self, "monitor_connected", False))
         self.clear_tx_queue()

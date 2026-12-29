@@ -1,12 +1,13 @@
-# Datei-Version: 1.60 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.61 (2026-12-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.60
-# Last Update:    2026-12-29
+# Version:        1.61
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-30  _Note_Open_Error setzt die drei Anschlussmengen über _Port_Opened zurück statt an mehreren Stellen. Zeilen mit '# v1.61'
 #   1.60  2026-12-29  Geräteauswahl und Prüfung der Firmware: startet ein ESP32 beim Öffnen neu (Linux, macOS), wird bis zu 4 s weiter gefragt (vorher 'keine Antwort'). Zeilen mit '# v1.60'
 #   1.59  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, steht der Anschluss in DEVICE_ERROR_PORTS statt in BLOCKED_PORTS. No_Access_Ports. Zeilen mit '# v1.59'
 #   1.58  2026-12-29  Pico: Während die Start-Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window), bis der Pico wieder als Anschluss da ist (statt der festen Pause von 3 s). Zeilen mit '# v1.58'
@@ -554,17 +555,15 @@ def _Note_Open_Error(Port, e):  # v1.56
     """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt, das Recht fehlt oder das Gerät einen Fehler meldet"""  # v1.59
     import serial_transport
     kind = serial_transport.open_error_kind(e, Port)
-    if kind in ("busy", "rights"):  # v1.59: es gilt nur der letzte Grund
-        DEVICE_ERROR_PORTS.pop(str(Port), None)  # v1.59
-    if kind == "device":  # v1.59
-        _Port_Opened(Port)  # v1.59: weder belegt noch ohne Rechte
-        DEVICE_ERROR_PORTS[str(Port)] = serial_transport.windows_error_number(e)  # v1.59
+    if kind not in ("busy", "rights", "device"):  # v1.61: andere Arten merken nichts
+        return
+    _Port_Opened(Port)  # v1.61: es gilt nur der letzte Grund, alle drei Mengen zurücksetzen
     if kind == "busy":
         BLOCKED_PORTS.add(str(Port))
-        NO_RIGHTS_PORTS.discard(str(Port))
     elif kind == "rights":
         NO_RIGHTS_PORTS.add(str(Port))
-        BLOCKED_PORTS.discard(str(Port))
+    else:
+        DEVICE_ERROR_PORTS[str(Port)] = serial_transport.windows_error_number(e)  # v1.59
 
 
 def _Port_Opened(Port):  # v1.56

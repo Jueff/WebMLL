@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-29) - headless_pico.py
+# Datei-Version: 1.13 (2026-12-30) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.12
-# Last Update:    2026-12-29
+# Version:        1.13
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-30  picotool_search_dirs nutzt headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.13'
 #   1.12  2026-12-29  picotool: fehlt das Arduino-Paket, wird das picotool von PlatformIO (Kernordner, Paket tool-picotool*) genommen. Zeilen mit '# v1.12'
 #   1.11  2026-12-29  picotool: mehrere Arduino-Ordner werden durchsucht (LOCALAPPDATA, USERPROFILE), die Meldung nennt sie. Zeilen mit '# v1.11'
 #   1.10  2026-12-29  Pico: flash_uf2 schreibt die UF2-Datei mit picotool (headless_process), das Kopieren auf das Laufwerk RPI-RP2 (copy_to_drive) entfällt. Zeilen mit '# v1.10'
@@ -379,19 +380,10 @@ def _missing_module_error(ex: BaseException) -> RuntimeError:  # v1.06
     return RuntimeError("Ein Programmteil fehlt (Modul " + name + "), der Pico wurde nicht in den Bootmodus versetzt. Bitte das Programm vollständig installieren bzw. den Ordner python vollständig kopieren. Technische Meldung: " + str(ex))  # v1.06
 
 
-def picotool_search_dirs() -> list:  # v1.11
-    """Ordner, in denen der Arduino-Paketordner liegen kann (Windows: LOCALAPPDATA, USERPROFILE, Ausgangsordner; sonst ~/.arduino15 und ~/Library/Arduino15)"""  # v1.11
-    home = os.path.expanduser("~")  # v1.11
-    if platform.system() == "Windows":  # v1.11
-        bases = [os.environ.get("LOCALAPPDATA", ""), os.path.join(os.environ.get("USERPROFILE", ""), "AppData", "Local"), os.path.join(home, "AppData", "Local")]  # v1.11
-        dirs = [os.path.join(b, "Arduino15") for b in bases if b]  # v1.11
-    else:  # v1.11
-        dirs = [os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]  # v1.11
-    result = []  # v1.11
-    for d in dirs:  # v1.11
-        if d not in result:  # v1.11
-            result.append(d)  # v1.11
-    return result  # v1.11
+def picotool_search_dirs() -> list:  # v1.11, v1.13: gemeinsame Ordnerliste (headless_pio_cache.arduino15_dirs)
+    """Ordner, in denen der Arduino-Paketordner liegen kann (siehe headless_pio_cache.arduino15_dirs)"""  # v1.13
+    from headless import headless_pio_cache as HC  # v1.13
+    return HC.arduino15_dirs()  # v1.13
 
 
 def platformio_packages_dir() -> str:  # v1.12
