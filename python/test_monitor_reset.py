@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-27) - test_monitor_reset.py
+# Datei-Version: 1.04 (2026-12-29) - test_monitor_reset.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_reset.py
 # Path:           test_monitor_reset.py
-# Version:        1.03
-# Last Update:    2026-12-27
+# Version:        1.04
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-29  Reset-Test: reset.uf2 über picotool (headless_pico.flash_uf2) statt Kopieren. Zeilen mit '# v1.04'
 #   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.02  2026-12-26  Pico: ~MLLRESET, ohne Bestätigung Neustart über den Bootmodus (web_serial 1.50, headless_pico_reset). Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
@@ -168,14 +169,23 @@ class MonitorResetTests(unittest.TestCase):
         self.assertEqual((flags, addr, size, number, count, family), (0x2000, 0x20000000, 256, 0, 1, 0xE48BFF56))
         self.assertEqual(data[32:32 + len(R.RESET_CODE)], R.RESET_CODE)
 
-    def test_reset_over_drive_writes_the_file(self):  # v1.02
+    def test_reset_over_drive_uses_picotool_flash(self):  # v1.04
         from headless import headless_pico_reset as R
-        with tempfile.TemporaryDirectory() as drive, mock.patch.object(R.headless_pico, "find_boot_drives", return_value=[]), \
-                mock.patch.object(R.headless_pico, "enter_boot_mode", return_value=drive) as boot:
+        seen = {}
+
+        def fake_flash(path, serial_port=None, wait_s=0, log=None):
+            seen["path"] = path
+            seen["port"] = serial_port
+            with open(path, "rb") as f:
+                seen["data"] = f.read()
+            return ""
+        with mock.patch.object(R.headless_pico, "find_boot_drives", return_value=[]), \
+                mock.patch.object(R.headless_pico, "flash_uf2", side_effect=fake_flash) as flash:
             R.reset_over_drive("COM90")
-            self.assertEqual(boot.call_args.kwargs["serial_port"], "COM90")
-            with open(os.path.join(drive, "reset.uf2"), "rb") as f:
-                self.assertEqual(f.read(), R.build_uf2())
+            flash.assert_called_once()
+        self.assertEqual(seen["port"], "COM90")
+        self.assertEqual(seen["data"], R.build_uf2())
+        self.assertEqual(os.path.basename(seen["path"]), "reset.uf2")
 
     def test_reset_over_drive_refuses_a_second_pico(self):  # v1.02
         from headless import headless_pico_reset as R

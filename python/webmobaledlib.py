@@ -1,12 +1,13 @@
-# Datei-Version: 7.14 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.15 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.14
+# Version:        7.15
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.15  2026-12-29  Version 7.15: picotool wird in mehreren Arduino-Ordnern und in den Paketen von PlatformIO gesucht (headless_pico 1.12), Wartefenster beim Schreiben der Firmware (M07_COM_Port_New 1.58, options 1.114). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
 #   7.14  2026-12-29  Version 7.14: Issue 526: fehlende Simulator-Bibliothek beendet das Programm nicht mehr (M39 1.21). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
 #   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
 #   7.12  2026-12-29  Version 7.12: Version des rechten Arduino (Pull Request 492). Version des rechten Arduino abfragen und aktualisieren. Zeilen mit '# v7.12'
@@ -127,7 +128,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/led_color_anim.py": "1.05",
     "_web/forms/macro_params.py": "1.32",
     "_web/forms/macro_tree.py": "1.18",
-    "_web/forms/options.py": "1.113",
+    "_web/forms/options.py": "1.114",  # v7.15
     "_web/forms/pattern_params.py": "1.00",
     "_web/forms/pattern_select.py": "1.02",
     "_web/forms/select_com_port.py": "1.82",
@@ -285,8 +286,8 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
     "headless/headless_pattgen.py": "1.28",
-    "headless/headless_pico.py": "1.09",
-    "headless/headless_pico_reset.py": "1.00",
+    "headless/headless_pico.py": "1.12",  # v7.15
+    "headless/headless_pico_reset.py": "1.01",  # v7.15
     "headless/headless_pio.py": "1.00",
     "headless/headless_pio_cache.py": "1.03",
     "headless/headless_port_events.py": "1.00",
@@ -347,7 +348,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
     "proggen/M06_Write_Header_SW.py": "1.25",
     "proggen/M07_COM_Port.py": "1.36",
-    "proggen/M07_COM_Port_New.py": "1.56",
+    "proggen/M07_COM_Port_New.py": "1.58",  # v7.15
     "proggen/M08_ARDUINO.py": "1.88",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
@@ -384,6 +385,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
     "simulator_linux/sim_ext_gen.py": "1.03",
+    "test_monitor_reset.py": "1.04",  # v7.14
     "userdata.py": "1.04",
     "vb2py/vbclasses.py": "1.07",
     "vb2py/vbfunctions.py": "1.01",
@@ -980,7 +982,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.11 (2026-12-29)"  # v7.11  # v7.12 (entfallen)
 # VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
 # VERSION = "7.13 (2026-12-29)"  # v7.13 (entfallen)
-VERSION = "7.14 (2026-12-29)"  # v7.14
+# VERSION = "7.14 (2026-12-29)"  # v7.14 (entfallen)
+VERSION = "7.15 (2026-12-29)"  # v7.15
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
