@@ -1,12 +1,13 @@
-# Datei-Version: 7.13 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.14 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.13
+# Version:        7.14
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.14  2026-12-29  Version 7.14: Issue 526: fehlende Simulator-Bibliothek beendet das Programm nicht mehr (M39 1.21). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
 #   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
 #   7.12  2026-12-29  Version 7.12: Version des rechten Arduino (Pull Request 492). Version des rechten Arduino abfragen und aktualisieren. Zeilen mit '# v7.12'
 #   7.11  2026-12-29  Version 7.11: ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290). Einstellung des Blatts für die Suche. Zeilen mit '# v7.11'
@@ -367,7 +368,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.10",
     "proggen/M38_Extensions.py": "1.13",
-    "proggen/M39_Simulator.py": "1.20",
+    "proggen/M39_Simulator.py": "1.21",
     "proggen/M42_Dyn_Config.py": "1.24",
     "proggen/M43_ESP32_OTA.py": "1.03",
     "proggen/M50_Exchange.py": "1.03",
@@ -978,7 +979,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.10 (2026-12-29)"  # v7.10  # v7.11 (entfallen)
 # VERSION = "7.11 (2026-12-29)"  # v7.11  # v7.12 (entfallen)
 # VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
-VERSION = "7.13 (2026-12-29)"  # v7.13
+# VERSION = "7.13 (2026-12-29)"  # v7.13 (entfallen)
+VERSION = "7.14 (2026-12-29)"  # v7.14
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
