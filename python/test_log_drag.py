@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_log_drag.py
+# Datei-Version: 1.02 (2026-12-29) - test_log_drag.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_log_drag.py
 # Path:           test_log_drag.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-29  Freie Ports statt 8791/8792 und Warten auf den Server statt fester 5 s. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Unter pytest startet der Testserver wieder: er erbt PYTEST_CURRENT_TEST nicht mehr (NiceGUI hielt ihn sonst fuer einen Screen-Test). Gezogen wird 100 statt 200 nach oben: das Fenster ist seit web_log 1.25 zentriert und haelt am oberen Rand an. Zeilen mit '# v1.01'
 #   1.00  2026-11-26  Neu: Fenster Kompilieren und Hochladen (web_log 1.15) verschieben, waehrend Meldungen eintreffen: Test im echten Browser (Edge oder Chrome ohne Oberflaeche)
 # ----------------------------------------------------------------------------------------------
@@ -24,6 +25,7 @@ import asyncio
 import json
 import os
 import shutil
+import socket  # v1.02
 import subprocess
 import sys
 import tempfile
@@ -113,6 +115,23 @@ def find_browser():
     return shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("chromium-browser") or shutil.which("microsoft-edge")
 
 
+def free_port():  # v1.02
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def wait_for_server(port, timeout=30):  # v1.02
+    """Warten, bis der Testserver Verbindungen annimmt"""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            socket.create_connection(("127.0.0.1", port), 1).close()
+            return
+        except OSError:
+            time.sleep(0.1)
+
+
 def measure(port, hold, timeout=60):
     browser = find_browser()
     server = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--server", str(port), "hold" if hold else "nohold"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=ROOT,
@@ -120,7 +139,8 @@ def measure(port, hold, timeout=60):
     profile = tempfile.mkdtemp(prefix="mll_edge_")
     edge = None
     try:
-        time.sleep(5)                                                         # die Seite startet
+        # time.sleep(5)  # die Seite startet  # v1.02 (entfallen)
+        wait_for_server(port)  # v1.02: vorher feste 5 s
         edge = subprocess.Popen([browser, "--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=" + profile, "--window-size=1280,900",
                                  "http://localhost:%d/" % port], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         result = {}
@@ -144,8 +164,10 @@ def measure(port, hold, timeout=60):
 @unittest.skipUnless(find_browser(), "kein Edge oder Chrome gefunden")
 class DragWithMessagesTests(unittest.TestCase):
     def test_drag_while_messages_arrive(self):
-        old = measure(8791, hold=False)
-        new = measure(8792, hold=True)
+        # old = measure(8791, hold=False)  # v1.02 (entfallen)
+        # new = measure(8792, hold=True)  # v1.02 (entfallen)
+        old = measure(free_port(), hold=False)  # v1.02
+        new = measure(free_port(), hold=True)  # v1.02
         print("\nOhne Zurueckhalten: %s\nMit Zurueckhalten:  %s" % (old, new))
         self.assertTrue(new, "keine Messwerte vom Browser")
         self.assertAlmostEqual(new["pos"]["x"], -300, delta=2)                # das Fenster folgt der Maus
