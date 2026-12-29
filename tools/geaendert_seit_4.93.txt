@@ -701,3 +701,4 @@ python/_web/web_active_window.py
 python/test_bedientes_fenster.py
 python/test_mainboard_pin_alias.py
 python/test_speicherwerte_dyn.py
+python/test_esp32_ch340.py

@@ -1,9 +1,18 @@
-Datei-Version: 1.310 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.10
+Datei-Version: 1.311 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.11
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.11 (2026-12-29): ESP32-Platinen mit CH340 oder FTDI
+
+Neue Funktionen:
+- Hardware Optionen, ESP32: Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“. Damit findet die Gerätesuche auch ESP32-Platinen, deren USB-Chip sonst für einen Nano gehalten wird. Er gilt je Blatt und ist aus, bis du ihn setzt.
+- Schlägt das Hochladen auf einen ESP32 fehl, nennt die Meldung auch Anschlüsse, an denen ein solcher ESP32 hängen könnte.
+
+Korrekturen:
+- Während ein Anschluss geprüft wird, steht ein Wartefenster. Bisher war nicht zu sehen, dass das Programm arbeitet.
 
 ## Version 7.10 (2026-12-29): LEDs der Hauptplatine mit Pin-Namen, schnelles Update öfter möglich
 

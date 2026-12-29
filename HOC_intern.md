@@ -1,5 +1,5 @@
-Datei-Version: 1.318 (2026-12-29) - HOC_intern.md
-Stand: Version 7.10
+Datei-Version: 1.319 (2026-12-29) - HOC_intern.md
+Stand: Version 7.11
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,38 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.11 (2026-12-29): ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290)
+
+**Anlass.** Der USB-Chip CH340, CH341, CH9102 oder FTDI sitzt auf Nano- und auf ESP32-Platinen. Bisher galt er immer als Nano.
+
+**Umsetzung.**
+- Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ in den ESP32-Geräteoptionen, je Blatt gespeichert (`esp32_options["usb_serial"]`), Vorgabe aus.
+- Mit Haken stehen solche Anschlüsse als „Nano oder ESP32 (nicht bestätigt)“ in der Liste. Sie werden nie von selbst gewählt. Vor der ESP32-Prüfung wird der Bootloader eines Nano angesprochen, ohne Nachweis fragt das Programm nach.
+- Die Regeln stehen in `Lichtmaschinen_prop.json` (`possible`, `bridge`), ausgewertet in `headless_usb_detect.possible_platforms`.
+- Unabhängig vom Haken: Während der Prüfung eines Anschlusses steht ein Wartefenster ohne Knöpfe, ein erkannter Nano oder ESP32 wird bis zum Abstecken gemerkt.
+- **Geändert gegenüber 486:** Das Wartefenster (`web_dialogs.busy_window`) wartet nicht auf die Oberfläche. Die Prüfung läuft auch unter der Verbindungssperre und hätte sich mit einer Oberfläche, die auf diese Sperre wartet, gegenseitig blockieren können. Der Bezug zum Browserfenster beim automatischen Verbinden wird wieder freigegeben (Regel seit 7.05).
+
+**Prüfung.** Gesamtlauf mit 202 Testdateien (ohne `test_firmware_build.py`): rot ist mit deutscher Spracheinstellung nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type` scheiterten bisher im Container nur an der englischen Spracheinstellung, mit `LC_ALL=de_DE.UTF-8` laufen sie. **Nicht geprüft:** echte Platinen, auch nicht von Jürgen mit einem ESP32 mit CH340 oder FTDI.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit CH340 ohne den Haken: Gerätesuche, Verbinden und Hochladen gehen wie bisher.
+- ESP32 mit CP2102: Gerätesuche und Hochladen gehen wie bisher, während der Prüfung steht kurz ein Wartefenster.
+- ESP32 mit CH340 oder FTDI, Haken an: Der Anschluss steht als „Nano oder ESP32 (nicht bestätigt)“ in der Liste, nach OK wird der Chip geprüft, Hochladen geht.
+- Haken an und ein Nano am gewählten Anschluss: Es kommt „Nano erkannt“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/select_com_port.py`, `_web/forms/options.py` | 1.79, 1.109 | 486 |
+| `_web/web_device_rules.py`, `_web/web_serial.py` | 1.03, 1.58 | 486 |
+| `_web/web_dialogs.py`, `_web/main/connection.py` | 1.27, 1.07 | 486, geändert |
+| `headless/headless_usb_detect.py`, `headless/headless_sheet_settings.py` | 1.13, 1.01 | 486 |
+| `proggen/M07_COM_Port.py`, `proggen/M07_COM_Port_New.py`, `proggen/M08_ARDUINO.py` | 1.36, 1.52, 1.84 | 486 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.22 | 486 |
+| `test_esp32_ch340.py` | 1.02 | neu |
+| `test_build_upload_failure.py`, `test_hardware_type.py`, `test_sicherungsverteiler_pro.py`, `test_usb_detect.py` | 1.10, 1.14, 1.14, 1.07 | 486 |
+| `wiki/webmobaledlib/fehlersuche.txt`, `seiten_update.txt` | 1.28, 1.49 | ESP32 mit CH340 oder FTDI |
+| `webmobaledlib.py` | 7.11 | 486, VERSION, REQUIRED_FILES |
 
 ## 7.10 (2026-12-29): Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff)
 

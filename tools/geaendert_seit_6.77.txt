@@ -306,3 +306,7 @@ python/test_bedientes_fenster.py
 python/test_esp32_build_directory.py
 python/test_mainboard_pin_alias.py
 python/test_speicherwerte_dyn.py
+python/_web/web_device_rules.py
+python/headless/headless_sheet_settings.py
+python/test_esp32_ch340.py
+python/test_usb_detect.py
