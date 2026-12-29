@@ -1,12 +1,13 @@
-# Datei-Version: 1.60 (2026-12-29) - web_serial.py
+# Datei-Version: 1.61 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.60
+# Version:        1.61
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.61'
 #   1.60  2026-12-29  Issue 487: Rückmeldungen mit falscher Prüfsumme werden verworfen und die gelesenen Bytes neu ausgewertet, die ganze Nachricht hat eine Frist, nur 0xD0 beginnt eine Rückmeldung. Issue 330: eigene Meldung, wenn unter Linux das Recht auf den Anschluss fehlt. Zeilen mit '# v1.60'
 #   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
 #   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
@@ -1799,6 +1800,9 @@ class SerialMixin:
         """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
         wieder aus wie nach dem Öffnen. Pico: siehe _reset_pico. Rückgabe True, wenn der Reset ausgelöst wurde; False bei WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
         with self._conn_lock:  # v1.47
+            if self.cfg_lines is not None:  # v1.61: die Konfiguration wird gerade übertragen; ein Reset würde sie abbrechen (für alle Geräte, nicht nur Pico)
+                logger.info("Reset abgelehnt: die Konfiguration wird gerade übertragen")  # v1.61
+                return False  # v1.61
             kind = self.reset_kind()  # v1.47
             if not kind:  # v1.47
                 return False  # v1.47
