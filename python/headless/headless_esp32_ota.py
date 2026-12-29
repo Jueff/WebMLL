@@ -33,6 +33,7 @@
 #   1.14  2026-11-24  erase_filesystem: Dateisystem-Partition (LittleFS) des ESP32 nach vollstaendigem USB-Upload loeschen (Absturzschleife 'lfs_fs_grow_ assert failed', wenn dort ein altes Dateisystem anderer Groesse liegt); esptool-Suche als _esptool_tools
 #   1.13 2026-11-23 ESP32-Firmware aus dem von PlatformIO berechneten Build-Verzeichnis lesen, auch externe Pfade.
 #   1.12  2026-11-23  Statische IP oder DHCP fuer den ESP32: Einstellungen ip_mode/ip/gateway/mask/dns1/dns2 (validate_network, network_of), Defines MLL_WIFI_STATIC_IP im Sketch
+#   1.12  2026-12-29  Die Kopfdatei hat jetzt einen festen Zeitstempel (headless_dyn_config.apply_start_stamp, M06): der Vergleich ohne Datum entfaellt. Zeilen mit '# v1.12'
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
@@ -365,17 +366,6 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
             raise ValueError("Die PlatformIO-Konfiguration konnte nicht erzeugt werden.")
         secret = prepare_ota_sketch(sketch, password, hostname, ota, network)  # v1.12
         project = platformio_ota_project()
-        # A fresh generator timestamp alone does not change the project configuration.
-        generated = sketch / "LEDs_AutoProg.h"
-        cached = project / sketch.name / generated.name
-        if generated.is_file() and cached.is_file():
-            def without_timestamp(data):
-                data = re.sub(rb"(?m)^// File creation: [^\r\n]*", b"", data)
-                return re.sub(rb'(?m)^(#define (?:MLL_P_)?START_MSG "[^\r\n"]*) \d{2}\.\d{2}\.\d{2} \d{2}:\d{2}"', rb'\1"', data)  # v1.11 (dynamische Konfiguration: MLL_P_START_MSG)
-
-            previous = cached.read_bytes()
-            if without_timestamp(previous) == without_timestamp(generated.read_bytes()):
-                generated.write_bytes(previous)
         sync_build_tree(sketch, project / sketch.name)
         config = (staged / "platformio.ini").read_bytes()
         ini = project / "platformio.ini"
