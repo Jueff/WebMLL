@@ -1,9 +1,20 @@
-Datei-Version: 1.312 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.12
+Datei-Version: 1.313 (2026-12-29) - HOC_Anwender.md
+Stand: Version 7.13
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.13 (2026-12-29): ESP32, WLAN und USB-Anschlüsse
+
+Neue Funktionen:
+- „WLAN über USB einrichten“ zeigt, mit welchem WLAN der ESP32 schon verbunden ist, und übernimmt die Adresse. Ist er nicht verbunden, sucht es gleich die WLANs. Dafür braucht der ESP32 die neue Firmware.
+- Der Knopf „ESP32-Firmware über WLAN hochladen“ steht jetzt im Fenster „Firmware installieren“ (Menü Werkzeuge).
+
+Korrekturen:
+- Die minimale ESP32-Firmware lässt sich auch auf einen leeren oder anders eingeteilten ESP32 übertragen.
+- Linux: Fehlt das Recht auf den USB-Anschluss, sagt das Programm das und nennt den Befehl. Bisher hieß es, ein anderes Programm benutze den Anschluss.
+- Eine gestörte Übertragung verschluckt keine Meldungen der LichtMaschine mehr und löst keine falschen Belegtmeldungen aus.
 
 ## Version 7.12 (2026-12-29): Version des rechten Arduino
 

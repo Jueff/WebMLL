@@ -1,5 +1,5 @@
-Datei-Version: 1.320 (2026-12-29) - HOC_intern.md
-Stand: Version 7.12
+Datei-Version: 1.321 (2026-12-29) - HOC_intern.md
+Stand: Version 7.13
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,42 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.13 (2026-12-29): Issues 330, 479, 480, 487 und 490
+
+**Anlass.** Harold: neue Issues vor dem Firmware-Test prüfen und lösen, was geht. 488 ist seit 7.10 und 290 seit 7.11 gelöst.
+
+**Umsetzung.**
+- **330:** `serial_transport.open_error_kind` nennt den Grund, warum sich ein Anschluss nicht öffnen lässt. Unter Linux und macOS heißt „Zugriff verweigert“ jetzt „keine Rechte“ statt „von einem anderen Programm benutzt“. Der Text mit dem Befehl für die Gruppe steht in `headless_ports.rights_text`, die Gruppe wird vom Gerät gelesen. Geräteauswahl, Verbinden und der Bootmodus des Pico benutzen dieselbe Funktion.
+- **479:** Neuer Befehl `!MLLWIFI INFO` in `ESP32WifiUsb.h`. „WLAN über USB einrichten“ liest beim Öffnen und nach der Wahl des Anschlusses das gespeicherte WLAN. Ist der ESP32 verbunden, übernimmt das Programm die IP-Adresse, sonst trägt es den Namen ein und sucht die WLANs. **Abweichend vom Wunsch** wird das Passwort nicht vorbelegt: Sonst könnte jeder, der den ESP32 an USB anschließt, das WLAN-Passwort auslesen. Eine ältere Firmware beantwortet den Befehl nicht, dann wird gleich gesucht.
+- **480:** Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster „Firmware installieren“, im Reiter WLAN (OTA) entfällt er. Der Eintrag im Menü Werkzeuge bleibt.
+- **487:** Nur noch 0xD0 beginnt eine Rückmeldung (mehr sendet die Firmware nicht). Eine Rückmeldung mit falscher Prüfsumme oder eine, die nicht innerhalb von 0,5 s vollständig ist, wird nicht weitergegeben, ihre Bytes werden als Text neu ausgewertet.
+- **490:** Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, löscht `flash_usb` den Bereich des Dateisystems und überträgt Bootloader und Partitionstabelle mit. Nur ohne Bootloader im Build (alter ESP32-Kern der Arduino IDE) bleibt die bisherige Meldung.
+
+**Nicht umgesetzt:** 93 (Signatur), 264 und 268 (Geräteauswahl und Menü zusammenführen), 461 (lange Funktionen teilen).
+
+**Prüfung.** @@PRUEFUNG@@ **Nicht geprüft:** echte Hardware.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit neuer Firmware, WLAN eingerichtet: „WLAN über USB einrichten“ zeigt WLAN-Name und IP-Adresse. Ohne erreichbares WLAN erscheint die Liste der WLANs.
+- ESP32 mit gelöschtem Flash: „Minimale WLAN Firmware per USB hochladen“ läuft durch, der ESP32 startet.
+- Linux, Benutzer nicht in der Gruppe dialout: Die Geräteauswahl zeigt „keine Rechte“ und den Befehl.
+- Rückmeldungen an den Z21-Simulator (Belegtmeldungen) kommen weiter an, an USB mit Nano, ESP32 und Pico.
+- Menü Werkzeuge, Firmware installieren: Der Knopf „ESP32-Firmware über WLAN hochladen“ öffnet das Fenster.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `serial_transport.py`, `headless/headless_ports.py`, `headless/headless_pico.py` | 1.08, 1.04, 1.09 | 330 |
+| `proggen/M07_COM_Port_New.py`, `_web/forms/select_com_port.py` | 1.56, 1.82 | 330 |
+| `_web/web_serial.py` | 1.60 | 330, 487 |
+| `headless/headless_esp32_ota.py`, `proggen/M43_ESP32_OTA.py` | 1.34, 1.03 | 479, 490 |
+| `_web/web_esp32_ota.py`, `LEDs_AutoProg/ESP32WifiUsb.h` | 1.14, 1.05 | 479 |
+| `_web/forms/options.py` | 1.113 | 480 |
+| `csv/Languages.csv` | | acht neue Texte |
+| `test_issues_713.py` | 1.00 | neu |
+| `test_esp32_ota_ablauf.py`, `test_esp32_build_directory.py`, `test_dyn_config_wlan.py`, `test_pico_driver.py` | 1.04, 1.02, 1.14, 1.05 | angepasst |
+| `wiki/webmobaledlib/ota.txt`, `seiten_update.txt` | 1.17, 1.51 | 479, 480 |
+| `webmobaledlib.py` | 7.13 | VERSION, REQUIRED_FILES |
 
 ## 7.12 (2026-12-29): Version des rechten Arduino (Pull Request 492)
 

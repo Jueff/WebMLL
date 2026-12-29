@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – ESP32 per WLAN und OTA ======
-//Seitenstand 1.16 (2026-12-28), gilt für Version 7.01//
+//Seitenstand 1.17 (2026-12-29), gilt für Version 7.13//
 
 Mit einer **LichtMaschine ESP32** musst du das USB-Kabel nicht mehr dauernd benutzen. Das Programm kann den ESP32 über das **WLAN** verbinden, die **Einstellungen** und die **Firmware** übertragen (**OTA**, //Over the Air//) und die Testseiten (Farb Test, Servo, Sound, Testschalter) ohne Kabel bedienen. Das **erste Mal** brauchst du das USB-Kabel, danach geht alles über das WLAN.
 
@@ -53,7 +53,7 @@ Bei der Zentrale **ESP32** gibt es in den **Hardware Optionen** den Reiter **ESP
   - Stecke den ESP32 mit dem **USB-Kabel** an den Computer und wähle den **Anschluss** (Knopf **Mit LichtMaschine verbinden** oder Optionen, Reiter **LichtMaschine**, siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
   - Öffne den Reiter **WLAN (OTA)**. Setze die Haken **WLAN am ESP32 aktivieren** und **OTA-Updates erlauben**. Gib **Hostname** und **OTA-Passwort** ein.
   - Klicke auf **Minimale WLAN Firmware per USB hochladen**. Das Programm speichert die Einstellungen, übersetzt eine **kleine Firmware** (eine DCC-Adresse und die **Heartbeat LED**, WLAN und OTA sind eingeschaltet) und lädt sie über USB. Das Protokoll zeigt den Fortschritt. Es dauert beim ersten Mal einige Minuten. Am Ende blinkt die Heartbeat LED.
-  - Klicke auf **WLAN über USB einrichten**. Wähle den **USB-Port** und klicke auf **WLANs suchen**. Wähle **dein WLAN** in der Liste **Gefundene WLANs**, gib das **WLAN-Passwort** ein und klicke auf **Verbinden**. Der ESP32 verbindet sich, das Programm zeigt seine **IP-Adresse** und trägt sie als **Adresse für WebMLL** ein.
+  - Klicke auf **WLAN über USB einrichten**. Wähle den **USB-Port**. Seit **7.13** liest das Fenster das im ESP32 gespeicherte WLAN: Ist der ESP32 schon verbunden, zeigt es Name und IP-Adresse und du bist fertig. Sonst sucht es gleich die WLANs, **WLANs suchen** wiederholt die Suche. Wähle **dein WLAN** in der Liste **Gefundene WLANs**, gib das **WLAN-Passwort** ein und klicke auf **Verbinden**. Der ESP32 verbindet sich, das Programm zeigt seine **IP-Adresse** und trägt sie als **Adresse für WebMLL** ein.
   - Klicke auf **Verbindung testen**. Die Meldung **ESP32 antwortet.** zeigt, dass alles stimmt.
   - Wähle **Verbinden und Hochladen über: WLAN** und klicke auf **OTA-Einstellungen speichern** (seit 7.01). Vergisst du das Speichern, fragt das Programm beim Schließen des Fensters nach.
 
@@ -65,7 +65,7 @@ Der ESP32 merkt sich das WLAN. Du musst diese Schritte nur wiederholen, wenn du 
 
   * **Verbinden:** Der Knopf **Mit LichtMaschine verbinden** benutzt den Weg, der im Reiter **WLAN (OTA)** für das Blatt gewählt ist (seit 7.01). Bei einem Blatt aus einer älteren Version fragt das Programm **einmal** und merkt sich die Antwort. Die Seiten **Farb Test**, **Servo Einstellungen**, **Sound Test** und die **Testschalter** in der Tabelle verbinden **von selbst**: Ist für das Blatt **WLAN** gewählt, versuchen sie **zuerst das WLAN**. Antwortet der ESP32 nicht, geht es nach einigen Sekunden mit **USB** weiter.
   * **Setup übertragen:** Der Knopf **Setup übertragen** im Programmgenerator benutzt denselben Weg. Ist der ESP32 über WLAN nicht erreichbar, meldet das Programm das sofort und wechselt **nicht** von selbst auf USB. Hast du das OTA-Passwort geändert, fragt es einmal nach dem alten Passwort. Beide Wege erzeugen die Firmware aus deiner Tabelle neu.
-  * **Fertige Firmware hochladen:** Im Fenster **Optionen** (Knopf **Hardware Optionen**) gibt es auf dem Reiter **WLAN (OTA)** den Knopf **ESP32-Firmware über WLAN hochladen …**. Du gibst die **Adresse**, das **OTA-Passwort** und die fertig übersetzte Anwendungsdatei (''.bin'') an und klickst auf **Über WLAN hochladen**.
+  * **Fertige Firmware hochladen:** Im Menü **Werkzeuge** gibt es **ESP32-Firmware über WLAN hochladen …**, seit 7.13 auch als Knopf im Fenster **Firmware installieren …** (vorher auf dem Reiter **WLAN (OTA)**). Du gibst die **Adresse**, das **OTA-Passwort** und die fertig übersetzte Anwendungsdatei (''.bin'') an und klickst auf **Über WLAN hochladen**.
   * **Fortschritt und Abbrechen:** Bei jeder Übertragung über WLAN siehst du, wie weit sie ist. **Abbrechen** (im Übertragungsfenster **Vorgang abbrechen**) beendet sie, auch in der Pause vor einem neuen Versuch. Die LichtMaschine arbeitet dann mit der bisherigen Firmware weiter (seit 6.96).
 
 ===== Schnelles Update über WLAN (seit 4.71) =====
