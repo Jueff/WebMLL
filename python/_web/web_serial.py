@@ -1,12 +1,13 @@
-# Datei-Version: 1.60 (2026-12-29) - web_serial.py
+# Datei-Version: 1.61 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.60
+# Version:        1.61
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-29  Issue 531: connect_monitor gibt den Anschluss bei einem Fehlschlag unter der Verbindungssperre frei (vorher danach, ein parallel geöffneter Anschluss blieb verwaist). Zeilen mit '# v1.61'
 #   1.60  2026-12-29  Issue 487: Rückmeldungen mit falscher Prüfsumme werden verworfen und die gelesenen Bytes neu ausgewertet, die ganze Nachricht hat eine Frist, nur 0xD0 beginnt eine Rückmeldung. Issue 330: eigene Meldung, wenn unter Linux das Recht auf den Anschluss fehlt. Zeilen mit '# v1.60'
 #   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
 #   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
@@ -1469,9 +1470,10 @@ class SerialMixin:
             finally:
                 self.monitor_only = False
                 self.dtr_override = saved_dtr
+            if status != "ok":
+                self._fail_connect()  # v1.61: unter der Sperre; sonst kann ein parallel geöffneter Anschluss verwaist bleiben
         if status == "ok":
             return True
-        self._fail_connect()
         if status == "open_error":
             # self._msg("Der Port {} konnte nicht geöffnet werden.".format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56 (entfallen)
             self._msg(tr("Der Port {} konnte nicht geöffnet werden.").format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56
