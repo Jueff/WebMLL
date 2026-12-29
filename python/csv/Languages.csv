@@ -7275,3 +7275,21 @@ Web;;Die Partitionstabelle des ESP32 passt nicht zum Projekt. Bootloader und Par
 Web;;Die Partitionstabelle des Projekts passt nicht zu OTA oder das Programm ist zu groß.;The partition table of the project does not support OTA or the program is too large.;De partitietabel van het project is niet geschikt voor OTA of het programma is te groot.;La table de partitions du projet ne convient pas à l'OTA ou le programme est trop volumineux.;La tabella delle partizioni del progetto non è adatta all'OTA o il programma è troppo grande.;La tabla de particiones del proyecto no es apta para OTA o el programa es demasiado grande.;Projektets partitionstabel passer ikke til OTA, eller programmet er for stort.
 Web;;Das WLAN des ESP32 wird gelesen …;Reading the WLAN of the ESP32 …;Het WLAN van de ESP32 wordt gelezen …;Lecture du WLAN de l'ESP32 …;Lettura della WLAN dell'ESP32 …;Leyendo la WLAN del ESP32 …;ESP32's WLAN læses …
 Web;;Der ESP32 ist schon mit „{name}“ verbunden. IP-Adresse: {ip};The ESP32 is already connected to “{name}”. IP address: {ip};De ESP32 is al verbonden met „{name}“. IP-adres: {ip};L'ESP32 est déjà connecté à « {name} ». Adresse IP : {ip};L'ESP32 è già connesso a «{name}». Indirizzo IP: {ip};El ESP32 ya está conectado a «{name}». Dirección IP: {ip};ESP32 er allerede forbundet med „{name}“. IP-adresse: {ip}
+Web;;"An {port} ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib-Gerät: {name}.
+
+Soll das Programm dieses Geräts mit dem der LichtMaschine überschrieben werden?";"The device connected to {port} is not a LichtMaschine but another MobaLedLib device: {name}.
+
+Overwrite the program of this device with that of the LichtMaschine?";"Op {port} is geen LichtMaschine aangesloten, maar een ander MobaLedLib-apparaat: {name}.
+
+Het programma van dit apparaat overschrijven met dat van de LichtMaschine?";"L'appareil connecté à {port} n'est pas une LichtMaschine, mais un autre appareil MobaLedLib : {name}.
+
+Remplacer le programme de cet appareil par celui de la LichtMaschine ?";"A {port} non è collegata una LichtMaschine, ma un altro dispositivo MobaLedLib: {name}.
+
+Sovrascrivere il programma di questo dispositivo con quello della LichtMaschine?";"En {port} no hay conectada una LichtMaschine, sino otro dispositivo MobaLedLib: {name}.
+
+¿Sobrescribir el programa de este dispositivo con el de la LichtMaschine?";"Der er ikke tilsluttet en LichtMaschine til {port}, men en anden MobaLedLib-enhed: {name}.
+
+Skal programmet på denne enhed overskrives med LichtMaschinens program?"
+Web;;Anderes Gerät überschreiben?;Overwrite another device?;Ander apparaat overschrijven?;Remplacer le programme d'un autre appareil ?;Sovrascrivere un altro dispositivo?;¿Sobrescribir otro dispositivo?;Overskrive en anden enhed?
+Web;;Anderes Gerät wählen;Select another device;Ander apparaat kiezen;Choisir un autre appareil;Scegliere un altro dispositivo;Elegir otro dispositivo;Vælg en anden enhed
+Web;;Überschreiben;Overwrite;Overschrijven;Remplacer;Sovrascrivi;Sobrescribir;Overskriv

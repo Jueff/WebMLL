@@ -1,12 +1,13 @@
-# Datei-Version: 1.88 (2026-12-29) - M08_ARDUINO.py
+# Datei-Version: 1.89 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.88
+# Version:        1.89
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.89  2026-12-29  Issue 501: Vor dem Hochladen der LichtMaschine auf einen Nano oder Pico fragt das Programm nach, wenn dort ein anderes MobaLedLib-Gerät angeschlossen ist (Ask_Overwrite_Foreign_Device). Zeilen mit '# v1.89'
 #   1.88  2026-12-27  Nach dem angebotenen Update des rechten Arduino wird gleich das Programm der LichtMaschine übertragen. Ohne Frage (Blatt braucht keinen rechten Arduino) liefert Offer_Right_Arduino_Update 'not_needed' statt 'ignored'
 #   1.87  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
 #   1.86  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
@@ -39,17 +40,6 @@
 #   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
 #   1.61  2026-12-22  Check_Device_Type_For_Sheet: ein in der Geraeteauswahl bestaetigter Identitaetswechsel (M07_COM_Port_New.Is_Foreign_Confirmed) sperrt nicht noch einmal, die Meldung 'Geraetetyp passt nicht zum Blatt' kommt nicht mehr nach der Zustimmung. Zeilen mit '# v1.61'
-#   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
-#                     und die Taste BOOT (ESP32_Connect_Failed, Upload_Port_From_Output, Other_ESP32_Ports, ESP32_Connect_Hints). Der Ablauf des Hochladens ist unveraendert.
-#                     Anlass: Forum 2026-12-22, zwei Geraete mit CP210x, im Blatt stand der falsche Anschluss. Zeilen mit '# v1.60'
-#   1.59  2026-12-20 Nano (Classic, Mini) beim Hochladen: der Bootloader am Anschluss (57600 Baud alt, 115200 Baud neu oder Full) wird geprueft und die Board-Option passend gestellt, wenn sie nicht passt. Ein Uno bleibt immer ein Uno. Vorher blieb eine alte Nano-Variante stehen (Mini nach Classic: avrdude 'not in sync'). Zeilen mit '# v1.59'
-#   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
-#                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
-#   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
-#   1.56  2026-12-19  Geraetetyp-Pruefung vor dem Uebertragen (PR 224, Juergen Winkler): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Geraet am eingetragenen Anschluss passen, sonst wird nichts uebertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Geraet am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geraeteauswahl oeffnen), Weiter und Abbrechen. Ein USB-Seriell-Wandler wie der CH340 gilt als unsicher (auch auf ESP32-Platinen): Blatt ESP32 und gefunden Nano sperrt nicht. Zeilen mit '# v1.56'
-#   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
-#   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
-#   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1960,7 +1950,27 @@ def Get_New_Board_Type(FirmwareVer, DeviceSignature):
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: BuildOptions - ByRef 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignature - ByRef 
-def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
+def Ask_Overwrite_Foreign_Device(ComPort):  # v1.89
+    """Vor dem Hochladen der LichtMaschine: antwortet am Anschluss (Nano oder Pico) ein anderes MobaLedLib-Gerät, das nicht schon in der Geräteauswahl bestätigt ist, entscheidet der Anwender.
+    Ergebnis: vbYes = anderes Gerät wählen, vbNo = überschreiben oder keine Rückfrage nötig, vbCancel = abbrechen (auch ohne Browser). Die Antwort gilt nur für dieses Hochladen."""
+    from headless.headless_firmware_identity import foreign_device
+    ComPort = F00.port_check_format(ComPort)  # Zelle oder Text
+    found = foreign_device(ComPort, 'pico' if M02a.Get_BoardTyp() == M02.HT_PICO else 'nano')
+    if os.name == 'nt':  # der Treiber braucht nach dem Schließen einen Moment, bevor sich der Anschluss wieder öffnen lässt
+        time.sleep(M07.REOPEN_PAUSE_WIN)
+    if found == '':
+        return vbNo
+    from _web.forms.select_com_port import OTHER_TYPE_NAMES
+    from _web.web_i18n import tr
+    Msg = tr('An {port} ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib-Gerät: {name}.\n\nSoll das Programm dieses Geräts mit dem der LichtMaschine überschrieben werden?',
+             port=ComPort, name=OTHER_TYPE_NAMES.get(found, found))
+    answer = P01.MsgBoxLabelled(Msg, vbYesNoCancel + vbExclamation, tr('Anderes Gerät überschreiben?'), {vbYes: tr('Anderes Gerät wählen'), vbNo: tr('Überschreiben'), vbCancel: tr('Abbrechen')})
+    upload_logger.info('Rückfrage: an %s antwortet %s statt LICHTMASCHINE, Antwort %s', ComPort, found, {vbYes: 'anderes Gerät wählen', vbNo: 'überschreiben'}.get(answer, 'abbrechen'))
+    return answer if answer in (vbYes, vbNo) else vbCancel
+
+
+# def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False):  # v1.89 (entfallen)
+def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False, AskForeign=False): # v1.89: AskForeign: vor dem Hochladen bei einem anderen Gerät nachfragen  # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
     
     Start_Baudrate = int()
 
@@ -2029,6 +2039,13 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
         #ComPort = P01.val(P01.Cells(M02.SH_VARS_ROW, ComPortColumn))
         #if ComPort > 255:                                                       # 03.03.22: Juergen avoid overrun error
         #    ComPort = 0
+        if AskForeign and PG.global_controller.execute_upload and ComPortColumn == M25.COMPort_COL and M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.89: vor dem Umstellen des Boards; den ESP32 prüft ensure_target
+            answer = Ask_Overwrite_Foreign_Device(ComPort)  # v1.89
+            if answer == vbYes:  # v1.89
+                M07.Force_Port_Dialog(ComPortColumn)  # v1.89: der Anwender wählt das Gerät im Dialog
+                continue  # v1.89
+            if answer == vbCancel:  # v1.89
+                return fn_return_value, BuildOptions, DeviceSignature  # v1.89
         CheckCOMPort_Txt = M07.Check_If_Port_is_Available_And_Get_Name(ComPort, M02a.Get_BoardTyp())  # v1.15: Board-Typ wie im Excel-Programm 3.5.0L3
         if not PG.global_controller.execute_upload:
             CheckCOMPort_Txt = "Test"        
@@ -2718,7 +2735,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), "#1#", GetArduName()) + vbCr + M30.FileNameExt(InoName), '...')
     
     BoardBefore = M02a.Get_BoardTyp()  # v1.54: Typ der LichtMaschine, fuer den die Kopfdatei erzeugt wurde
-    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)
+    # Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)  # v1.89 (entfallen)
+    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly, AskForeign=True)  # v1.89
     if Fn_result == False:
         Stop_Compile_Time_Display()
         return fn_return_value

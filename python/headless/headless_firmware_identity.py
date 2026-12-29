@@ -1,11 +1,12 @@
-# Datei-Version: 1.03 (2026-12-28)
+# Datei-Version: 1.04 (2026-12-29)
 # Name: headless_firmware_identity.py
 # Path: headless/headless_firmware_identity.py
-# Version: 1.03
-# Last Update: 2026-12-28
-# Author: moosbewohner
+# Version: 1.04
+# Last Update: 2026-12-29
+# Author: moosbewohner, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
+#   1.04 2026-12-29 Issue 501: Gerätetyp auch bei Nano und Pico vor dem Hochladen abfragen (query_board, foreign_device). Zeilen mit '# v1.04'
 #   1.03 2026-12-28 Kennung (MAC-Adresse) der LichtMaschine über WLAN: info_wlan, device_id_wlan (Issue 288). Zeilen mit '# v1.03'
 #   1.02 2026-12-28 wlan_state: ist der ESP32 über WLAN erreichbar und stimmt das Passwort (Issue 65, Schritt 4). Zeilen mit '# v1.02'
 #   1.01 2026-12-27 Ein in der Geraeteauswahl bestaetigter anderer Typ wird nicht mehr gesperrt (Is_Foreign_Confirmed), aber nur fuer das Geraet, fuer das bestaetigt wurde, und nur bis zum Hochladen. Zeilen mit '# v1.01'
@@ -19,6 +20,34 @@ def query_usb(port):  # v1.00
     if info and info.get('type'):  # v1.00
         return str(info['type']).strip().upper()  # v1.00
     return 'LICHTMASCHINE' if config is not None else ''  # v1.00
+
+
+def query_board(port, board):  # v1.04
+    """type des Geräts an einem Nano- oder Pico-Anschluss (board 'nano' oder 'pico') wie in der Geräteauswahl, '' ohne Antwort. Der Nano wird mit '#?' gefragt, ohne Reset.
+    Nach dem Anstecken startet er beim ersten Öffnen trotzdem neu und verpasst die Abfrage: ohne Antwort deshalb ein zweites Mal fragen."""
+    from proggen import M07_COM_Port_New as protocol
+    port = str(port)
+    if board == 'nano':
+        for _attempt in range(2):
+            nano, info = protocol.Query_Nano_Device(port, first=True)
+            if nano is not None:
+                return 'LICHTMASCHINE'
+            if info is None and protocol._Main_Connection(port)[0] is not None:  # aktive Verbindung (Serial Monitor): dort kennt Query_Nano_Device nur die LichtMaschine
+                info = protocol.Query_Info(port, 'nano', with_cfg=False)[1]
+            if info is not None:
+                break
+    else:
+        info = protocol.Query_Info(port, board, with_cfg=False, first=True)[1]
+    return str((info or {}).get('type') or '').strip().upper()
+
+
+def foreign_device(port, board, expected='LICHTMASCHINE'):  # v1.04
+    """type des anderen Geräts, das vor dem Überschreiben eine Rückfrage braucht. '' bei expected, ohne Antwort und wenn der Anwender das Gerät in der Geräteauswahl bestätigt hat."""
+    actual = query_board(port, board)
+    if actual == expected:  # wie in ensure_target: eine alte Bestätigung gilt nicht mehr
+        from proggen import M07_COM_Port_New as protocol
+        protocol.Foreign_Upload_Done(str(port))
+    return '' if actual in ('', expected) or _confirmed(port, expected) else actual
 
 
 def info_wlan(host, password):  # v1.03 (vorher query_wlan)
