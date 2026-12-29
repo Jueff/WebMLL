@@ -1,14 +1,14 @@
-# Datei-Version: 1.81 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.84 (2026-12-29) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.81
-# Last Update:    2026-12-28
+# Version:        1.84
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.81  2026-12-28  Die Hinweise nach fehlgeschlagenem Hochladen nennen die Einstellung 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', solange sie aus ist. Zeilen mit '# v1.75'
-#   1.80  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.84  2026-12-28  Die Hinweise nach fehlgeschlagenem Hochladen nennen die Einstellung 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', solange sie aus ist. Zeilen mit '# v1.84'
+#   1.84  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
 #   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
@@ -2709,11 +2709,11 @@ def Other_ESP32_Ports(Port):  # v1.60
         return []  # v1.60
 
 
-def Possible_ESP32_Ports(Port):  # v1.74
+def Possible_ESP32_Ports(Port):  # v1.84
     # Anschluesse (ohne Port), an denen nach dem USB-Chip auch ein ESP32 haengen kann (CH340, CH341, FTDI), die aber nicht als ESP32 gelten. Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste
     try:
         import proggen.M07_COM_Port as M07  # lokal wegen des Kreisimports
-        from headless import headless_ports as HP  # v1.74
+        from headless import headless_ports as HP  # v1.84
         return [str(cp.device) for cp in HP.list_ports()
                 if str(cp.device).upper() != str(Port).upper() and M07.Port_Could_Be(cp, 'ESP32') and Device_Type_Of_Port(str(cp.device)) != 'ESP32']
     except Exception:                                      # noqa: BLE001
@@ -2731,14 +2731,14 @@ def ESP32_Connect_Hints(Output):  # v1.60
     if Others:  # v1.60
         Hints += Replace(Replace(M09.Get_Language_Str('- Am Anschluss #1# hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: #2#. Ist das die LichtMaschine, bitte diesen Anschluss im Blatt wählen.'), '#1#', Port), '#2#', ', '.join(Others)) + vbCr  # v1.60
         upload_logger.warning('Am Anschluss %s hat kein ESP32 geantwortet, weitere ESP32-Anschluesse: %s', Port, ', '.join(Others))  # v1.60
-    Maybe = Possible_ESP32_Ports(Port) if Port != '' else []  # v1.74
-    if Maybe:  # v1.74
-        Hints += Replace(M09.Get_Language_Str('- Auch möglich ist ein ESP32 an: #1# (der USB-Chip dort sitzt auf Nano- und auf ESP32-Platinen, nicht bestätigt).'), '#1#', ', '.join(Maybe)) + vbCr  # v1.74
-        upload_logger.warning('Moeglicher ESP32 (nicht bestaetigt) an: %s', ', '.join(Maybe))  # v1.74
+    Maybe = Possible_ESP32_Ports(Port) if Port != '' else []  # v1.84
+    if Maybe:  # v1.84
+        Hints += Replace(M09.Get_Language_Str('- Auch möglich ist ein ESP32 an: #1# (der USB-Chip dort sitzt auf Nano- und auf ESP32-Platinen, nicht bestätigt).'), '#1#', ', '.join(Maybe)) + vbCr  # v1.84
+        upload_logger.warning('Moeglicher ESP32 (nicht bestaetigt) an: %s', ', '.join(Maybe))  # v1.84
     Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
-    from headless import headless_usb_detect as UD  # v1.75
-    if not UD.bridge_enabled():  # v1.75
-        Hints += M09.Get_Language_Str('- Hat die ESP32-Platine einen CH340- oder FTDI-Chip und bietet die Suche sie nicht an: in den ESP32-Geräteoptionen des Blattes „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ einschalten.') + vbCr  # v1.75
+    from headless import headless_usb_detect as UD  # v1.84
+    if not UD.bridge_enabled():  # v1.84
+        Hints += M09.Get_Language_Str('- Hat die ESP32-Platine einen CH340- oder FTDI-Chip und bietet die Suche sie nicht an: in den ESP32-Geräteoptionen des Blattes „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ einschalten.') + vbCr  # v1.84
     return Hints  # v1.60
 
 
@@ -2895,7 +2895,7 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     if port == '' or InStr(port, 'IP:') > 0:  # v1.56: IP ist nicht pruefbar
         return True  # v1.56
     port = str(F00.port_check_format(port) or '').strip()  # v1.56
-    import proggen.M07_COM_Port as M07_  # v1.74: lokal wegen des Kreisimports
+    import proggen.M07_COM_Port as M07_  # v1.84: lokal wegen des Kreisimports
     found = Device_Type_Of_Port(port)  # v1.56
     if found == sheet_type:  # v1.56
         return True  # v1.56
@@ -2905,10 +2905,10 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
         return True  # v1.61
     if sheet_type == 'ESP32' and found == 'Nano':  # v1.56: USB-Seriell-Wandler (CH340, FTDI) gibt es auch auf ESP32-Platinen: Erkennung unsicher, nicht sperren (wie vor 6.45)
         return True  # v1.56
-    from headless import headless_ports as HP  # v1.74
-    cp_ = HP.find_port(port)  # v1.74
-    if found != '' and found != 'Servo' and cp_ is not None and M07_.Port_Could_Be(cp_, sheet_type):  # v1.74: der USB-Chip lässt das Gerät des Blatts zu (CH340, FTDI)
-        return True  # v1.74
+    from headless import headless_ports as HP  # v1.84
+    cp_ = HP.find_port(port)  # v1.84
+    if found != '' and found != 'Servo' and cp_ is not None and M07_.Port_Could_Be(cp_, sheet_type):  # v1.84: der USB-Chip lässt das Gerät des Blatts zu (CH340, FTDI)
+        return True  # v1.84
     if found == '':  # v1.56: kein Geraet am Anschluss: die bisherige Meldung mit Suchen / Weiter / Abbrechen (wie in Check_If_Arduino_could_be_programmed_and_set_Board_type)
         Msg = Replace(Replace(M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.'), '#1#', port), '#2#', sheet_type)  # v1.56
         Title_ = Replace(M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen #2#'), '#2#', sheet_type)  # v1.56

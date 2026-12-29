@@ -1,9 +1,9 @@
-# Datei-Version: 1.52 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.52 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
 # Version:        1.52
-# Last Update:    2026-12-27
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -1025,8 +1025,8 @@ def Query_Nano_Bootloader(Port):  # v1.23
         if baud and baud > 0:  # v1.24: die Pruefung nach OK (Check_If_Arduino_could_be_programmed...) nutzt dieses Ergebnis, ohne den Nano noch einmal zurueckzusetzen
             M07.BOOTLOADER_CACHE[str(Port).upper()] = (time.monotonic(), baud, fw, sig)
     board = _Nano_Board(baud, fw, sig)  # v1.40
-    if board:  # v1.50
-        M07._UD().set_verified_chip(Port, 'AM328')  # v1.50: der Typ ist jetzt bekannt
+    if board:  # v1.52
+        M07._UD().set_verified_chip(Port, 'AM328')  # v1.52: der Typ ist jetzt bekannt
     log.info("Bootloader-Abfrage %s: Baudrate %s, Firmware '%s', Signatur 0x%06X, Board %s, %.0f ms", Port, baud, fw, sig or 0, board, (time.monotonic() - t0) * 1000)
     return board
 

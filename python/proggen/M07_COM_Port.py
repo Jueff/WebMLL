@@ -1,9 +1,9 @@
-# Datei-Version: 1.36 (2026-12-28) - M07_COM_Port.py
+# Datei-Version: 1.36 (2026-12-29) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
 # Version:        1.36
-# Last Update:    2026-12-28
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -170,7 +170,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         port = str(getattr(ctrl, "ARDUINO_current_portname", "") or ctrl.getConfigData("serportname") or "").strip()  # v1.19
         if port == "" or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v1.13: WLAN: nicht hier
             return False  # v1.13
-        conn_cp = None  # v1.33
+        conn_cp = None  # v1.36
         typ = ""  # v1.13: Typ der aktiven Verbindung und Anzahl der angeschlossenen Boards
         count = 0  # v1.13
         # for cp in portlist.comports(include_links=False):  # v1.13  # v1.30 (entfallen)
@@ -183,7 +183,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
             count += 1  # v1.13
             if str(cp.device).upper() == port.upper():  # v1.13
                 typ = t  # v1.13
-                conn_cp = cp  # v1.33
+                conn_cp = cp  # v1.36
         if count > 1:  # v1.13: mehrere Boards angeschlossen
             mode = str(ctrl.getConfigData("UploadPortMode") or "").strip()  # v1.13
             if mode.lower().startswith("erkennen") or mode == "1" or mode.lower().startswith("detect"):  # v1.13: Fenster Board und USB Port erkennen
@@ -193,7 +193,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         if entered:  # v1.13
             cur = M02a.Get_BoardTyp()  # v1.13
             cur_typ = 'Pico' if cur == M02.HT_PICO else ('ESP32' if cur == M02.HT_ESP32 else 'Nano')  # v1.13
-            if typ != cur_typ and not (conn_cp is not None and Port_Could_Be(conn_cp, cur_typ)):  # v1.33  # v1.13: anderes Board: nichts ueberschreiben
+            if typ != cur_typ and not (conn_cp is not None and Port_Could_Be(conn_cp, cur_typ)):  # v1.36  # v1.13: anderes Board: nichts ueberschreiben
                 logger.info("Issue 50: eingetragenes Board (%s) passt nicht zur Verbindung (%s): kein Eintrag", cur_typ, typ)  # v1.13
                 return False  # v1.13
         elif typ in ('ESP32', 'Pico'):  # v1.13: kein Board eingetragen: ESP32 und Pico mit eintragen
@@ -255,8 +255,8 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
             # if str(cp.device).upper() == port.upper():  # v1.26  # v1.30 (entfallen)
         cp = HP.find_port(port)  # v1.30
         if cp is not None:  # v1.30
-            if Port_Type_For(cp, wanted) != wanted:  # v1.33
-            # if Classify_Port(cp) != wanted:  # v1.33 (entfallen)  # v1.20  # v1.30
+            if Port_Type_For(cp, wanted) != wanted:  # v1.36
+            # if Classify_Port(cp) != wanted:  # v1.36 (entfallen)  # v1.20  # v1.30
                 logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20  # v1.30
                 return False  # v1.20  # v1.30
             ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26  # v1.30
@@ -327,7 +327,7 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
         return True  # v1.24
     wanted = _Wanted_Port_Type(ComPortColumn)  # v1.24
     typ = _PORT_TYPE_CACHE.get(port.upper())  # v1.24: schon ermittelt (anderes Blatt, gleicher Anschluss)
-    unsure = False  # v1.33
+    unsure = False  # v1.36
     if typ is None:  # v1.24
         try:  # v1.24
             # for cp in portlist.comports(include_links=False):  # v1.24  # v1.30 (entfallen)
@@ -336,14 +336,14 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
                     # break  # v1.24  # v1.30 (entfallen)
             cp = HP.find_port(port)  # v1.30
             if cp is not None:  # v1.30
-                typ = Port_Type_For(cp, wanted) or ""  # v1.33
-                unsure = typ != (Classify_Port(cp) or "")  # v1.33: nur nach dem Blatt entschieden: nicht für andere Blätter merken
+                typ = Port_Type_For(cp, wanted) or ""  # v1.36
+                unsure = typ != (Classify_Port(cp) or "")  # v1.36: nur nach dem Blatt entschieden: nicht für andere Blätter merken
         except Exception:                                  # noqa: BLE001  # v1.24
             logger.warning("Geraetetyp am Anschluss %s nicht pruefbar", port, exc_info=True)  # v1.24
             return True  # v1.24
         if typ is None:  # v1.24: Anschluss am Rechner nicht vorhanden
             return True  # v1.24
-        if not unsure:  # v1.33
+        if not unsure:  # v1.36
             _PORT_TYPE_CACHE[port.upper()] = typ  # v1.24
     if typ == "" or typ == wanted:  # v1.24
         _Port_Type_Done().add(ComPortColumn)  # v1.24
@@ -453,7 +453,7 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
         # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.03  # v1.30 (entfallen)
             # continue                              # Linux: ttyS0 ... ttyS31 sind Platzhalter ohne Geraet (auch mit "unbekannte Ports anzeigen" nie in der Liste)  # v1.03  # v1.30 (entfallen)
         # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 ) ) or ( ESP_Inst == True and InStr(comport.description, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and InStr(comport.description, 'USB\\\\VID_2E8A&PID_000A\\') > 0 ):
-        if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328) or (BoardType or M02.HT_AM328) in _UD().possible_platforms(comport):  # v1.33: auch ein nur möglicher  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
+        if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328) or (BoardType or M02.HT_AM328) in _UD().possible_platforms(comport):  # v1.36: auch ein nur möglicher  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
             Ports.append(comport.device)
             ResNames.append(comport.description)
             idx=idx+1
@@ -487,14 +487,14 @@ def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32
     return HP.classify(comport).type_name  # Nano, ESP32, Pico, Servo (jedes andere MobaLedLib-Geraet) oder ''  # v1.30
 
 
-def Port_Could_Be(comport, Typ):  # v1.33
+def Port_Could_Be(comport, Typ):  # v1.36
     """Kann an diesem Anschluss ein Gerät vom Typ Typ ('Nano', 'ESP32', 'Pico') hängen? CH340, CH341 und FTDI gibt es auf Nano- und auf ESP32-Platinen (detectionRules, possible)."""
     if Classify_Port(comport) == 'Servo':
         return False
     return Typ in [_UD().legacy_type(p) for p in _UD().possible_platforms(comport)]
 
 
-def Port_Type_For(comport, Wanted):  # v1.33
+def Port_Type_For(comport, Wanted):  # v1.36
     """Typ eines Anschlusses für ein Blatt, das Wanted erwartet: Wanted, wenn der USB-Chip es zulässt, sonst wie Classify_Port."""
     return Wanted if Port_Could_Be(comport, Wanted) else Classify_Port(comport)
 
@@ -508,7 +508,7 @@ def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v
             # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.30 (entfallen)
                 # continue  # v1.30 (entfallen)
         for comport in HP.list_ports():  # v1.30
-            t = Port_Type_For(comport, mine)  # v1.33
+            t = Port_Type_For(comport, mine)  # v1.36
             if t and t != mine:
                 res.append((str(comport.device), t))
     except Exception as e:

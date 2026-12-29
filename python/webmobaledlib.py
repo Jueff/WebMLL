@@ -1360,8 +1360,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         import headless.headless_usb_detect as _UDs  # v6.36
         from _web import web_tabs as _wts  # v6.36
         _UDs.S3_PROVIDER = lambda: _wts.is_esp32s3_support(ctrl)  # v6.36
-        from headless import headless_sheet_settings as _HSSs  # v6.87
-        _UDs.BRIDGE_PROVIDER = _HSSs.usb_serial_detection  # v6.87: Einstellung des aktiven Blattes (ESP32-Geräteoptionen)
+        from headless import headless_sheet_settings as _HSSs  # v7.11
+        _UDs.BRIDGE_PROVIDER = _HSSs.usb_serial_detection  # v7.11: Einstellung des aktiven Blattes (ESP32-Geräteoptionen)
     except Exception:                                  # noqa: BLE001  # v6.36
         logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 

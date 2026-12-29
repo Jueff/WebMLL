@@ -1,9 +1,9 @@
-# Datei-Version: 1.07 (2026-12-28) - connection.py
+# Datei-Version: 1.07 (2026-12-29) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
 # Version:        1.07
-# Last Update:    2026-12-28
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -178,8 +178,8 @@ class Connection:
         if client is None:  # v4.26
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
-        from _web import web_dialogs as WD  # v1.05
-        WD.set_bridge(asyncio.get_running_loop(), client)  # v1.05: das Wartefenster der Chip-Prüfung braucht den Browserbezug
+        from _web import web_dialogs as WD  # v1.07
+        WD.set_bridge(asyncio.get_running_loop(), client)  # v1.07: das Wartefenster der Chip-Prüfung braucht den Browserbezug
         with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
             await run.io_bound(lambda: self._silent_connect(None, False, chip_check=True))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
             self.after_connect()  # v4.26
@@ -297,8 +297,8 @@ class Connection:
                     # continue  # v4.14  # v1.03 (entfallen)
             for cp in HP.list_ports():  # v1.03
                 t = _M07.Classify_Port(cp)  # v4.14
-                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.05: nur der eigene Anschluss, sonst nicht raten
-                    t = _M07.Port_Type_For(cp, want_type)  # v1.05
+                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.07: nur der eigene Anschluss, sonst nicht raten
+                    t = _M07.Port_Type_For(cp, want_type)  # v1.07
                 if t:  # v4.14
                     cands.append((str(cp.device), t))  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14

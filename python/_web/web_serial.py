@@ -1,13 +1,13 @@
-# Datei-Version: 1.56 (2026-12-27) - web_serial.py
+# Datei-Version: 1.58 (2026-12-29) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.56
-# Last Update:    2026-12-27
+# Version:        1.58
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.56  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.55  2026-12-27  Issue 334: Die Liste der schon mit esptool geprüften Anschlüsse liegt in headless_usb_detect und wird beim Abziehen geleert. Zeilen mit '# v1.55'
 #   1.36  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.33  2026-11-28  Version 5.61: Fehlermeldung beim Verbinden unterscheidet: keine Antwort / unlesbare Zeichen (anderes Programm oder falsche Baudrate); Knopfname Zum Arduino schicken; Hinweis Uno wie Nano (neu). Zeilen mit # v1.32
@@ -313,7 +313,7 @@ def port_type(p) -> str:
 _CHIP_CHECKED = _UD.CHIP_CHECKED  # v1.55: Anschlüsse (groß), an denen esptool den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je eingestecktem Gerät
 
 
-def _sheet_wants_esp32() -> bool:  # v1.55
+def _sheet_wants_esp32() -> bool:  # v1.58
     """Ist im Blatt ein ESP32 eingestellt?"""
     import proggen.M02_Public as M02
     import proggen.M02a_Public as M02a
@@ -331,39 +331,39 @@ def chip_check_needed(port) -> bool:  # v1.44
         if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
             return False  # v1.44
         p = HP.find_port(key)  # v1.53
-        if p is not None:  # v1.55
-            if port_type(p) != "ESP32":  # v1.55
-                return _sheet_wants_esp32() and port_type(p) in ("Nano/Uno", "") and "ESP32" in UD.possible_platforms(p)  # v1.55: CH340, FTDI: nur möglich, deshalb nur beim ESP32 im Blatt
-            return UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.55
+        if p is not None:  # v1.58
+            if port_type(p) != "ESP32":  # v1.58
+                return _sheet_wants_esp32() and port_type(p) in ("Nano/Uno", "") and "ESP32" in UD.possible_platforms(p)  # v1.58: CH340, FTDI: nur möglich, deshalb nur beim ESP32 im Blatt
+            return UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.58
     except Exception:                                      # noqa: BLE001  # v1.44
         logger.debug("Chip-Prüfung: Anschluss %s nicht beurteilt", port, exc_info=True)  # v1.44
     return False  # v1.44
 
 
-def port_check_window(dev, title, text="Der Anschluss #1# wird geprüft."):  # v1.55
+def port_check_window(dev, title, text="Der Anschluss #1# wird geprüft."):  # v1.58
     """Modales Wartefenster während der Prüfung eines Anschlusses (ohne Knöpfe: bis dahin lässt sich nichts anderes wählen); title und text auf Deutsch, #1# = Anschluss"""
-    from _web import web_dialogs as WD  # v1.55
-    from _web.web_i18n import tr as _wtr  # v1.55
-    return WD.busy_window(_wtr(text).replace("#1#", str(dev)), _wtr(title))  # v1.55
+    from _web import web_dialogs as WD  # v1.58
+    from _web.web_i18n import tr as _wtr  # v1.58
+    return WD.busy_window(_wtr(text).replace("#1#", str(dev)), _wtr(title))  # v1.58
 
 
-def _is_nano(dev) -> bool:  # v1.55
+def _is_nano(dev) -> bool:  # v1.58
     """Antwortet der Bootloader eines Nano? Nur dort gefragt, wo der USB-Chip auch einen Nano zulässt (CH340, FTDI). Geht schneller als esptool und ist eindeutig: ein ESP32 antwortet darauf nicht"""
-    try:  # v1.55
-        from headless import headless_usb_detect as UD  # v1.55
-        import proggen.M07_COM_Port_New as M07New  # v1.55
-        UD.set_verified_chip(dev, '')  # v1.55: inzwischen kann ein anderes Gerät dort stecken
-        p_ = HP.find_port(dev)  # v1.55
-        if p_ is None or "AM328" not in UD.possible_platforms(p_):  # v1.55
+    try:  # v1.58
+        from headless import headless_usb_detect as UD  # v1.58
+        import proggen.M07_COM_Port_New as M07New  # v1.58
+        UD.set_verified_chip(dev, '')  # v1.58: inzwischen kann ein anderes Gerät dort stecken
+        p_ = HP.find_port(dev)  # v1.58
+        if p_ is None or "AM328" not in UD.possible_platforms(p_):  # v1.58
             return False  # v1.52
-        board = M07New.Query_Nano_Bootloader(dev)  # v1.55
-    except Exception:                                      # noqa: BLE001  # v1.55: dann entscheidet esptool
-        logger.debug("Bootloader-Abfrage vor der Chip-Prüfung fehlgeschlagen", exc_info=True)  # v1.55
+        board = M07New.Query_Nano_Bootloader(dev)  # v1.58
+    except Exception:                                      # noqa: BLE001  # v1.58: dann entscheidet esptool
+        logger.debug("Bootloader-Abfrage vor der Chip-Prüfung fehlgeschlagen", exc_info=True)  # v1.58
         return False  # v1.52
-    if not board:  # v1.55
+    if not board:  # v1.58
         return False  # v1.52
-    logger.info("Chip-Prüfung an %s: der Bootloader eines Nano antwortet (%s), kein ESP32", dev, board)  # v1.55
-    return True  # v1.55
+    logger.info("Chip-Prüfung an %s: der Bootloader eines Nano antwortet (%s), kein ESP32", dev, board)  # v1.58
+    return True  # v1.58
 
 
 def verify_esp32_chip(dev) -> bool:  # v1.44
@@ -371,14 +371,14 @@ def verify_esp32_chip(dev) -> bool:  # v1.44
     (headless_esp32_ota.detect_chip, setzt den Chip zurück). esptool läuft unter PORT_ACCESS_LOCK
     (kein gleichzeitiger Zugriff von Ident oder Verbinden: sonst 'Zugriff verweigert'). Der Anschluss darf nicht offen sein, der Aufrufer schließt ihn vorher. True, wenn der Chip bestätigt wurde."""  # v1.44
     _CHIP_CHECKED.add(str(dev or "").strip().upper())  # v1.44
-    with port_check_window(dev, "Der CPU Type wird geprüft ...", "Der Anschluss #1# wird geprüft. Das kann bis zu 30 Sekunden dauern."):  # v1.55
+    with port_check_window(dev, "Der CPU Type wird geprüft ...", "Der Anschluss #1# wird geprüft. Das kann bis zu 30 Sekunden dauern."):  # v1.58
         try:  # v1.44
-            import proggen.M07_COM_Port_New as M07New  # v1.55: lokal wegen des Kreisimports
-            chip = M07New.Query_ESP32_Chip(dev)  # v1.55
-            if chip:  # v1.55
-                logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.55
-                return True  # v1.55
-            if _is_nano(dev):  # v1.55
+            import proggen.M07_COM_Port_New as M07New  # v1.58: lokal wegen des Kreisimports
+            chip = M07New.Query_ESP32_Chip(dev)  # v1.58
+            if chip:  # v1.58
+                logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.58
+                return True  # v1.58
+            if _is_nano(dev):  # v1.58
                 return False  # v1.52
             import serial_transport as _ST  # v1.44
             from headless import headless_usb_detect as UD  # v1.44
