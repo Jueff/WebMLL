@@ -19,7 +19,6 @@
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.07  2026-10-19  Zeilenhoehen nach Datenzeile (RowHeight von CRange und CRow, Sichern und Laden: row_heights); bei Tk unveraendert
 #   1.08  2026-10-19  Pruefung auf die Zeilenhoehen nach Datenzeile ueber die Klasse (hasattr(type(...))): HeadlessSheet liefert fuer jede unbekannte Methode ein No-Op, bei einer veralteten headless_sheet.py war hasattr immer wahr
 #   1.09  2026-10-19  Versteckte Zeilen mit dem Blatt sichern und wiederherstellen (hidden_rows); getCellCoords fuer versteckte Zeilen: Hoehe 0 an der naechsten angezeigten Zeile; nach einem Neustart war die Goto-Zeile 47 wieder versteckt und die Pfeile lagen unten
 #   1.10  2026-10-21  LoadSheetfromExcelWorkbook: benannte Bereiche mit ungueltigem Bezug (#REF!) und Bereiche werden uebersprungen statt mit IndexError abzubrechen (die Excel-Datei 3.5.0K hat viele Namen mit #REF!)

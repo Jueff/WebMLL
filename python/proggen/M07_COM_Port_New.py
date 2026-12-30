@@ -47,10 +47,6 @@
 #   1.33  2026-12-14  Abfragen der Geräteauswahl halten die Sperre nicht mehr ewig: flush() und close() laufen mit Frist (_Limited), wenn der Treiber (ESP32-S3 am nativen USB) sie nie beendet. Zeilen mit '# v1.33'
 #   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
-#   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
-#   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
-#   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1338,13 +1334,13 @@ def Test_IsPicoInBootMode():                                                    
         try:  # v1.01
             with wd_.busy_window(tr("Die Start-Firmware wird auf den Pico geschrieben und der Pico neu gestartet. Bitte warten und den Pico nicht abziehen ..."), title):  # v1.59
                 before = set(HP_.find_pico_serial_ports())  # v1.59: ein anderer, schon laufender Pico zählt nicht
-                HP_.flash_uf2(M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.58  immer picotool, kein Kopieren auf das Laufwerk RPI-RP2  # v1.59
+                HP_.flash_uf2(M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.58  picotool, sonst Kopieren auf das Laufwerk RPI-RP2  # v1.59
                 # time.sleep(3)  # v1.59 (entfallen)
                 deadline = time.monotonic() + 20  # v1.59
                 while not set(HP_.find_pico_serial_ports()) - before and time.monotonic() < deadline:  # v1.59: warten, bis der Pico neu gestartet hat
                     time.sleep(0.25)  # v1.59
                 time.sleep(1)  # v1.59: der neue Anschluss braucht noch einen Moment, bis er sich öffnen lässt
-        except RuntimeError as ex:  # v1.52
+        except (RuntimeError, OSError) as ex:  # v1.58
             P01.MsgBox(M09.Get_Language_Str("Die Start-Firmware konnte nicht geschrieben werden: ") + str(ex), vbCritical, title)  # v1.01
             return  # v1.01
         return  # v1.01

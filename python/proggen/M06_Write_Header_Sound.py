@@ -1,4 +1,16 @@
 # -*- coding: utf-8 -*-
+# Datei-Version: 1.01 (2026-12-30) - M06_Write_Header_Sound.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M06_Write_Header_Sound.py
+# Path:           proggen/M06_Write_Header_Sound.py
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke, Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-30  Issue 530: Sound-Kanäle des Hauptblatts bleiben bei include(...) erhalten, nur das erste Blatt leert SoundLines. Zeilen mit '# v1.01'
+#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
+# ----------------------------------------------------------------------------------------------
 #
 #         Write header
 #
@@ -94,7 +106,7 @@ def Init_HeaderFile_Generation_Sound(firstSheet):
     
     _fn_return_value = False
     #--------------------------------------------------------------
-    if firstSheet:                                                           # 29.12.26: Issue 530: nur beim ersten Blatt leeren, sonst gehen Kanaele bei include(...) verloren
+    if firstSheet:  # v1.01: nur beim ersten Blatt leeren, sonst gehen Kanäle bei include(...) verloren
         SoundLines = Scripting.Dictionary()
     _fn_return_value = True
     #UseFullPacketMode = false                                                ' 19.10.21: Always use the full packed mode because this mode could be used with both types of JQ6500 modules

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-29) - test_geraetefehler.py
+# Datei-Version: 1.01 (2026-12-30) - test_geraetefehler.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetefehler.py
 # Path:           test_geraetefehler.py
-# Version:        1.00
-# Last Update:    2026-12-29
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Läuft auch unter Linux (Module vor dem Umstellen von os.name laden)
 #   1.00  2026-12-29  Neu (Issue 500): Meldet ein Gerät unter Windows einen Fehler, gilt der Anschluss nicht als von einem anderen Programm benutzt
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_geraetefehler.py
@@ -165,6 +166,8 @@ class ConnectTests(unittest.TestCase):
                 return 7
         ctl = Ctl()
         ctl._serial_init()
+        import proggen.M07_COM_Port_New  # noqa: F401  # v1.01: vor dem Umstellen von os.name laden (Arbeitsmappe, pyserial), sonst scheitert der Test unter Linux
+        import serial.tools.list_ports  # noqa: F401  # v1.01
         with mock.patch.object(ST.os, "name", "nt"), mock.patch("serial.tools.list_ports.comports", lambda include_links=False: [NANO]):
             self.assertFalse(ctl._connect("COM7"))
         self.assertEqual(len(ctl.messages), 1)

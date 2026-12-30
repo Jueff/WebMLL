@@ -1,13 +1,14 @@
-# Datei-Version: 1.02 (2026-12-29) - test_dyn_config_zeitstempel.py
+# Datei-Version: 1.03 (2026-12-30) - test_dyn_config_zeitstempel.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config_zeitstempel.py
 # Path:           test_dyn_config_zeitstempel.py
-# Version:        1.02
-# Last Update:    2026-12-29
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.02  2026-12-29  Zeitstempel wird festgehalten (headless_dyn_config 1.15 apply_start_stamp): stable_blob_crc und _LAST_SENT entfallen, die Tests pruefen den Zeitstempel selbst
+#   1.03  2026-12-30  Blätter im Wechsel behalten ihren Zeitstempel, eine nicht beschreibbare Merkdatei hält das Hochladen nicht auf
+#   1.02  2026-12-29  Zeitstempel wird festgehalten (headless_dyn_config 1.23 apply_start_stamp): stable_blob_crc und _LAST_SENT entfallen, die Tests pruefen den Zeitstempel selbst
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-21  Neu: Schnelles Update uebertraegt eine unveraenderte Konfiguration nicht noch einmal, wenn sich nur Datum und Uhrzeit der Startmeldung unterscheiden
 # ----------------------------------------------------------------------------------------------
@@ -67,6 +68,25 @@ class StampTests(unittest.TestCase):
         changed = DC.apply_start_stamp(header(21, extra=b"#define X 1\n"), self.stamp_file)
         self.assertIn(b"23:21", changed)
         self.assertIn(b"23:21", DC.apply_start_stamp(header(22, extra=b"#define X 1\n"), self.stamp_file))  # danach gilt er als gemerkt
+
+    def test_two_sheets_in_turn_keep_their_stamps(self):  # v1.03
+        DC.apply_start_stamp(header(20), self.stamp_file)
+        DC.apply_start_stamp(header(21, extra=b"#define X 1\n"), self.stamp_file)
+        self.assertIn(b"23:20", DC.apply_start_stamp(header(22), self.stamp_file))
+        self.assertIn(b"23:21", DC.apply_start_stamp(header(23, extra=b"#define X 1\n"), self.stamp_file))
+
+    def test_only_the_last_headers_are_kept(self):  # v1.03
+        for nr in range(DC.STAMPS_KEPT + 1):
+            DC.apply_start_stamp(header(20, extra=b"#define X %d\n" % nr), self.stamp_file)
+        self.assertIn(b"23:40", DC.apply_start_stamp(header(40, extra=b"#define X 0\n"), self.stamp_file))
+        self.assertIn(b"23:20", DC.apply_start_stamp(header(40, extra=b"#define X 5\n"), self.stamp_file))
+
+    def test_broken_or_unwritable_file_does_not_stop(self):  # v1.03
+        with open(self.stamp_file, "w") as fh:
+            fh.write('["kaputt"]')
+        self.assertIn(b"23:20", DC.apply_start_stamp(header(20), self.stamp_file))
+        with mock.patch("headless.headless_safe_file.write_json", side_effect=PermissionError("gesperrt")), self.assertLogs(level="WARNING"):
+            self.assertIn(b"23:33", DC.apply_start_stamp(header(33, extra=b"#define Y\n"), self.stamp_file))
 
     def test_header_without_a_stamp_is_unchanged(self):
         raw = b"#define X 1\n"

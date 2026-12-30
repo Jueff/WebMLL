@@ -1,16 +1,16 @@
-# Datei-Version: 1.24 (2026-12-27) - M42_Dyn_Config.py
+# Datei-Version: 1.25 (2026-12-30) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.24
-# Last Update:    2026-12-27
+# Version:        1.25
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-30  Zeitstempel der Startmeldung wird beim Speichern der Kopfdatei festgehalten (M06 _Stable_Start_Stamp, startmeldung.json im Ordner dyn). Damit ist eine unveraenderte Konfiguration byte-gleich: _LAST_SENT und stable_blob_crc entfallen, im Schnellen Update genuegt der Vergleich der Pruefsumme. Zeilen mit '# v1.25'
 #   1.24  2026-12-27  Nach dem Flashen: Antwortet das Geraet auf '~MLLCFG INFO' mit ~MLLERR, wird neu gefragt (bis zu 5 Anfragen): der ESP32 startet noch, die erste Anfrage kann verstuemmelt ankommen. Nur 'MLLCFG not supported' bricht sofort ab. Zeilen mit '# v1.24'
 #   1.23  2026-12-27  Issue 332: Pruefung auf den WLAN-Pico entfernt
 #   1.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
-#   1.25  2026-12-29  Zeitstempel der Startmeldung wird beim Speichern der Kopfdatei festgehalten (M06 _Stable_Start_Stamp, startmeldung.json im Ordner dyn). Damit ist eine unveraenderte Konfiguration byte-gleich: _LAST_SENT und stable_blob_crc entfallen, im Schnellen Update genuegt der Vergleich der Pruefsumme. Zeilen mit '# v1.25'
 #   1.21  2026-12-21  Schnelles Update: Die Startmeldung in der Konfigurationsdatei enthaelt Datum und Uhrzeit des Erzeugens; deshalb war die Konfiguration im Geraet nach jeder Minute 'anders', obwohl sich nichts geaendert hatte (zum Beispiel nach zweimal Blattwechsel). Try_Config_Only merkt sich je Anschluss bzw. WLAN-Adresse, was zuletzt uebertragen wurde (_LAST_SENT, Pruefsumme im Geraet und stable_blob_crc); stimmt die Pruefsumme im Geraet mit der zuletzt uebertragenen ueberein und unterscheidet sich die neue Datei nur im Zeitstempel, gilt die Konfiguration als schon aktuell. Zeilen mit '# v1.21'
 #   1.20  2026-12-19  Issue 239: Meldet die Firmware 'MLLCFG not supported' (DynConfigNotSupported), wird ueber WLAN nicht mehr dreimal versucht: sofort Rueckfall auf das ganze Programm mit verstaendlicher Meldung (USB und WLAN gleich). Nach dem Flashen nur eine Fehlermeldung. Zeilen mit '# v1.20'
 #   1.19  2026-12-17  Schnelles Update: ist die Konfiguration im Geraet schon aktuell, merkt sich Try_Config_Only das (Already_Current, einmal lesbar); M08 zeigt dann den Hinweis 'Schon übertragen' und laesst das Fenster laenger offen. Zeilen mit '# v1.19'

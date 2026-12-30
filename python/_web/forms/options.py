@@ -42,21 +42,6 @@
 #                     (fehlt es oder die Datei: leere Flaeche gleicher Groesse; feste Flaeche 15 x 11,25 rem, Bild eingepasst), Protokolle aus devices.protocols (ohne Eintrag in
 #                     devices wie bisher die Plattform). Die plattformabhaengigen Einstellungen (Schnelles Update, Display) folgen wie bisher dem Board des Blattes, das beim
 #                     Wechsel umgestellt und danach neu gelesen wird. Zeilen mit '# v1.84'
-#   1.83  2026-11-27  Menue der Lichtmaschine: Gruppen nach sortPriority der platforms, Eintraege nach sortPriority der devices (csv/Lichtmaschinen_prop.json 1.10), hoechste Zahl
-#                     zuerst, bei gleicher Zahl nach Namen. Zeilen mit '# v1.83'
-#   1.82  2026-11-27  Reiter Lichtmaschine: fester Text 'Gerät:' statt 'Hardware:', '(keine Schnittstelle gewählt)' statt '(kein Port gewählt)'. Zeilen mit '# v1.82'
-#   1.81  2026-11-27  Ist im Blatt noch keine Lichtmaschine gespeichert, zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json:
-#                     ATMega -> Classic, Raspberry Pico -> Pico Zero), wenn sie zum Haupttyp des Blattes passt; sonst wie bisher den ersten Eintrag. Neu: default_devices.
-#                     Zeilen mit '# v1.81'
-#   1.80  2026-11-27  Reiter Lichtmaschine: die Lichtmaschine wird wieder im Dialog gewaehlt (Menue in der Hardware-Zeile), weil die USB-Kennung die Hardware nicht sicher bestimmt.
-#                     Eintraege aus devices in csv/Lichtmaschinen_prop.json, gruppiert nach Plattform (Name aus platforms), nach Namen sortiert; ohne Eintrag mit board Uno kommt
-#                     'Arduino Uno' dazu. Haupttyp aus board (Nano = Classic, Uno, ESP32 = Pro, Pico); der gewaehlte key steht im Blatt (esp32_options['device']), sonst zeigt das Menue
-#                     den ersten Eintrag des Haupttyps des Blattes. Das Auswahlfeld Hardwarevariante entfaellt (Nano alt/neu/voller Speicher bestimmt die Bootloader-Abfrage der
-#                     Geraeteauswahl). Anderer Haupttyp: Build Optionen umstellen, Verbindung trennen, COM Port im Blatt zuruecksetzen (auch zwischen Classic und Uno), danach
-#                     Rueckfrage, ob gesucht werden soll (Ja: Geraeteauswahl). Neu: device_groups, sheet_device, main_type_of, main_type_board, _web_device, _web_change_main_type.
-#                     Zeilen mit '# v1.80'
-#   1.79  2026-11-26  Wechsel des Protokolls auf LNet: der Dialog LNet Lizenzbestimmungen (private, nicht-kommerzielle Nutzung, LocoNet Personal Edition) muss bestaetigt werden; bei Abbrechen bleibt das bisherige Protokoll. Die Bestaetigung gilt je Blatt (esp32_options['lnet_license'], wird mit dem Blatt gesichert). Zeilen mit '# v1.79'
-#   1.78  2026-11-26  Reiter Lichtmaschine, Einstellungen: die erlaubten Protokolle kommen aus der Einstellung protocols in csv/Lichtmaschinen_prop.json (web_startpage.protocols_for_platform: Vereinigung der Lichtmaschinen der Plattform); ist die Plattform dort nicht eingetragen, gilt wie bisher Platform_Parameters. Zeilen mit '# v1.78'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 

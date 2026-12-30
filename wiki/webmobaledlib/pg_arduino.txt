@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.35 (2026-12-29), gilt für Version 7.12//
+//Seitenstand 1.36 (2026-12-30), gilt für Version 7.16//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
@@ -76,7 +76,7 @@ Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **
 
   - Prüfe die Tabelle: Alle Zeilen, die benutzt werden sollen, haben einen **Haken** in der Spalte **Aktiv**.
   - Klicke auf **Setup übertragen**. Im Reiter //Programm Generator// geht das auch mit der Taste **F5** (seit 5.82, wie in Visual Studio).
-  - Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum **Typ im Blatt** passt (seit 6.45). Passt es nicht (zum Beispiel Blatt für den Pico, angeschlossen ist ein ESP32), erscheint **„Gerätetyp passt nicht zum Blatt“** mit dem gefundenen Gerät, und es wird **nichts übertragen**. Hängt am Anschluss gar kein Gerät, öffnet **Suchen** in der Meldung die Geräteauswahl. Ein ESP32 mit dem Wandler CH340 oder FTDI wird dabei nicht gesperrt, auch wenn er als Nano erkannt wird. Bei der Übertragung über **WLAN** prüft das Programm vor dem Kompilieren, ob der ESP32 **erreichbar** ist und das Passwort stimmt (seit 6.99). Antwortet eine **andere** LichtMaschine als beim letzten Hochladen dieses Blatts, fragt es nach (seit 7.00).
+  - Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum **Typ im Blatt** passt (seit 6.45). Passt es nicht (zum Beispiel Blatt für den Pico, angeschlossen ist ein ESP32), erscheint **„Gerätetyp passt nicht zum Blatt“** mit dem gefundenen Gerät, und es wird **nichts übertragen**. Hängt am Anschluss gar kein Gerät, öffnet **Suchen** in der Meldung die Geräteauswahl. Ein ESP32 mit dem Wandler CH340 oder FTDI wird dabei nicht gesperrt, auch wenn er als Nano erkannt wird. Bei der Übertragung über **WLAN** prüft das Programm vor dem Kompilieren, ob der ESP32 **erreichbar** ist und das Passwort stimmt (seit 6.99). Antwortet eine **andere** LichtMaschine als beim letzten Hochladen dieses Blatts, fragt es nach (seit 7.00). Meldet sich an einem Nano oder Pico ein **anderes MobaLedLib-Gerät** (zum Beispiel ein Sicherungsverteiler PRO), fragt das Programm nach, bevor es überschrieben wird (seit 7.16): **Anderes Gerät wählen**, **Überschreiben** oder **Abbrechen**. Das Log-Fenster zeigt, was gerade geprüft wird.
   - Es öffnet sich ein Fenster, in dem das Programm erzeugt, übersetzt und auf die LichtMaschine geladen wird. Dazu gibt MobaLedLib Studio ihre eigene Verbindung zur LichtMaschine frei (siehe oben, Art 1). **Lass das Fenster offen**, bis es fertig ist.
   - Das **erste Mal dauert es 5 bis 10 Minuten**, weil PlatformIO noch Werkzeuge nachlädt. Danach geht es in etwa einer Minute.
   - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die LichtMaschine startet neu und führt dein Programm aus.

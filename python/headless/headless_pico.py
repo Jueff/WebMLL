@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-30) - headless_pico.py
+# Datei-Version: 1.14 (2026-12-30) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.13
+# Version:        1.14
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-30  flash_uf2: Fehlt picotool oder erreicht es den Pico nicht (Windows ohne WinUSB-Treiber, Linux ohne udev-Regel), wird die Datei wie bis 1.09 auf das Laufwerk RPI-RP2 kopiert (copy_to_drive wieder da). Paketordner aus headless_pio. Zeilen mit '# v1.14'
 #   1.13  2026-12-30  picotool_search_dirs nutzt headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.13'
 #   1.12  2026-12-29  picotool: fehlt das Arduino-Paket, wird das picotool von PlatformIO (Kernordner, Paket tool-picotool*) genommen. Zeilen mit '# v1.12'
 #   1.11  2026-12-29  picotool: mehrere Arduino-Ordner werden durchsucht (LOCALAPPDATA, USERPROFILE), die Meldung nennt sie. Zeilen mit '# v1.11'
@@ -39,6 +40,7 @@ import logging
 import os
 import platform
 import re
+import shutil  # v1.14
 import subprocess
 import time
 import sys as _sys  # v1.06
@@ -387,9 +389,9 @@ def picotool_search_dirs() -> list:  # v1.11, v1.13: gemeinsame Ordnerliste (hea
 
 
 def platformio_packages_dir() -> str:  # v1.12
-    """Paketordner von PlatformIO (Kernordner wie in headless_pio_cache.core_dir)"""  # v1.12
-    from headless import headless_pio_cache as HC  # v1.12
-    return os.path.join(HC.core_dir(), "packages")  # v1.12
+    """Paketordner von PlatformIO"""  # v1.12
+    from headless import headless_pio  # v1.14
+    return str(headless_pio.packages_dir())  # v1.14
 
 
 def picotool_exe() -> str:  # v1.11
@@ -408,17 +410,30 @@ def picotool_exe() -> str:  # v1.11
     return ""  # v1.11
 
 
-def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -> str:  # v1.10
-    """Schreibt die UF2-Datei mit picotool auf einen Pico (kein Kopieren auf das Laufwerk RPI-RP2). Ist keiner im Bootmodus, wird (serial_port oder der erste Pico-Anschluss) in den Bootmodus versetzt.
-    Rueckgabe: '' bei Erfolg. RuntimeError mit einer Meldung fuer den Anwender, wenn es nicht gelingt."""  # v1.10
+def copy_to_drive(uf2_path: str, drive: str) -> str:  # v1.14 (wieder wie bis 1.09)
+    """Kopiert die UF2-Datei auf das Laufwerk; der Pico startet nach dem Schreiben sofort neu und das Laufwerk verschwindet, das ist kein Fehler"""
+    dest = os.path.join(drive, os.path.basename(uf2_path))
+    try:
+        with open(uf2_path, "rb") as src, open(dest, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+            dst.flush()
+            os.fsync(dst.fileno())
+    except OSError:
+        if os.path.exists(drive):
+            raise                                                       # das Laufwerk gibt es noch: ein echter Fehler
+    return dest
+
+
+class PicotoolFailed(RuntimeError):  # v1.14
+    """picotool fehlt oder hat den Pico nicht erreicht: der Weg über das Laufwerk ist noch möglich"""
+
+
+def _load_with_picotool(uf2_path: str, say) -> None:  # v1.10  # v1.14: aus flash_uf2 herausgelöst
+    """UF2-Datei mit picotool schreiben und den Pico starten. PicotoolFailed, wenn es nicht gelingt; RuntimeError nach Abbruch oder Zeitgrenze (dann nicht noch einmal versuchen)."""  # v1.14
     from headless import headless_process as HPR  # v1.10
-    say = log or (lambda text: logger.info("%s", text))  # v1.10
-    if not os.path.isfile(uf2_path):  # v1.10
-        raise RuntimeError("Die Firmware-Datei gibt es nicht: " + str(uf2_path))  # v1.10
-    enter_boot_mode(serial_port=serial_port, wait_s=wait_s, log=say)  # v1.10  (tut nichts, wenn der Pico schon im Bootmodus ist)
     exe = picotool_exe()  # v1.10
     if exe == "":  # v1.10
-        raise RuntimeError("picotool wurde nicht gefunden (Arduino-Erweiterung rp2040, tools/pqt-picotool, oder PlatformIO-Paket tool-picotool). Gesucht in: " + "; ".join(picotool_search_dirs() + [platformio_packages_dir()]))  # v1.12
+        raise PicotoolFailed("picotool wurde nicht gefunden (Arduino-Erweiterung rp2040, tools/pqt-picotool, oder PlatformIO-Paket tool-picotool). Gesucht in: " + "; ".join(picotool_search_dirs() + [platformio_packages_dir()]))  # v1.12  # v1.14
     say("Firmware wird mit picotool geschrieben: " + os.path.basename(uf2_path))  # v1.10
     out = []  # v1.10
     try:  # v1.10
@@ -426,14 +441,36 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
     except ValueError as ex:  # v1.10  Abbruch oder Zeitgrenze
         raise RuntimeError("picotool: " + str(ex)) from ex  # v1.10
     except OSError as ex:  # v1.10
-        raise RuntimeError("picotool konnte nicht gestartet werden: " + str(ex)) from ex  # v1.10
+        raise PicotoolFailed("picotool konnte nicht gestartet werden: " + str(ex)) from ex  # v1.10  # v1.14
     text = "".join(out)  # v1.10
     # picotool bricht nach dem Neustart des Pico oft mit picoboot::connection_error ab: gilt als gelungen, wenn geschrieben und geprueft wurde
     rebooted = "The device was rebooted to start the application" in text and "picoboot::connection_error" in text  # v1.10
     if code != 0 and not rebooted:  # v1.10
         lines = [l for l in text.splitlines() if l.strip() != ""]  # v1.10
-        raise RuntimeError("picotool meldet: " + (lines[-1] if lines else "Fehler " + str(code)))  # v1.10
-    return ""  # v1.10
+        raise PicotoolFailed("picotool meldet: " + (lines[-1] if lines else "Fehler " + str(code)))  # v1.10  # v1.14
+
+
+def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -> str:  # v1.10
+    """Schreibt die UF2-Datei auf einen Pico: mit picotool, sonst durch Kopieren auf das Laufwerk RPI-RP2 (v1.14: picotool braucht unter Windows den Treiber WinUSB und muss installiert sein).
+    Ist keiner im Bootmodus, wird (serial_port oder der erste Pico-Anschluss) in den Bootmodus versetzt.
+    Rueckgabe: '' nach picotool, sonst das benutzte Laufwerk. RuntimeError mit einer Meldung fuer den Anwender, wenn es nicht gelingt."""  # v1.10  # v1.14
+    say = log or (lambda text: logger.info("%s", text))  # v1.10
+    if not os.path.isfile(uf2_path):  # v1.10
+        raise RuntimeError("Die Firmware-Datei gibt es nicht: " + str(uf2_path))  # v1.10
+    drive = enter_boot_mode(serial_port=serial_port, wait_s=wait_s, log=say)  # v1.10  (tut nichts, wenn der Pico schon im Bootmodus ist)  # v1.14
+    try:  # v1.14
+        _load_with_picotool(uf2_path, say)  # v1.14
+        return ""  # v1.10
+    except PicotoolFailed as ex:  # v1.14
+        if not drive or not os.path.isdir(drive):  # v1.14: ohne Laufwerk gibt es keinen zweiten Weg
+            raise  # v1.14
+        say(str(ex))  # v1.14
+        say("Die Firmware wird stattdessen auf das Laufwerk kopiert: " + os.path.basename(uf2_path) + " -> " + str(drive))  # v1.14
+        try:  # v1.14
+            copy_to_drive(uf2_path, drive)  # v1.14
+        except OSError as copy_error:  # v1.14: zum Beispiel sperrt eine Richtlinie das Schreiben auf USB-Laufwerke
+            raise RuntimeError(str(ex) + " / Laufwerk " + str(drive) + ": " + str(copy_error)) from copy_error  # v1.14
+        return drive  # v1.14
 
 
 # ---------------------------------------------------------------- Windows: USB-Treiber (WinUSB) fuer den Pico im Bootmodus  # v1.04

@@ -1,5 +1,5 @@
-Datei-Version: 1.324 (2026-12-30) - HOC_intern.md
-Stand: Version 7.15
+Datei-Version: 1.325 (2026-12-30) - HOC_intern.md
+Stand: Version 7.16
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,77 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.16 (2026-12-30): Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff)
+
+**Anlass.** Harold: „Neue PRs prüfen und wenn möglich umsetzen.“ Offen waren 19 Pull Requests von Jueff, alle sind übernommen. 503 bis 505, 543, 544 und 546 bis 549 kamen über den Sammel-Pull-Request 552. Der Entwurf 109 (Windows-Installer) bleibt offen.
+
+**Umsetzung.**
+- **501 (PR 503):** Vor dem Umstellen des Boards und vor dem Übersetzen fragt `Ask_Overwrite_Foreign_Device` (M08) den Gerätetyp auch bei Nano und Pico ab (`foreign_device` in `headless_firmware_identity`). Ein in der Geräteauswahl schon bestätigtes Gerät löst keine zweite Rückfrage aus. Ein Gerät ohne Antwort wird wie bisher beschrieben, bei einem stummen Nano dauert die Prüfung etwa 3 s länger.
+- **PR 505:** `_Check_Step` (M08) schreibt die Prüfschritte ins Log-Fenster. Geleert wird es jetzt vor der Prüfung (`Begin_Upload_Log`).
+- **500 (PR 504):** `open_error_kind` liest unter Windows die Fehlernummer. Nur 5, 32, 33 und 170 gelten als belegt, 2 und 3 wie bisher, andere Nummern sind ein Gerätefehler (`device`).
+- **526 (PR 543):** `loaddll` gibt False zurück, statt das Programm mit `sys.exit()` zu beenden.
+- **531 (PR 546 bis 549):** Verbindungssperre: `quiet` nur unter `_conn_lock`, Fehlschlag im Seriellen Monitor unter der Sperre freigeben, `connect_if_not_connected` verbindet außerhalb der Sperre, Reset während der Konfigurationsübertragung für alle Geräte abgelehnt.
+- **PR 544:** Start-Firmware und Reset des Pico mit picotool, Wartefenster beim Schreiben.
+- **530 (PR 545):** `SoundLines` wird nur beim ersten Blatt geleert.
+- **529 (PR 541):** Board-Pakete und NmraDcc werden erst nach der Frage zur Seite geschoben (`Replace_Folders`, Ordner `mll_update_backup`) und bei gescheiterter Installation zurückgeholt.
+- **PR 550:** `CRange` vergleicht mit `is None`, die Makrosuche liest die Zellen direkt.
+- **PR 551:** Der Zeitstempel der Startmeldung bleibt bei unveränderter Kopfdatei gleich (`apply_start_stamp`, `startmeldung.json` im Ordner `Configuration/dyn`). `_LAST_SENT` und `stable_blob_crc` entfallen.
+- **499 (PR 502):** `install_cp210x.ps1` lädt den Treiber von Microsoft (Prüfsumme und Signatur geprüft), Option `/nodriver`.
+- **Nur Tests:** 540, 542 (`run_tests.py` startet die Dateien gleichzeitig, `--jobs`), 553 (Fake-Geräte: Farbtest, DCC, Eingänge, Anschlussfehler).
+
+**Abweichungen von den Pull Requests.**
+- 544 schrieb nur noch mit picotool. Ohne den Treiber WinUSB unter Windows oder ohne installiertes picotool wären Start-Firmware, „Firmware installieren“ und Reset ausgefallen. Jetzt kommt picotool zuerst, sonst wird wie bisher auf das Laufwerk kopiert. Nach Abbruch oder Zeitgrenze gibt es keinen zweiten Versuch.
+- 551 merkte sich nur eine Kopfdatei. Bei zwei Blättern im Wechsel wäre jedes Mal neu übertragen worden (das konnte 6.52 schon). Jetzt merkt sich das Programm die letzten 50. Lässt sich die Merkdatei nicht schreiben, geht das Hochladen weiter.
+- Versionsnummern an 7.15 angepasst (`web_serial`, `serial_transport`, `M07_COM_Port_New`, `M06`, `headless_dyn_config`, `headless_esp32_ota`), Kopf für `M06_Write_Header_Sound.py` ergänzt.
+- `test_geraetefehler.py` lief nur unter Windows, jetzt auch unter Linux.
+
+**Prüfung.** Gesamtlauf unter Linux ohne Firmware-Build-Test. Rot ist nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule im Arduino-Ordner). **Nicht geprüft:** Hardware, Windows, Raspberry Pi, `install_windows.bat` als Ganzes. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:**
+- Anderes Gerät am COM Port (mit Hardware): Sicherungsverteiler PRO an den Anschluss aus dem Blatt stecken, „Setup übertragen“. Die Rückfrage erscheint, „Abbrechen“ lässt sein Programm unverändert, „Anderes Gerät wählen“ öffnet die Geräteauswahl.
+- Prüfschritte im Log-Fenster: unbekannten oder leeren Nano anstecken, „Setup übertragen“. Die Schritte erscheinen nacheinander und bleiben beim Kompilieren stehen.
+- Belegter Anschluss (Windows): Anschluss im Seriellen Monitor der ARDUINO IDE öffnen, dann die Geräteauswahl. Er steht weiter als „blockiert“ da.
+- Start-Firmware des Pico: mit BOOTSEL einstecken und mit Ja antworten, unter Windows mit und ohne WinUSB-Treiber. Das Wartefenster bleibt, bis der Pico als serielles Gerät erscheint.
+- Reset des Pico im Seriellen Monitor, und „Firmware installieren“: keine Fehlermeldung, die Verbindung kommt wieder.
+- Schnelles Update (ESP32, Pico, USB und WLAN): zweimal ohne Änderung übertragen, dazwischen das Programm neu starten oder das Blatt wechseln. Es kommt „Schon übertragen“. Nach einer Änderung wird übertragen.
+- Verbindung: USB-Kabel ziehen und wieder anstecken, die Verbindung kommt von selbst wieder.
+- Große MLL_pgf laden und übertragen: Tabelle und LichtMaschine verhalten sich wie vorher.
+- Sound-Kanal im Hauptblatt, ein Blatt mit include einbinden: Der Ton ist weiter da.
+- Board-Update in der ARDUINO IDE ablehnen, und einmal ohne Internet ausführen: Das alte Board bleibt installiert.
+- `install_windows.bat` auf einem PC ohne CP210x-Treiber: Windows fragt nach der Erlaubnis, danach hat eine Platine mit CP2102 einen COM Port.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.90 | Rückfrage bei anderem Gerät, Prüfschritte |
+| `proggen/M07_COM_Port.py` | 1.37 | Prüfschritte melden |
+| `proggen/M07_COM_Port_New.py` | 1.61 | Gerätefehler, Start-Firmware mit Wartefenster |
+| `proggen/M06_Write_Header.py` | 1.48 | Zeitstempel festhalten |
+| `proggen/M06_Write_Header_Sound.py` | 1.01 | Sound-Kanäle bei include |
+| `proggen/M09_Select_Macro.py` | 1.07 | schnellere Makrosuche |
+| `proggen/M37_Inst_Libraries.py` | 1.11 | Boards erst nach der Frage ersetzen |
+| `proggen/M39_Simulator.py` | 1.21 | fehlende Bibliothek |
+| `proggen/M42_Dyn_Config.py` | 1.25 | Vergleich nur noch über die Prüfsumme |
+| `ExcelAPI/XLA_Application.py` | 1.38 | Vergleiche mit `is None` |
+| `_web/web_serial.py` | 1.67 | Verbindungssperre, Gerätefehler, Reset |
+| `_web/forms/select_com_port.py` | 1.83 | Anzeige „Gerätefehler“ |
+| `_web/forms/options.py` | 1.114 | Wartefenster |
+| `serial_transport.py` | 1.10 | Windows-Fehlernummer |
+| `headless/headless_firmware_identity.py` | 1.05 | Gerätetyp bei Nano und Pico |
+| `headless/headless_upload.py` | 1.04 | eben geleerter Lauf |
+| `headless/headless_ports.py` | 1.05 | Text zum Gerätefehler |
+| `headless/headless_pico.py` | 1.14 | picotool, sonst Laufwerk |
+| `headless/headless_pico_reset.py` | 1.01 | Reset über `flash_uf2` |
+| `headless/headless_pio_cache.py` | 1.04 | gemeinsame Liste der Arduino15-Ordner |
+| `headless/headless_dyn_config.py` | 1.23 | `apply_start_stamp` |
+| `headless/headless_esp32_ota.py` | 1.35 | Vergleich ohne Datum entfällt |
+| `install/install_cp210x.ps1` | 1.00 | neu |
+| `install/install_windows.bat` | 1.19 | Treiber CP210x, `/nodriver` |
+| `install/ANLEITUNG_Installation.md` | 7.16 | `/nodriver`, Start-Firmware |
+| `csv/Languages.csv` | | 16 neue Texte |
+| `run_tests.py`, `fake_*.py`, `fakedevice.md`, `test_*.py` | | Tests und Testwerkzeug |
+| `webmobaledlib.py` | 7.16 | VERSION, REQUIRED_FILES |
+| `../wiki/webmobaledlib/` | | fehlersuche 1.29, pg_arduino 1.36, windows 1.11, seiten_update 1.54 |
 
 ## 7.15 (2026-12-30): Änderungs-ZIPs über das Update-Menü
 

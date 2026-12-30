@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-30) - headless_dyn_config.py
+# Datei-Version: 1.23 (2026-12-30) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.22
+# Version:        1.23
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-30  Zeitstempel der Startmeldung: apply_start_stamp merkt sich zu jeder Kopfdatei (ohne Zeitstempel) ihren Zeitstempel (startmeldung.json im Ordner dyn, die letzten 50) und setzt ihn auch in '// File creation'. Solange die Kopfdatei sonst gleich ist, bleibt sie byte-gleich, auch nach einem Blattwechsel. Aufruf in M06 beim Speichern jeder Kopfdatei. stable_blob_crc entfällt. Zeilen mit '# v1.23'
 #   1.22  2026-12-30  Arduino15-Ordner aus headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.22'
 #   1.21  2026-12-28  Mainboard_LED mit Pin-Alias: die Tabelle .mllmb enthält zusätzlich die GPIOs aus MLL_MB_PINS (LED-Nummer 1, ohne Bedeutung), zu viele Einträge haben eine eigene Meldung. Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 65, Schritt 4: LoginError, wenn der ESP32 das OTA-Passwort ablehnt. Zeilen mit '# v1.20'
@@ -15,7 +16,6 @@
 #   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
 #   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
-#   1.15  2026-12-29  Zeitstempel der Startmeldung: apply_start_stamp merkt sich je Kopfdatei ohne Zeitstempel den Zeitstempel (startmeldung.json im Ordner dyn) und setzt ihn auch in '// File creation'. Solange die Kopfdatei sonst gleich ist, bleibt sie byte-gleich. Wird von M06 beim Speichern jeder Kopfdatei aufgerufen (alle Plattformen, USB, WLAN, OTA). stable_blob_crc und die Sonderbehandlung im Schnellen Update entfallen. Zeilen mit '# v1.15'
 #   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
 #   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
 #   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
@@ -55,7 +55,7 @@ Es braucht kein Programm der Oberflaeche und kann deshalb einzeln getestet werde
 """
 import glob
 import hashlib
-import json  # v1.15
+import json  # v1.23
 import logging
 import os
 import re
@@ -345,16 +345,17 @@ def blob_crc(blob):
     return zlib.crc32(blob) & 0xFFFFFFFF
 
 
-START_STAMP_RE = re.compile(rb'(LEDs_AutoProg Ver 3: [^"\r\n]*? )\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}')  # v1.15: Startmeldung mit TT.MM.JJ hh:mm
-FILE_CREATION_RE = re.compile(rb'^// File creation:[^\r\n]*', re.M)  # v1.15
+START_STAMP_RE = re.compile(rb'(LEDs_AutoProg Ver 3: [^"\r\n]*? )\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}')  # v1.23: Startmeldung mit TT.MM.JJ hh:mm
+FILE_CREATION_RE = re.compile(rb'^// File creation:[^\r\n]*', re.M)  # v1.23
+STAMPS_KEPT = 50  # v1.23
 
 
-def apply_start_stamp(raw, stamp_file):  # v1.15
+def apply_start_stamp(raw, stamp_file):  # v1.23
     """Kopfdatei (Bytes) mit dem Zeitstempel der Startmeldung, den die Konfiguration schon hatte.
 
     Der Zeitstempel steht in der Konfigurationsdatei. Ohne diese Funktion waere jede Minute eine neue Konfiguration.
-    stamp_file merkt sich die Pruefsumme der Kopfdatei ohne Zeitstempel und den dazu gehoerenden Zeitstempel.
-    Stimmt sie, bleibt der gemerkte Zeitstempel; sonst gilt der neue (Zeit des Erzeugens) und wird gemerkt."""
+    stamp_file merkt sich zu den letzten STAMPS_KEPT Kopfdateien die Pruefsumme ohne Zeitstempel und den dazu gehoerenden Zeitstempel (mehrere Blaetter im Wechsel).
+    Ist die Kopfdatei bekannt, bleibt ihr Zeitstempel; sonst gilt der neue (Zeit des Erzeugens) und wird gemerkt. Laesst sich stamp_file nicht schreiben, gilt der neue."""
     m = START_STAMP_RE.search(raw)
     if not m:
         return raw
@@ -364,16 +365,20 @@ def apply_start_stamp(raw, stamp_file):  # v1.15
     try:
         with open(stamp_file, "r", encoding="utf-8") as fh:
             known = json.load(fh)
-    except (OSError, ValueError):
+        known = {str(k): str(v) for k, v in known.items() if re.fullmatch(r"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}", str(v))}
+    except (OSError, ValueError, AttributeError):                          # fehlt oder unlesbar: neu anfangen, es geht nur ein Zeitstempel verloren
         known = {}
-    if isinstance(known, dict) and known.get("key") == key and known.get("stamp"):
-        stamp = known["stamp"].encode("ascii")
-    else:
+    if key in known:
+        stamp = known.pop(key).encode("ascii")
+    known[key] = stamp.decode("ascii")                                     # zuletzt benutzt steht hinten
+    try:
+        from headless.headless_safe_file import write_json
         os.makedirs(os.path.dirname(stamp_file), exist_ok=True)
-        with open(stamp_file, "w", encoding="utf-8") as fh:
-            json.dump({"key": key, "stamp": stamp.decode("ascii")}, fh)
+        write_json(stamp_file, dict(list(known.items())[-STAMPS_KEPT:]))
+    except OSError:                                                        # die Kopfdatei selbst ist in Ordnung: das Hochladen geht weiter
+        logging.getLogger(__name__).warning("Zeitstempel der Startmeldung nicht gemerkt: %s", stamp_file, exc_info=True)
     raw = START_STAMP_RE.sub(lambda mm: mm.group(1) + stamp, raw)
-    return FILE_CREATION_RE.sub(lambda mm: b"// File creation: " + stamp, raw)  # v1.15: auch der Kommentar mit der Erzeugungszeit bleibt gleich
+    return FILE_CREATION_RE.sub(lambda mm: b"// File creation: " + stamp, raw)  # v1.23: auch der Kommentar mit der Erzeugungszeit bleibt gleich
 
 
 # ----------------------------------------------------------------------------------------------

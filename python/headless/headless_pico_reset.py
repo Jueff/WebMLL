@@ -7,12 +7,12 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-29  Reset über picotool statt Kopieren auf das Laufwerk RPI-RP2 (headless_pico.flash_uf2). Zeilen mit '# v1.01'
+#   1.01  2026-12-29  Reset über headless_pico.flash_uf2 (picotool, sonst Kopieren auf das Laufwerk RPI-RP2). Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu: Neustart des Pico (RP2040) ohne passende Firmware und ohne Treiber über eine reset.uf2, die nur im RAM läuft
 # ----------------------------------------------------------------------------------------------
 """Neustart eines Pico (RP2040), dessen Firmware den Befehl ~MLLRESET nicht kennt.
 
-Der Pico wird mit 1200 Baud in den Bootmodus versetzt (Laufwerk RPI-RP2). Dort wird die reset.uf2 mit picotool geschrieben (kein Kopieren auf das Laufwerk). Ihre Zieladresse liegt im RAM: das Boot-ROM löscht und beschreibt dann den
+Der Pico wird mit 1200 Baud in den Bootmodus versetzt (Laufwerk RPI-RP2). Dort wird die reset.uf2 geschrieben (headless_pico.flash_uf2: picotool, sonst Kopieren auf das Laufwerk). Ihre Zieladresse liegt im RAM: das Boot-ROM löscht und beschreibt dann den
 Flash nicht, sondern startet das Programm im RAM. Es löst nur den Watchdog aus, danach startet die Firmware im Flash wie nach dem Einstecken.
 
 Die reset.uf2 entsteht hier aus RESET_CODE, es gibt keine eigene Datei im Projekt. Zum Ansehen oder für den Test von Hand: python headless_pico_reset.py build reset.uf2"""
@@ -58,7 +58,7 @@ def build_uf2() -> bytes:
 
 
 def reset_over_drive(port: str, wait_s: float = 20.0) -> None:  # v1.01
-    """Startet den Pico am Anschluss port neu; der Anschluss darf nicht offen sein. Die reset.uf2 wird mit picotool geschrieben (headless_pico.flash_uf2). RuntimeError mit einer Meldung für den Anwender, wenn es nicht gelingt.
+    """Startet den Pico am Anschluss port neu; der Anschluss darf nicht offen sein. Die reset.uf2 schreibt headless_pico.flash_uf2 (picotool, sonst Laufwerk). RuntimeError mit einer Meldung für den Anwender, wenn es nicht gelingt.
     Ist schon ein Pico im Bootmodus, wird abgebrochen: picotool könnte sonst den falschen Pico ansprechen."""  # v1.01
     if headless_pico.find_boot_drives():  # v1.01
         raise RuntimeError("Es ist schon ein Pico im Bootmodus (Laufwerk RPI-RP2). Bitte diesen zuerst neu einstecken und dann noch einmal versuchen.")  # v1.01
@@ -67,7 +67,7 @@ def reset_over_drive(port: str, wait_s: float = 20.0) -> None:  # v1.01
         with open(path, "wb") as f:  # v1.01
             f.write(build_uf2())  # v1.01
         headless_pico.flash_uf2(path, serial_port=port, wait_s=wait_s)  # v1.01
-    logger.info("Pico %s: reset.uf2 mit picotool geschrieben, der Pico startet neu", port)  # v1.01
+    logger.info("Pico %s: reset.uf2 geschrieben, der Pico startet neu", port)  # v1.01
 
 
 def main(argv=None) -> int:

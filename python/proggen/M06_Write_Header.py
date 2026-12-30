@@ -1,12 +1,13 @@
-# Datei-Version: 1.47 (2026-12-29) - M06_Write_Header.py
+# Datei-Version: 1.48 (2026-12-30) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.47
-# Last Update:    2026-12-29
+# Version:        1.48
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.48  2026-12-30  Zeitstempel der Startmeldung festhalten: bei unveränderter Konfiguration bleibt die Kopfdatei gleich (_Stable_Start_Stamp). Zeilen mit '# v1.48'
 #   1.47  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.46  2026-12-28  Konfiguration getrennt von der Firmware: USE_EXT_ADDR und die Typen der Adresstabelle stehen immer in der Kopfdatei, ohne Adressen ist Ext_Addr leer (Ausnahme: CAN-Blatt mit ESP32-S3, dort gibt es keinen CAN-Treiber). Die erste Adresse ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.46'
 #   1.45  2026-12-28  Konfiguration getrennt von der Firmware: die Typen und Konstanten für Store_Values stehen immer in der Kopfdatei, nur MLL_HAS_STORE_VALUES und die Tabelle (zwischen den Marken) hängen vom Inhalt ab. ENABLE_STORE_STATUS wird dort nicht mehr mit #undef abgeschaltet. Der erste Speicherwert ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.45'
@@ -39,12 +40,6 @@
 #                     LED gibt keine Warnung). Zeilen mit '# v1.17'
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
-#   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.09  2026-11-17  Fehlermeldung der House-Zeiten verweist auf die Programm Einstellungen statt auf die Seite Config (die Werte stehen dort)
-#   1.10  2026-11-18  Firmware-Defines aus den ESP-Einstellungen erzeugen (Beitrag von moosbewohner, Pull Request 11)
-#   1.11  2026-11-19  Konfiguration getrennt von der Firmware (ESP32/Pico, Option serial_cfg, M42_Dyn_Config): MLL_DYNAMIC_CONFIG, Tabellen zwischen //MLLDYN_BEGIN und //MLLDYN_END nur fuer CONFIG_ONLY (die Zeilen sind mit '# v1.07' markiert), Finalize mit Rueckfall auf die klassische Kopfdatei; die Startwerte (Set_Start_Values) gehen als Tabelle Start_Values_Tab in die Konfigurationsdatei
-#   1.12  2026-11-19  Konfiguration getrennt von der Firmware: NUM_LEDS, LEDS_PER_CHANNEL, START_MSG, LEDs je Kanal und die Controller-Tabelle (MLL_P_CONTROLLER_COUNT, MLL_P_CONTROLLER_CONFIG: Pin, erste LED, LED-Anzahl)
-#                     kommen aus der Konfigurationsdatei (Abschnitt Parameter), die Kopfdatei enthaelt sie nur noch zwischen den Marken; ohne die Funktion (ATmega, klassisch) bleibt alles wie bisher (Zeilen mit '# v1.12')
 #   1.19  2026-11-25  MLL_FW_VERSION: die Kopfdatei enthaelt die webMLL-Version (aus webmobaledlib.py), mit der sie erzeugt wird. Zeilen mit '# v1.19'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -2111,16 +2106,16 @@ def _Write_Header_Content(fp, Name, NumLeds, DynMode):  # v1.42
     _Write_Store_Values(fp, DynMode)
     return _Write_File_End(fp, DynMode)
 
-def _Stable_Start_Stamp(Name):  # v1.43
+def _Stable_Start_Stamp(Name):  # v1.48
     """Zeitstempel der Startmeldung festhalten (headless_dyn_config.apply_start_stamp): bei unveraenderter Konfiguration bleibt die Kopfdatei gleich. Gilt fuer jede erzeugte Kopfdatei, alle Plattformen, USB, WLAN und OTA."""
-    import os  # v1.43
-    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(Name)))  # v1.43: der Ordner LEDs_AutoProg liegt im Projekt
-    stamp_file = os.path.join(project_dir, M02.Cfg_Dir_LED.strip("/\\"), "dyn", "startmeldung.json")  # v1.43
-    with open(Name, "rb") as fh:  # v1.43
+    import os  # v1.48
+    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(Name)))  # v1.48: der Ordner LEDs_AutoProg liegt im Projekt
+    stamp_file = os.path.join(project_dir, M02.Cfg_Dir_LED.strip("/\\"), "dyn", "startmeldung.json")  # v1.48
+    with open(Name, "rb") as fh:  # v1.48
         raw = fh.read()
-    stamped = DC.apply_start_stamp(raw, stamp_file)  # v1.43
-    if stamped != raw:  # v1.43
-        with open(Name, "wb") as fh:  # v1.43
+    stamped = DC.apply_start_stamp(raw, stamp_file)  # v1.48
+    if stamped != raw:  # v1.48
+        with open(Name, "wb") as fh:  # v1.48
             fh.write(stamped)
 
 def _Save_Header_File(fp, Name):  # v1.42
@@ -2128,7 +2123,7 @@ def _Save_Header_File(fp, Name):  # v1.42
     # VBFiles.closeFile(fp)  # v1.37 (entfallen)
     try:  # v1.37
         VBFiles.saveMemory(fp, Name)  # v1.37
-        _Stable_Start_Stamp(Name)  # v1.43
+        _Stable_Start_Stamp(Name)  # v1.48
     except OSError as err:  # v1.37: Datentraeger voll, Datei gesperrt, keine Rechte: die bisherige Kopfdatei bleibt, nichts wird hochgeladen
         P01.MsgBox(M09.Get_Language_Str('Fehler beim schreiben der Datei \'') + Name + '\'' + vbCr + str(err), vbCritical, M09.Get_Language_Str('Fehler beim erzeugen der MobaLedLib Header Datei'))  # v1.37
         return False  # v1.37
