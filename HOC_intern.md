@@ -1,11 +1,30 @@
-Datei-Version: 1.337 (2026-12-30) - HOC_intern.md
-Stand: Version 7.27
+Datei-Version: 1.339 (2026-12-30) - HOC_intern.md
+Stand: Version 7.29
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Enthält die Versionen ab 6.00. Ältere Einträge stehen in der `HOC_intern.md` im Release-Stand 6.61. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 7.29 (2026-12-30): random8 auf Pico und im Simulator
+
+**Anlass.** `random8(min, max)` rechnete auf dem Raspberry Pico und im Simulator anders als FastLED: Bei `min > max` kam immer `min` heraus. Eine Kerze mit Farbton über 255 nach 0 (zum Beispiel MinHue 240, MaxHue 10) behielt dort eine feste Farbe.
+
+**Umsetzung.** `random8` und `random16` haben jetzt 8- und 16-Bit-Parameter und rechnen wie FastLED (`low + random(lim - low)`). Damit werden auch Werte über 255 wie auf AVR abgeschnitten.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/PicoFastLED.cpp`, `.h` | 7.29 | `random8`, `random16` wie FastLED |
+| `simulator_linux/Arduino-stub/FastLEDStub.cpp`, `.h` | 7.29 | dasselbe im Simulator |
+| `test_random_fastled.py` | 1.00 | neu: Wertebereiche beider Fassungen |
+| `webmobaledlib.py` | 7.29 | VERSION, REQUIRED_FILES |
+
+**Folge.** Auf dem Pico wirkt die Änderung erst nach „Setup übertragen“. Den Simulator baut das Programm bei „Setup simulieren“ neu.
+
+**Prüfung.** `test_random_fastled.py` ist grün und schlägt ohne die Korrektur fehl. **Nicht geprüft:** Pico an der Hardware, Firmware-Build.
 
 ---
 

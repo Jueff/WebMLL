@@ -1,9 +1,15 @@
-Datei-Version: 1.326 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.27
+Datei-Version: 1.328 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.29
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.29 (2026-12-30): Zufallswerte auf Pico und im Simulator
+
+Korrekturen:
+- Raspberry Pico und Simulator: Eine Kerze, deren Farbbereich über Rot hinweg geht (MinHue größer als MaxHue), wechselt jetzt wie auf dem Arduino die Farbe.
+- Damit das auf dem Pico wirkt, einmal „Setup übertragen“.
 
 ## Version 7.27 (2026-12-30): Firmware
 
