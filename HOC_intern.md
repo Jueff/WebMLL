@@ -1,5 +1,5 @@
-Datei-Version: 1.328 (2026-12-30) - HOC_intern.md
-Stand: Version 7.19
+Datei-Version: 1.330 (2026-12-30) - HOC_intern.md
+Stand: Version 7.21
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,61 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.21 (2026-12-30): Fenster nach dem Beenden schließen
+
+**Anlass.** Harold hat den Knopf „Starten“ aus 7.20 unter Windows geprüft („Funktioniert“) und wünscht sich, dass die Seite „Programm beendet“ in der App verschwindet oder einen Knopf „Diese Seite schließen“ hat.
+
+**Umsetzung.** Im Fenster der App schließt sich die Seite nach 1,5 s, sonst erscheint der Knopf. Browser schließen nur Fenster ohne Vorgeschichte, deshalb ersetzt `quit.py` die Oberfläche mit `location.replace` statt weiterzublättern. Erlaubt der Browser das Schließen nicht (Reiter, in dem vorher eine andere Seite offen war), steht statt des Knopfs ein Hinweis da.
+
+**Prüfung.** Gesamtlauf ohne Firmware-Build, rot nur `test_dyn_config_ext` (wie vorher). Chromium unter Linux: Das App-Fenster schließt sich, ein Reiter mit Vorgeschichte zeigt den Hinweis. **Nicht geprüft:** Windows, Edge, Safari.
+
+**Neuer Punkt für die Checkliste:** 821, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/mll_js/close_page.js` | 1.00 | neu: Fenster schließen oder Knopf zeigen |
+| `_web/web_js.py` | 1.02 | lädt `close_page.js` |
+| `_web/main/quit.py` | 1.06 | Abschlussseite über `location.replace` |
+| `webmobaledlib.py` | 7.21 | Seite `/beendet` mit Knopf, VERSION, REQUIRED_FILES |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_quit_unchanged.py`, `test_web_aufteilung.py` | 1.06, 1.05 | angepasst |
+| `install/ANLEITUNG_Installation.md` | 7.21 | Beenden |
+| `install/BETATEST_Checkliste.md` | 5.08 | Punkt 821, Prüfung zu 818 |
+| `../wiki/webmobaledlib/app_einrichten.txt` | 1.05 | Beenden |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.59 | Stand 7.21 |
+
+## 7.20 (2026-12-30): Angeheftetes Symbol der Browser-App, Kanalzahl beim Speichern (Issue 519)
+
+**Anlass.** Harold: „Wenn man dieses Icon an die Taskleiste anheftet, funktioniert es nicht richtig, da es nur den Browser öffnet und nicht MobaLedLib Studio.“ Das Symbol gehört zu Chrome oder Edge und öffnet nur `http://localhost:8080`; ohne laufendes Programm kam „Website nicht erreichbar“. Harold hat den Vorschlag mit dem Knopf „Starten“ gewählt und entschieden, dass der Timeline Editor bei der Kanalzahl nur noch warnt (Issue 519).
+
+**Umsetzung.**
+- **Seite:** Ein Service Worker (`mll_js/app_offline.js`, Adresse `/mll-app-offline.js`) zeigt für `/` und `/beendet` eine eigene Seite, wenn der Server nicht antwortet. Alles andere lässt er unberührt. Die Seite fragt `/mll-version` ab und lädt dann die Oberfläche. Browser erlauben das nur unter localhost.
+- **Knopf „Starten“ (Windows):** öffnet `mobaledlib://start`. Den Linktyp trägt `web_app_offline.register_link` beim Start in `HKEY_CURRENT_USER` ein. Der Befehl ist fest (`pythonw.exe webmobaledlib.py --open-if-running --no-browser`) und bekommt nichts aus dem Link. Nur bei Port 8080, ohne `MLL_DATA_DIR` und mit `venv_web`. Einen brauchbaren Eintrag einer anderen Installation ersetzt nur der Start über den Starter (`--open-if-running`), nicht der aus einer Entwicklungsumgebung.
+- **Kein zweites Fenster:** Mit `--no-browser` öffnet ein zweiter Start den Browser nicht mehr.
+- **Issue 519:** `reconcile_pcf_channels` ist entfallen. `channel_count_warnings` meldet nur noch Blätter mit Werten hinter der eingestellten Kanalzahl, gespeichert wird unverändert.
+
+**Verworfen.** Die angeheftete Verknüpfung umschreiben: Chrome ändert angeheftete Verknüpfungen selbst.
+
+**Prüfung.** Gesamtlauf ohne Firmware-Build, mit deutscher Systemsprache rot nur `test_dyn_config_ext` (wie vorher). Mit englischer Systemsprache scheitern sieben weitere Dateien, auf 7.19 genauso. In Chromium unter Linux geprüft: Programm beendet, Seite erscheint, nach dem Neustart kommt die Oberfläche von selbst. **Nicht geprüft:** Windows (Eintrag in der Registrierung, Rückfrage des Browsers, Start über den Knopf), Edge, Safari. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 818 bis 820, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_app_offline.py` | 1.00 | neu: Seite, Service Worker, Linktyp |
+| `_web/mll_js/app_offline.js` | 1.00 | neu: Service Worker |
+| `_web/web_js.py` | 1.01 | lädt `app_offline.js` |
+| `headless/headless_pattgen.py` | 1.29 | Issue 519: `channel_count_warnings` |
+| `_web/web_pattgen.py`, `_web/web_timeline.py` | 1.34, 1.21 | Hinweis zur Kanalzahl nach dem Speichern |
+| `csv/Languages.csv` | – | neue Texte |
+| `webmobaledlib.py` | 7.20 | Einbau, `--no-browser` beim zweiten Start, VERSION, REQUIRED_FILES |
+| `test_app_offline.py` | 1.00 | neu |
+| `test_timeline_v37.py` | 1.09 | Issue 519 |
+| `install/ANLEITUNG_Installation.md` | 7.20 | App an die Taskleiste anheften |
+| `install/BETATEST_Checkliste.md` | 5.07 | Punkte 818 bis 820 |
+| `../wiki/webmobaledlib/app_einrichten.txt` | 1.04 | App an die Taskleiste anheften |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.58 | Stand 7.20 |
 
 ## 7.18 und 7.19 (2026-12-30): Pull Requests 557 und 559 (Jueff), Start als Browser-App
 

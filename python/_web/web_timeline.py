@@ -1,11 +1,12 @@
-# Datei-Version: 1.20 (2026-12-28) - web_timeline.py
+# Datei-Version: 1.21 (2026-12-30) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.20
-# Last Update: 2026-12-28
+# Version: 1.21
+# Last Update: 2026-12-30
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.21  2026-12-30  Issue 519: Hinweis zur Kanalzahl nach dem Export. Zeilen mit '# v1.21'
 #   1.20 2026-12-28 Standardhilfe: Dauer ohne Einheit gilt als ms
 #   1.19 2026-12-27 moosbewohner: Beschreibung im Editor unter den Einstellungen anordnen; Bearbeitung und aufgeklappten Zustand erhalten.
 #   1.19 2026-12-26 moosbewohner: Versehentlichen zweiten Editor-Aufbau beim Einbau der Sicherungsfunktion entfernen.
@@ -513,6 +514,7 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 self.page.use(ws)  # v1.11
         if await self.action(save,refresh='never') and 'file' in result:  # v1.11
             path,name=result['file']  # v1.11
+            self.show_save_warnings()  # v1.21
             if self.offer_download is not None:self.offer_download(path,name)  # v1.11
             else:  # v1.11
                 with open(path,'rb') as stream:ui.download(stream.read(),name)  # v1.11

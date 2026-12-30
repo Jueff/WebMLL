@@ -1,12 +1,14 @@
-# Datei-Version: 7.19 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.21 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.19
+# Version:        7.21
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.21  2026-12-30  Version 7.21: Abschlussseite nach dem Beenden: Fenster der App schließt sich selbst, sonst Knopf „Diese Seite schließen“. Zeilen mit '# v7.21'
+#   7.20  2026-12-30  Version 7.20: Seite „MobaLedLib Studio läuft nicht“ mit Knopf Starten für die installierte Browser-App; Issue 519 (Kanalzahl beim Speichern). Zeilen mit '# v7.20'
 #   7.19  2026-12-30  Version 7.19: Windows: eine als App installierte Oberfläche wird selbst gefunden und geöffnet. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.19'
 #   7.18  2026-12-30  Version 7.18: MLL_BROWSER wirkt auch unter Windows (zum Beispiel für eine Edge-App). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.18'
 #   7.17  2026-12-30  Version 7.17: Leicht zu behebende Issues aus dem Code-Review vom 29.12. (506 bis 539). Druckansicht begrenzt die Zeilenbereiche. Zeilen mit '# v7.17'
@@ -35,8 +37,6 @@
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
 #   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
-#   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
-#   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -81,6 +81,8 @@ _hide_console_windows()  # v5.13
 
 os.environ["MLL_HEADLESS"] = "1"
 here = os.path.dirname(os.path.abspath(__file__))
+if os.name == "nt" and "--open-if-running" in sys.argv:  # v7.20: Start ueber mobaledlib:// kommt aus dem Ordner des Browsers (start_windows.bat wechselt selbst)
+    os.chdir(here)  # v7.20
 
 # Ein abgebrochenes oder fehlgeschlagenes Update rueckgaengig machen, BEVOR ein anderes Modul des Programms geladen wird (nur recover.py, nur Standardbibliothek; siehe recover.py).
 # Danach startet das Programm mit dem wiederhergestellten Stand neu. MLL_RECOVERED verhindert eine Schleife.
@@ -147,7 +149,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
-    "_web/main/quit.py": "1.05",  # v7.17
+    "_web/main/quit.py": "1.06",  # v7.21
     "_web/main/saving.py": "1.08",  # v7.17
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.00",
@@ -160,11 +162,13 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/update.py": "1.06",  # v7.17
     "_web/main/upload.py": "1.07",
     "_web/mll_graph.js": "1.18",
+    "_web/mll_js/app_offline.js": "1.00",  # v7.20
     "_web/mll_js/cell_context.js": "1.00",
     "_web/mll_js/cell_keydown.js": "1.00",
     "_web/mll_js/cell_renderer.js": "1.00",
     "_web/mll_js/cell_style.js": "1.00",
     "_web/mll_js/clipboard.js": "1.00",
+    "_web/mll_js/close_page.js": "1.00",  # v7.21
     "_web/mll_js/copy_helper.js": "1.00",
     "_web/mll_js/dblclick.js": "1.00",
     "_web/mll_js/dialog_keys.js": "1.00",
@@ -200,6 +204,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_access.py": "1.16",
     "_web/web_active_window.py": "1.00",
     "_web/web_ansi.py": "1.02",  # v7.17
+    "_web/web_app_offline.py": "1.00",  # v7.20
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
     "_web/web_body.py": "1.00",
@@ -219,7 +224,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
     "_web/web_instance.py": "1.01",
-    "_web/web_js.py": "1.00",
+    "_web/web_js.py": "1.02",  # v7.21
     "_web/web_layout.py": "1.24",
     "_web/web_log.py": "1.30",  # v7.17
     "_web/web_logging.py": "1.09",
@@ -229,7 +234,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_network.py": "1.03",
     "_web/web_params.py": "1.23",  # v7.17
     "_web/web_pattern_test.py": "1.00",
-    "_web/web_pattgen.py": "1.33",
+    "_web/web_pattgen.py": "1.34",  # v7.20
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
     "_web/web_serial.py": "1.67",  # v7.16
@@ -248,7 +253,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
-    "_web/web_timeline.py": "1.20",
+    "_web/web_timeline.py": "1.21",  # v7.20
     "_web/web_timeline2.py": "1.02",
     "_web/web_toolbar.py": "1.06",
     "_web/web_update.py": "1.22",  # v7.17
@@ -283,7 +288,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_multiplexer.py": "1.00",
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
-    "headless/headless_pattgen.py": "1.28",
+    "headless/headless_pattgen.py": "1.29",  # v7.20
     "headless/headless_pico.py": "1.14",  # v7.16
     "headless/headless_pico_reset.py": "1.01",  # v7.16
     "headless/headless_pio.py": "1.01",  # v7.17
@@ -527,7 +532,7 @@ from _web import web_dialogs                                    # noqa: E402
 from _web.web_logic import theme_choice, theme_value             # noqa: E402  # v6.67  # v6.75
 from _web.web_js import (  # noqa: E402,F401  # v6.67
     JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
-    JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73
+    JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CLOSE_PAGE, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73  # v7.21
     cell_renderer_js, font_scales, font_css,  # v6.67  # v6.75
 )  # v6.67
 from _web.main import MainPage                                  # noqa: E402  # v6.68
@@ -595,13 +600,17 @@ def beendet_seite(saved: int = 1, lang: int = -1):  # v2.46
     with web_i18n.use_language(lang) as number:  # v2.46
         hint = web_i18n.tr("Die Daten wurden gespeichert.") if saved else web_i18n.tr("Es wurde nicht gespeichert.")  # v2.46
         title, head, text = (_html.escape(web_i18n.tr(s)) for s in ("MobaLedLib Studio beendet", "Programm beendet", "Das Fenster kann geschlossen werden."))  # v2.46  # v5.09
+        close, manual = (_html.escape(web_i18n.tr(s)) for s in ("Diese Seite schließen", "Der Browser erlaubt das hier nicht. Bitte schließe das Fenster selbst."))  # v7.21
         html_lang = ("de", "en", "nl", "fr", "it", "es", "da")[number] if isinstance(number, int) and 0 <= number < 7 else "de"  # v2.46
     style = ("body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f4f4f4;color:#222}"  # v2.46
-             ".box{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}h1{margin:0 0 .4em}p{margin:.3em 0;color:#555}")  # v2.46
+             ".box{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}h1{margin:0 0 .4em}p{margin:.3em 0;color:#555}"  # v2.46
+             "button{margin-top:1em;padding:.6em 1.6em;font-size:1em;border:0;border-radius:4px;background:#1976d2;color:#fff;cursor:pointer}")  # v7.21
     return HTMLResponse("".join([  # v2.46
         f'<!doctype html><html lang="{html_lang}"><head><meta charset="utf-8">',  # v2.46
         f"<title>{title}</title><style>{style}</style></head>",  # v2.46
-        f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p></div></body></html>']))  # v2.46
+        # f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p></div></body></html>']))  # v2.46  # v7.21 (entfallen)
+        f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p>',  # v7.21
+        f'<button id="close" hidden>{close}</button><p id="info" hidden>{manual}</p></div>{JS_CLOSE_PAGE}</body></html>']))  # v7.21
 
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Der Browser schickt den Inhalt per POST an /mll_drop, der Server legt ihn in
@@ -990,7 +999,9 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.16 (2026-12-30)"  # v7.16  # v7.17 (entfallen)
 # VERSION = "7.17 (2026-12-30)"  # v7.17  # v7.18 (entfallen)
 # VERSION = "7.18 (2026-12-30)"  # v7.18  # v7.19 (entfallen)
-VERSION = "7.19 (2026-12-30)"  # v7.19
+# VERSION = "7.19 (2026-12-30)"  # v7.19  # v7.20 (entfallen)
+# VERSION = "7.20 (2026-12-30)"  # v7.20  # v7.21 (entfallen)
+VERSION = "7.21 (2026-12-30)"  # v7.21
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1043,6 +1054,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     active_window.attach(ui, client)                   # gemeinsame Rückrufe gehen an das bediente Fenster  # v7.10
     from _web import web_tabs as _wt  # v1.96
     _wt.apply_param_overrides(ctrl)                    # Text der Option "DM Servo Einstellungen anzeigen" (vorher: Programmgenerator anzeigen), bevor die Einstellungsseiten entstehen  # v1.96
+    from _web.web_app_offline import REGISTER_JS  # v7.20
+    ui.add_head_html(REGISTER_JS)  # v7.20: Seite fuer die installierte App, wenn das Programm nicht laeuft
     ui.add_head_html(JS_DIALOG_KEYS)
     ui.add_head_html(JS_DBLCLICK)
     ui.add_head_html(JS_SPACE_KEY)  # v2.93
@@ -1511,6 +1524,8 @@ def main():
             logger.warning(msg)
             notify_user(msg)
         print(msg)
+        if args.no_browser:  # v7.20: Autostart oder Knopf Starten, obwohl das Programm schon laeuft: kein zweites Fenster
+            sys.exit(0)  # v7.20
         if not open_browser(f"http://{browser_host(args.host)}:{args.port}"):  # v1.66
             print(f"Der Browser konnte nicht geoeffnet werden. Adresse von Hand eingeben: http://{browser_host(args.host)}:{args.port}")  # v1.66
         sys.exit(0)
@@ -1588,6 +1603,8 @@ def main():
     @nicegui_app.get("/mll-version")
     def mll_version():                                  # fuer den Starter: laeuft schon eine Instanz, und welche Version?
         return PlainTextResponse(f"webmobaledlib {VERSION}\n{os.getpid()}\n")
+    from _web import web_app_offline  # v7.20
+    web_app_offline.install(nicegui_app, args.port)  # v7.20: Seite "MobaLedLib Studio laeuft nicht" fuer die installierte App
     from _web import web_access                                    # Adresse und Port fuer die Seite Programm Einstellungen (Firewall)  # v1.67
     web_access.SERVER.update(host=args.host, port=args.port)  # v1.67
     if not web_password.auth_required() and args.host not in ("127.0.0.1", "localhost", "::1"):

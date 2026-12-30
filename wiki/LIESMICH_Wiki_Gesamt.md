@@ -1,12 +1,14 @@
-Datei-Version: 1.66 (2026-12-30) - LIESMICH_Wiki_Gesamt.md
+Datei-Version: 1.68 (2026-12-30) - LIESMICH_Wiki_Gesamt.md
 Gilt für Version 6.20
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
 
-## Neu seit Stand 6.20 (Stand 7.19): Als App einrichten
+## Neu seit Stand 6.20 (Stand 7.21): Als App einrichten
 
+* **`app_einrichten` (1.05):** Nach **Beenden** schließt sich das Fenster der App (ab 7.21). `seiten_update` (1.59).
+* **`app_einrichten` (1.04):** App an die Taskleiste anheften, Seite „MobaLedLib Studio läuft nicht“ mit dem Knopf **Starten** (ab 7.20, auf der Seite so gekennzeichnet). `seiten_update` (1.58).
 * **`app_einrichten` (1.02):** Ab 7.19 findet das Programm unter Windows, Mac und Linux die App selbst. Die Suche unter Mac und Linux ist auf keinem echten System geprüft. **Erst veröffentlichen, wenn auch diese Suche im Release ist.**
 * **Neue Seite `app_einrichten` (1.00):** App in Chrome, Edge und Safari, Umgebungsvariable `MLL_BROWSER` unter Windows, Mac und Linux, Start beim Anmelden. `start` (1.12, Link). **Erst veröffentlichen, wenn ein Release mit 7.18 (oder neuer) auf GitHub liegt** (`MLL_BROWSER` wirkt unter Windows erst damit).
 * **Nicht geprüft:** Alles außer der Chrome-App unter Windows mit der Variable im Terminal: Edge, Mac, Linux, Safari, die Menünamen der Browser, das dauerhafte Speichern der Variable und der Autostart.

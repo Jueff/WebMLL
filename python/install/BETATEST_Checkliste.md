@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.06 (2026-12-30), gilt für Version 7.19*
+*Datei-Version: 5.08 (2026-12-30), gilt für Version 7.21*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -924,3 +924,7 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 815. **Installierte App unter Windows (7.19, zu prüfen):** Windows, Chrome oder Edge: die Oberfläche als App mit dem Namen „MobaLedLib Studio“ installieren, das Programm beenden und neu starten. Es öffnet sich die App, kein normales Browserfenster.
 816. **Installierte App unter Linux und auf dem Mac (7.19, zu prüfen):** Raspberry Pi, Linux und Mac: dasselbe mit einer installierten App. Ohne installierte App öffnet sich wie bisher der Standardbrowser.
 817. **Eigener Browser unter Windows (7.18, zu prüfen):** Windows: in der Umgebungsvariable `MLL_BROWSER` einen anderen Browser oder eine andere App eintragen. Das Programm benutzt diesen Eintrag.
+818. **Angeheftetes Symbol unter Windows (7.20, von Harold am 2026-12-30 im Grundsatz geprüft, sonst zu prüfen):** Windows, Chrome und Edge: 7.20 einmal über das Desktop-Symbol starten, die App öffnen und an die Taskleiste anheften. Das Programm mit „Beenden“ schließen, dann auf das angeheftete Symbol klicken. Es erscheint „MobaLedLib Studio läuft nicht“. „Starten“ startet das Programm, die Oberfläche erscheint von selbst, und es geht kein zweites Fenster auf.
+819. **Start im Hintergrund (7.20, zu prüfen):** Windows: das Programm läuft, dann eine Verknüpfung mit ` --no-browser` öffnen. Es öffnet sich kein Fenster. Das normale Desktop-Symbol öffnet weiter die App.
+820. **Kanalzahl beim Speichern (7.20, zu prüfen):** Timeline Editor: das Beispiel „Morsecode“ laden und exportieren. Es kommt ein Hinweis zur Kanalzahl, und nach dem erneuten Laden steht weiter 1 Kanal.
+821. **Fenster nach dem Beenden (7.21, zu prüfen):** Windows, installierte App: „Beenden“ klicken. „Programm beendet“ erscheint kurz, dann schließt sich das Fenster. Auch prüfen, wenn das Programm vorher mit dem Knopf „Starten“ gestartet wurde. Im normalen Browser: Der Knopf „Diese Seite schließen“ schließt den Reiter oder zeigt einen Hinweis.

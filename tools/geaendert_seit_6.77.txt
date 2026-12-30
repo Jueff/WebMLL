@@ -369,3 +369,10 @@ python/proggen/M80_Create_Multiplexer.py
 python/test_codereview_717.py
 python/vb2py/vbfunctions.py
 python/_web/web_start.py
+python/_web/mll_js/app_offline.js
+python/_web/web_app_offline.py
+python/_web/web_js.py
+python/test_app_offline.py
+wiki/LIESMICH_Wiki_Gesamt.md
+wiki/webmobaledlib/app_einrichten.txt
+python/_web/mll_js/close_page.js

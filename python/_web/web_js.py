@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-24) - web_js.py
+# Datei-Version: 1.02 (2026-12-30) - web_js.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_js.py
 # Path:           _web/web_js.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Abschlussseite close_page.js. Zeilen mit '# v1.02'
+#   1.01  2026-12-30  Service Worker app_offline.js für die installierte Browser-App. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): JavaScript und CSS der Hauptseite aus webmobaledlib.py, Texte in _web/mll_js/
 # ----------------------------------------------------------------------------------------------
 """JavaScript und CSS der Hauptseite. Jeder Text steht in einer eigenen Datei in _web/mll_js/ (mit Kopf und Versionsnummer).
@@ -36,6 +38,8 @@ CLIP_JS = "<script>\n" + load("clipboard.js") + "</script>"               # Zwis
 DROP_JS = "<script>\n" + load("drop.js") + "</script>"                    # MLL_PGF-Datei auf die Tabelle ziehen
 JS_DBLCLICK = "\n<script>\n" + load("dblclick.js") + "</script>\n"        # Doppelklick auf Name, Beleuchtung, Typ und Symbol
 JS_SPACE_KEY = "\n<script>\n" + load("space_key.js") + "</script>\n"      # Leertaste schaltet die Haken
+JS_APP_OFFLINE = load("app_offline.js")                                  # Service Worker der installierten App (web_app_offline.py)  # v1.01
+JS_CLOSE_PAGE = "<script>\n" + load("close_page.js") + "</script>"        # Abschlussseite "Programm beendet"  # v1.02
 JS_DIALOG_KEYS = "\n<script>\n" + load("dialog_keys.js") + "</script>\n"  # Tasten in Dialogen (Enter, Esc, Pfeile, Buchstaben)
 
 # Funktionen fuer AG Grid und das Kontextmenue (ein JavaScript-Ausdruck, deshalb ohne Zeilenumbruch am Rand)

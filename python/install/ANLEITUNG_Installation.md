@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 7.19 (2026-12-30), gilt für Version 7.19*
+*Datei-Version: 7.21 (2026-12-30), gilt für Version 7.21*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -172,7 +172,7 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 - Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`. Der Start dauert 20 bis 60 Sekunden. Ist sie schon gestartet, öffnet ein weiterer
   Doppelklick auf das Symbol nur den Browser.
-- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows läuft das Programm seit 6.26 ohne Konsolenfenster; „Beenden“ beendet es. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
+- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Seit 7.21 schließt sich das Fenster der installierten App danach von selbst, im normalen Browser gibt es dafür den Knopf „Diese Seite schließen“ (nicht jeder Browser erlaubt das). Unter Windows läuft das Programm seit 6.26 ohne Konsolenfenster; „Beenden“ beendet es. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
   von selbst neu.
 - Es sollte immer nur **ein Browser** gleichzeitig mit der Oberfläche arbeiten.
 - **Beenden und serielle Schnittstelle (3.24):** Beim Beenden schließt das Programm alle seriellen Verbindungen und beendet sich nach spätestens 8 Sekunden hart, falls
@@ -207,6 +207,8 @@ Endet ein Weg mit einem Fehler (zum Beispiel `xdg-open`, weil kein Standardbrows
 **Als App öffnen (seit 7.19):** Ist die Oberfläche als App mit dem Namen **MobaLedLib Studio** installiert, findet das Programm sie selbst und öffnet sie beim Start; du musst nichts einstellen. Gesucht wird unter Windows die Chrome- oder Edge-Verknüpfung im Startmenü oder auf dem Desktop, unter macOS die App in `~/Applications` (Chrome, Edge oder Safari), unter Linux der Starter in `~/.local/share/applications`. Das gilt nur für die Adresse `http://localhost:8080`. Heißt die App anders oder soll ein anderes Programm starten, setzt du `MLL_BROWSER` (siehe unten).
 
 **App von Hand vorgeben (`MLL_BROWSER`, seit 7.18):** Hast du die Oberfläche in Edge oder Chrome als App installiert, kann das Programm beim Start diese App öffnen. Lege in `edge://apps` (Chrome: `chrome://apps`) eine Desktopverknüpfung an und kopiere aus ihren Eigenschaften das Feld **Ziel** in die Umgebungsvariable `MLL_BROWSER` (Windows-Suche „Umgebungsvariablen für dieses Konto bearbeiten“), zum Beispiel `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge_proxy.exe" --profile-directory=Default --app-id=…`. Das Programm danach beenden und neu starten; wurde die Variable eben erst angelegt, gegebenenfalls vorher bei Windows ab- und wieder anmelden.
+
+**App an die Taskleiste anheften (Windows, seit 7.20):** Das angeheftete Symbol gehört zum Browser und startet das Programm nicht selbst. Läuft es nicht, zeigt die App die Seite „MobaLedLib Studio läuft nicht“ mit dem Knopf **Starten**. Beim ersten Mal fragt der Browser, ob er die Anwendung öffnen darf. Danach wechselt die Seite von selbst zur Oberfläche. Damit das klappt, muss das Programm einmal über das Symbol auf dem Desktop gestartet und die App geöffnet worden sein. Dabei trägt das Programm den Linktyp `mobaledlib://` für dein Benutzerkonto ein (Registrierung, `HKEY_CURRENT_USER\Software\Classes\mobaledlib`, ohne Administratorrechte). Das gilt nur für Port 8080 und den normalen Datenordner. Unter macOS und Linux erscheint die Seite ohne den Knopf.
 
 **Beim Anmelden starten (Windows):** Kopiere die Verknüpfung „MobaLedLib Studio“ in den Autostart-Ordner (`Win+R`, `shell:startup`). Soll dabei kein Browser aufgehen, hänge in ihren Eigenschaften an das Ziel ` --no-browser` an.
 
@@ -1455,7 +1457,7 @@ Von einem anderen Rechner brauchst du die Adresse des Pi. Die einfachsten Wege, 
 | System | Aktualisieren | Deinstallieren |
 |---|---|---|
 | alle | Menü **Hilfe → Update MobaLedLib Studio …** (empfohlen, siehe 7.1), oder neue Programmdateien in den Projektordner kopieren oder den Ordner `python` ersetzen (die Version steht im Dateikopf und unter dem Titel der Oberfläche), Oberfläche neu starten. **Das laufende Programm vorher beenden** (Knopf BEENDEN oben rechts): Läuft die alte Instanz noch, öffnet der Starter nur den Browser auf ihr, und es erscheint die alte Version, obwohl die Dateien neu sind. Deine Daten liegen im Datenordner und bleiben erhalten (2.6) | – |
-| Windows | Neue Pakete: `venv_web\Scripts\pip install -U -r install\requirements-web.txt`, oder das Skript noch einmal ausführen | Verknüpfung und Ordner `venv_web` löschen |
+| Windows | Neue Pakete: `venv_web\Scripts\pip install -U -r install\requirements-web.txt`, oder das Skript noch einmal ausführen | Verknüpfung und Ordner `venv_web` löschen; wer mag, auch den Registrierungsschlüssel `HKEY_CURRENT_USER\Software\Classes\mobaledlib` (seit 7.20) |
 | macOS | `venv_web/bin/pip install -U -r install/requirements-web.txt`, oder das Skript noch einmal ausführen | `MobaLedLib Studio.app` und Ordner `venv_web` löschen |
 | Linux-Desktop | `venv_web/bin/pip install -U -r install/requirements-web.txt`, oder `install_linux.sh` noch einmal | `bash install/uninstall_linux.sh` (mit `--purge` auch `venv_web`) |
 | Raspberry Pi | `sudo bash ~/mobaledlib/python/pi/install_pi.sh --no-check` (aktualisiert auch die Python-Pakete und die Dienstdatei) | `sudo bash ~/mobaledlib/python/pi/uninstall_pi.sh` |
