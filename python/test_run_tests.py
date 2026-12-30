@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-29) - test_run_tests.py
+# Datei-Version: 1.01 (2026-12-30) - test_run_tests.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_run_tests.py
 # Path:           test_run_tests.py
-# Version:        1.00
-# Last Update:    2026-12-29
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Firmware-Build nur mit --firmware oder beim Namen. Zeilen mit '# v1.01'
 #   1.00  2026-12-29  Neu: run_tests.py mit gleichzeitigen Dateien (Wiederholung, eigener Datenordner, Zeitgrenze)
 # ----------------------------------------------------------------------------------------------
 """run_tests.py startet echte kleine Testdateien aus einem temporären Ordner."""
@@ -78,6 +79,21 @@ class RunTestsTests(unittest.TestCase):
         vorher = os.path.getsize(puls)
         time.sleep(0.5)
         self.assertEqual(os.path.getsize(puls), vorher, "der Kindprozess läuft noch")
+
+    def test_firmware_build_nur_auf_wunsch(self):  # v1.01
+        self.datei("test_firmware_build", "open('gebaut', 'w').close()")  # v1.01
+        self.datei("test_firmware_seite", "pass")  # v1.01
+        marke = os.path.join(self.ordner, "gebaut")  # v1.01
+        for argumente in ((), ("firmware",)):  # v1.01
+            code, text = self.lauf(*argumente)  # v1.01
+            self.assertEqual(code, 0, text)  # v1.01
+            self.assertIn("Ausgelassen: test_firmware_build", text)  # v1.01
+            self.assertFalse(os.path.exists(marke))  # v1.01
+        for argumente in (("--firmware",), ("firmware_build",)):  # v1.01
+            code, text = self.lauf(*argumente)  # v1.01
+            self.assertEqual(code, 0, text)  # v1.01
+            self.assertTrue(os.path.exists(marke), text)  # v1.01
+            os.remove(marke)  # v1.01
 
 
 if __name__ == "__main__":
