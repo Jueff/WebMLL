@@ -1,12 +1,13 @@
-# Datei-Version: 1.90 (2026-12-29) - M08_ARDUINO.py
+# Datei-Version: 1.91 (2026-12-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.90
-# Last Update:    2026-12-29
+# Version:        1.91
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.91  2026-12-30  Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen. Zeilen mit '# v1.91'
 #   1.90  2026-12-29  Vor dem Hochladen stehen die Prüfschritte (Gerätetyp, Bootloader) im Log-Fenster (_Check_Step) und bleiben beim Kompilieren stehen: geleert wird schon vor der Prüfung (Begin_Upload_Log). Zeilen mit '# v1.90'
 #   1.89  2026-12-29  Issue 501: Vor dem Hochladen der LichtMaschine auf einen Nano oder Pico fragt das Programm nach, wenn dort ein anderes MobaLedLib-Gerät angeschlossen ist (Ask_Overwrite_Foreign_Device). Zeilen mit '# v1.89'
 #   1.88  2026-12-27  Nach dem angebotenen Update des rechten Arduino wird gleich das Programm der LichtMaschine übertragen. Ohne Frage (Blatt braucht keinen rechten Arduino) liefert Offer_Right_Arduino_Update 'not_needed' statt 'ignored'
@@ -39,7 +40,6 @@
 #   1.65  2026-12-25  Antwortet der Bootloader beim Hochladen nicht, wird er danach wieder über den Reset abgefragt statt aus der Startmeldung abgeleitet (Distrust_Startmessage), auch beim Sicherungsverteiler PRO. Zeilen mit '# v1.65'
 #   1.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
-#   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -834,6 +834,18 @@ def Pico_Failed_Unable_To_Connect(Lines):  # v1.44
     return any(m in text for m in PICO_UNABLE_MARKERS)  # v1.44
 
 
+def Safe_ComPort(ComPort):  # v1.91
+    """Der Anschluss steht in der Tabelle und kommt in eine Befehlszeile: nur COM3, /dev/ttyUSB0, IP:192.168.1.5 und Ähnliches sind erlaubt (Issue 525)"""  # v1.91
+    return re.fullmatch(r'\*?[A-Za-z0-9_./:-]*', str(ComPort).strip()) is not None  # v1.91
+
+
+def Check_ComPort(ComPort):  # v1.91
+    """False mit Meldung, wenn der Anschluss Zeichen enthält, die kein Anschluss hat"""  # v1.91
+    if Safe_ComPort(ComPort):  # v1.91
+        return True  # v1.91
+    from _web.web_i18n import tr  # v1.91
+    P01.MsgBox(tr("Der Anschluss „{port}“ ist ungültig. Bitte den Anschluss der LichtMaschine neu auswählen.", port=str(ComPort)[:60]), vbCritical)  # v1.91
+    return False  # v1.91
 def Pico_Boot_Command(ComPort):  # v1.44
     # Befehl: versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist (headless_pico.py boot). Er steht zwischen dem Uebersetzen und dem Hochladen: der Pico laeuft so lange wie moeglich.
     script = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'headless', 'headless_pico.py'))  # v1.44
@@ -889,33 +901,37 @@ def Refresh_Lib_Copy(SrcDir):  # v1.35
     """Bei file:// (keine Verknuepfung moeglich, zum Beispiel Windows ohne Entwicklermodus) kopiert PlatformIO die Bibliothek MobaLedLib nach .pio/libdeps/<env>/ und benutzt die Kopie weiter, solange die Versionsangabe (3.5.0) gleich bleibt:
     eine geaenderte Datei der Bibliothek (zum Beispiel PicoFastLED.h mit showColor) kommt dann nie an. Hier wird eine Kopie, deren src-Dateien von der Bibliothek abweichen, geloescht; PlatformIO legt sie beim naechsten Lauf neu an.
     Geloescht wird nur .pio/libdeps/<env>/MobaLedLib* im Projekt dieses Programms (platformio.ini beginnt mit '; Created by'); Fehler werden nur protokolliert."""  # v1.35
-    import filecmp  # v1.35
-    import shutil  # v1.35
-    try:  # v1.35
-        project = os.path.abspath(os.path.join(SrcDir, '..'))  # v1.35
-        libsrc = os.path.join(project, 'libraries', 'MobaLedLib', 'src')  # v1.35
-        libdeps = os.path.join(project, '.pio', 'libdeps')  # v1.35
-        if not os.path.isdir(libsrc) or not os.path.isdir(libdeps):  # v1.35
-            return  # v1.35
-        for env in os.listdir(libdeps):  # v1.35
-            envdir = os.path.join(libdeps, env)  # v1.35
-            if not os.path.isdir(envdir):  # v1.35
-                continue  # v1.35
-            for name in os.listdir(envdir):  # v1.35
-                copy = os.path.join(envdir, name)  # v1.35
-                if not name.startswith('MobaLedLib') or not os.path.isdir(copy) or os.path.islink(copy):  # v1.35: Verknuepfungen zeigen immer auf die aktuelle Bibliothek
-                    continue  # v1.35
-                csrc = os.path.join(copy, 'src')  # v1.35
-                stale = not os.path.isdir(csrc)  # v1.35
-                if not stale:  # v1.35
-                    for f in os.listdir(libsrc):  # v1.35
-                        a = os.path.join(libsrc, f)  # v1.35
-                        if os.path.isfile(a) and not (os.path.isfile(os.path.join(csrc, f)) and filecmp.cmp(a, os.path.join(csrc, f), shallow=False)):  # v1.35
-                            stale = True  # v1.35
-                            break  # v1.35
-                if stale:  # v1.35
-                    shutil.rmtree(copy, ignore_errors=True)  # v1.35
-                    logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.35
+    from headless import headless_pio  # v1.91
+    try:  # v1.91
+        for copy in headless_pio.refresh_library_copy(os.path.abspath(os.path.join(SrcDir, '..'))):  # v1.91
+            logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.91
+    # import filecmp  # v1.35  # v1.91 (entfallen)
+    # import shutil  # v1.35  # v1.91 (entfallen)
+    # try:  # v1.35  # v1.91 (entfallen)
+        # project = os.path.abspath(os.path.join(SrcDir, '..'))  # v1.35  # v1.91 (entfallen)
+        # libsrc = os.path.join(project, 'libraries', 'MobaLedLib', 'src')  # v1.35  # v1.91 (entfallen)
+        # libdeps = os.path.join(project, '.pio', 'libdeps')  # v1.35  # v1.91 (entfallen)
+        # if not os.path.isdir(libsrc) or not os.path.isdir(libdeps):  # v1.35  # v1.91 (entfallen)
+            # return  # v1.35  # v1.91 (entfallen)
+        # for env in os.listdir(libdeps):  # v1.35  # v1.91 (entfallen)
+            # envdir = os.path.join(libdeps, env)  # v1.35  # v1.91 (entfallen)
+            # if not os.path.isdir(envdir):  # v1.35  # v1.91 (entfallen)
+                # continue  # v1.35  # v1.91 (entfallen)
+            # for name in os.listdir(envdir):  # v1.35  # v1.91 (entfallen)
+                # copy = os.path.join(envdir, name)  # v1.35  # v1.91 (entfallen)
+                # if not name.startswith('MobaLedLib') or not os.path.isdir(copy) or os.path.islink(copy):  # v1.35: Verknuepfungen zeigen immer auf die aktuelle Bibliothek  # v1.91 (entfallen)
+                    # continue  # v1.35  # v1.91 (entfallen)
+                # csrc = os.path.join(copy, 'src')  # v1.35  # v1.91 (entfallen)
+                # stale = not os.path.isdir(csrc)  # v1.35  # v1.91 (entfallen)
+                # if not stale:  # v1.35  # v1.91 (entfallen)
+                    # for f in os.listdir(libsrc):  # v1.35  # v1.91 (entfallen)
+                        # a = os.path.join(libsrc, f)  # v1.35  # v1.91 (entfallen)
+                        # if os.path.isfile(a) and not (os.path.isfile(os.path.join(csrc, f)) and filecmp.cmp(a, os.path.join(csrc, f), shallow=False)):  # v1.35  # v1.91 (entfallen)
+                            # stale = True  # v1.35  # v1.91 (entfallen)
+                            # break  # v1.35  # v1.91 (entfallen)
+                # if stale:  # v1.35  # v1.91 (entfallen)
+                    # shutil.rmtree(copy, ignore_errors=True)  # v1.35  # v1.91 (entfallen)
+                    # logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.35  # v1.91 (entfallen)
     except Exception:  # noqa: BLE001  # v1.35
         logging.getLogger(__name__).debug("Refresh_Lib_Copy fehlgeschlagen", exc_info=True)  # v1.35
 
@@ -2784,6 +2800,9 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
         ComPort = F00.port_check_format(ComPort)
     
+    if not CreateFilesOnly and not Check_ComPort(ComPort):  # v1.91
+        Stop_Compile_Time_Display()  # v1.91
+        return False  # v1.91
     if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
             and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
         from headless.headless_firmware_identity import ensure_target  # v1.57
@@ -2896,6 +2915,10 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     if not Failed and not DynDone:  # v1.25
         # Change to the directory because the Arduino compiler doesn't like special characters like "ä" in the path
         SafeChDriveAndDir(SrcDir)
+        try:  # v1.91
+            os.remove(ResFile)  # Rest eines abgebrochenen Laufs, sonst gilt jedes Hochladen als gescheitert (Issue 534)  # v1.91
+        except OSError:  # v1.91
+            pass  # v1.91
         # 18.01.24: Jürgen
         if Use_Excel_Console():
             # 27.11.20 Juergen: use modal ShellExecute user form
@@ -2990,6 +3013,8 @@ def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPo
     """Ein eigenes Programm (PlatformIO-Projekt aus SourceDir und den erzeugten Dateien Generated) für einen Nano übersetzen und hochladen, ohne Blatt: Anschluss (ComPort) und Board (BuildOptions,
     '--board arduino:avr:nano:cpu=...') kommen vom Aufrufer, der sie mit der Geräteauswahl des Programm Generators bestimmt hat. Fenster Kompilieren und Hochladen und Fehlermeldungen sind dieselben wie
     beim Programm Generator (Create_PIO_*, start_ARDUINO_program_cmd, Failure_Stage, Show_Build_Failed, Show_Upload_Failed). Device: Name des Geräts mit Artikel für die Meldungen. Rückgabe True bei Erfolg."""  # v1.62
+    if not Check_ComPort(ComPort):  # v1.91
+        return False  # v1.91
     PG.global_controller.execute_upload = True  # v1.62
     CommandStr = Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions)  # v1.62
     if CommandStr == '':  # v1.62

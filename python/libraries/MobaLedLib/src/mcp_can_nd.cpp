@@ -724,6 +724,7 @@ void MCP_CAN::mcp2515_read_canMsg( const INT8U buffer_sidh_addr)        /* read 
         m_nRtr = 0;
 
     m_nDlc &= MCP_DLC_MASK;
+    if (m_nDlc > MAX_CHAR_IN_MESSAGE) m_nDlc = MAX_CHAR_IN_MESSAGE; // DLC 9..15 means 8 data bytes (Issue 535)  // v7.17
     mcp2515_readRegisterS( mcp_addr+5, &(m_nDta[0]), m_nDlc );
 }
 

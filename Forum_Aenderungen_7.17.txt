@@ -1,0 +1,57 @@
+[b][size=150]Sechstes Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das sechste Test-Release für V4.1.0 (Programmversion 7.17) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+Diesmal geht es vor allem um sicheres Hochladen und um viele kleine Korrekturen aus einer Durchsicht des Programmcodes.
+
+[b]Wichtig: Firmware einmal neu übertragen[/b]
+Bitte nach dem Update einmal "Setup übertragen" drücken. Wer von 7.02 oder früher kommt, überträgt auf alle Geräte neu. Das erste Übertragen braucht dann Internet und dauert länger. Wer von V4.0.1, 6.77 oder 6.81 kommt, überträgt auch auf den Sicherungsverteiler PRO neu.
+
+[b]Wichtig für alle mit DCC-Arduino, die von 7.02 oder früher kommen[/b]
+"Taste losgelassen selbst erzeugen" erledigt seit 7.12 der DCC-Arduino. Bitte das angebotene Aktualisieren mit "Installieren" bestätigen. Mit der Arduino IDE kommt das Angebot nicht: dann in den Hardware Optionen, Reiter DCC Arduino, "DCC Programm installieren" drücken.
+
+[b]Neu seit dem fünften Test-Release (7.13)[/b]
+[list][*]"Setup übertragen" fragt auch bei Nano und Pico nach, bevor es ein anderes MobaLedLib-Gerät überschreibt, zum Beispiel einen Sicherungsverteiler PRO.
+[*]Vor dem Hochladen zeigt das Log-Fenster, was gerade geprüft wird. Beim Pico zeigt ein Fenster, dass die Firmware geschrieben wird.
+[*]Hilfe → Update Testversion nimmt auch eine Änderungs-ZIP an, als Datei oder als Link.
+[*]Windows: Die Installation richtet den USB-Treiber für ESP32-Platinen mit CP2102 gleich mit ein.
+[*]"Einstellungen übernehmen" fragt, ob auch Erweiterungen aus der ZIP-Datei übernommen werden sollen.[/list]
+
+[b]Behoben seit dem fünften Test-Release[/b]
+[list][*]Die LichtMaschine Pro verbindet sich am Raspberry Pi und unter Linux auch über USB.
+[*]Eine unveränderte Konfiguration wird bei ESP32 und Pico nach einem Neustart oder Blattwechsel nicht noch einmal übertragen. Große Dateien laden schneller.
+[*]Tabelle mit ausgeblendeten Zeilen: Einfügen, Löschen und Verschieben treffen die richtigen Zeilen.
+[*]Nach dem Laden einer kleineren Datei bleiben keine alten Zeilen stehen.
+[*]Timeline Editor: Zeiten wie "2s" oder "1 Minute" gelten auch in der Tabelle, lange Zeiten stimmen nach dem Import.
+[*]Multiplexer mit einzelnen LEDs: Weitere Gruppen beginnen an der richtigen LED.
+[*]Haus, "An LED zeigen", Hardware Optionen und Zugzielanzeiger: mehrere kleine Fehler behoben.[/list]
+
+[b]Umfang[/b]
+Gegenüber dem fünften Test-Release (7.13) sind im Programmordner 16 Dateien neu und 88 geändert, gelöscht wurde keine. Wer von V4.0.1 kommt, bekommt den Umbau der früheren Test-Releases dazu: Dabei werden über 200 Dateien des alten Programms gelöscht.
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.17 auswählen.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es über 200 Dateien löschen darf (unter Windows und auf dem Mac rund 210, unter Linux rund 240). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit mehrere hundert Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
+[*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
+
+[b]Bitte vor allem testen[/b]
+[list][*]Raspberry Pi: Update auf diese Version und Verbinden mit Nano, ESP32 und Pico.
+[*]Tabelle: Zeilen ausblenden, einfügen, löschen und verschieben. Mehrere Dateien nacheinander laden.
+[*]Timeline Editor und Multiplexer: Muster mit verschiedenen Zeiten, Multiplexer mit einzelnen LEDs.
+[*]Rechter Arduino mit DCC, Selectrix oder LNet, ESP32-S3, ESP32 mit CH340 oder FTDI, Zugzielanzeiger und Sicherungsverteiler PRO.
+[*]Zugriff vom iPad, und die Neuinstallation unter Windows, Linux und auf dem Mac.[/list]
+
+Selbst geprüft habe ich bis 7.16 das Einspielen einer Änderungs-ZIP, die Firmware auf dem Pico und das schnelle Update beim Blattwechsel. Bei 7.17 habe ich "Setup übertragen" mit Nano, ESP32 und Pico geprüft, dazu das Bearbeiten bei ausgeblendeten Zeilen und die Zeiteingabe im Timeline Editor. Die übrigen Korrekturen sind bisher nur mit automatischen Tests geprüft.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 7.14 bis 7.17).
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-7.17]Sechstes Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an Jürgen (Jueff) für seine vielen Beiträge und an alle, die mittesten!
+
+Harold

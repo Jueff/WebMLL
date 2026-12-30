@@ -401,6 +401,7 @@ void MobaLedLib_C::Proc_AnalogPattern(uint8_t TimeCnt, bool AnalogMode)         
     if (ModeAFlag & _PF_XFADE) { XFade = true; LEDRamStart = rp; rp += p.LEDs; } // v6.78: Before the enable check. rp must be moved before every return, otherwise all following functions use the wrong RAM (Issue 320)
   #endif
 
+  if (Initialize) dp->State = PT_INACTIVE; // Before the Enable check: with INP_OFF the function returns before the init block below (Issue 535)  // v7.17
   uint8_t Enable = Get_Input(pgm_read_inch(cp+P_PATERN_ENABLE));                                         // 05.11.18:
   switch (Enable)
     {

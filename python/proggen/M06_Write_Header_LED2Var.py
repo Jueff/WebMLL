@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-27) - M06_Write_Header_LED2Var.py
+# Datei-Version: 1.06 (2026-12-30) - M06_Write_Header_LED2Var.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_LED2Var.py
 # Path:           proggen/M06_Write_Header_LED2Var.py
-# Version:        1.05
-# Last Update:    2026-12-27
+# Version:        1.06
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  Issue 534 (5.3): Falscher Typ in LED_to_Var führt zur Meldung statt zum Absturz. Zeilen mit '# v1.06'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Add_LED_Name_Entry (Makros Name_LED_Number und Name_LED_Offset), LED_Names_Tab (Version K des Excel-Programms)
 #   1.02  2026-11-19  Konfiguration getrennt von der Firmware (M42_Dyn_Config): LED2Var_Tab zwischen //MLLDYN_BEGIN und //MLLDYN_END nur fuer CONFIG_ONLY
@@ -138,7 +139,8 @@ def Add_LED2Var_Entry(Cmd, LEDNr):
         Typ = 'T_NOT_BIN_MASK'
     else:
         P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Falscher Typ \'#1#\' in der \'LED_to_Var\' Funktion'), "#1#", Parts(2)), vbCritical, M09.Get_Language_Str('Fehler: Falscher Typ in \'LED_to_Var\' Funktion'))
-        return _fn_return_value
+        # return _fn_return_value  # v1.06 (entfallen)
+        return _fn_return_value, Cmd  # v1.06
     Offset = P01.val(Parts(1))
     LED2Var_Tab = LED2Var_Tab + '        { ' + M30.AddSpaceToLen(M06.ExpandName(Parts(0)) + ',', 20) + M30.AddSpaceToLen(str(LEDNr + Offset // 3) + ',', 7) + M30.AddSpaceToLen('(' + str(Offset % 3), 5) + '<< 3) | ' + M30.AddSpaceToLen(Typ + ', ', 19) + M30.AddSpaceToLen(Parts(3), 4) + '},' + vbCrLf    
     #__LED2Var_Tab = __LED2Var_Tab + '        { ' + M30.AddSpaceToLen(Parts(0) + ',', 20) + M30.AddSpaceToLen(LEDNr + Offset // 3 + ',', 7) + M30.AddSpaceToLen('(' + Offset % 3, 5) + '<< 3) | ' + M30.AddSpaceToLen(Typ + ', ', 19) + M30.AddSpaceToLen(Parts(3), 4) + '},' + vbCr

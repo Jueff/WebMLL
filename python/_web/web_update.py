@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-30) - web_update.py
+# Datei-Version: 1.22 (2026-12-30) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.21
+# Version:        1.22
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-30  Issue 523: Pfade mit „..“ und absolute Pfade in der gespeicherten Dateiliste werden nie gelöscht. Zeilen mit '# v1.22'
 #   1.21  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an (nur die seit einer Version geänderten Dateien). Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 452: Meldungen mit Umlauten, alle Meldungen übersetzt. Zeilen mit '# v1.20'
 #   1.11  2026-11-08  Das Update loescht keine Datei mehr, die das neue Release in anderer Schreibweise enthaelt und die auf diesem Rechner dieselbe Datei ist (Windows und macOS: ampel.png und Ampel.png sind eine Datei); vorher fehlten danach die neu geschriebenen Dateien (Symbole), das Programm meldete sie als fehlend (fruehere Versionen ohne Eintrag)
@@ -409,6 +410,11 @@ def _clean_name(name: str) -> str:
     return "/".join(parts)
 
 
+def _is_clean(name: str) -> bool:  # v1.22
+    try:  # v1.22
+        return _clean_name(str(name)) == str(name)  # v1.22
+    except UpdateError:  # v1.22
+        return False  # v1.22
 def open_release(zip_path: str, source_name: str = "") -> Release:  # v1.21
     """ZIP pruefen: ein vollstaendiges Release oder eine Aenderungs-ZIP. source_name: Dateiname oder Link, nennt bei einer Aenderungs-ZIP ohne
     Pruefliste (bis 7.14) die Ausgangsversion."""  # v1.21
@@ -591,6 +597,7 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
     if installed:  # v1.02
         for rel_name, meta in installed["files"].items():  # v1.02
             known.setdefault(rel_name, meta.get("sha256"))  # v1.02
+    known = {name: digest for name, digest in known.items() if _is_clean(name)}  # Issue 523  # v1.22
     plan = Plan(version_old=version_old, version_new=release.version, ignored=sorted(release.ignored), first_update=not known)
     key_old, key_new = release_tools.version_key(version_old), release_tools.version_key(release.version)  # v1.02
     plan.downgrade = bool(key_old and key_new and key_new < key_old)  # v1.02

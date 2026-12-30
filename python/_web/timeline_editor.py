@@ -1,11 +1,12 @@
-# Datei-Version: 1.14 (2026-12-28) - timeline_editor.py
+# Datei-Version: 1.15 (2026-12-30) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.14
-# Last Update: 2026-12-28
+# Version: 1.15
+# Last Update: 2026-12-30
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.15  2026-12-30  Issues 510, 533 (4.4): Zeiten werden mit einer Einheit gespeichert, die auch die Tabelle versteht (s wird Sec, Minute wird Min), Goto-Text wird maskiert. Zeilen mit '# v1.15'
 #   1.14 2026-12-28 Dauer: Zahl ohne Einheit gilt als ms, alle Schreibweisen von parse_duration (s, Sekunden, Minuten) wieder erlaubt; Prüfung und Grenze von 17 Minuten bleiben. Zeilen mit '# v1.14'
 #   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten neben Pattern-Ausgabe einbetten; Kopfzeilen gleich hoch, Umschalter unter Goto und Abstände bündig im Kartenraster.
 #   1.13 2026-12-26 moosbewohner: Checkbox Startpunkt 0 ignorieren als Startzustand überspringen beschriften.
@@ -35,12 +36,11 @@
 #   1.03 2026-12-06 moosbewohner: Grafik bei Fokusverlust ohne Löschen der Zellmenüs aktualisieren.
 #   1.02 2026-12-06 moosbewohner: Werte-Kontextmenü und LED-Farbauswahl schreiben RGB-Werte in die Tabelle.
 #   1.01 2026-12-04 moosbewohner: Bilder direkt unter der LED-Tabelle innerhalb desselben horizontalen Bildlaufs.
-#   1.00 2026-12-04 moosbewohner: Bereitgestellten Timeline-Editor v0.37 in WebMLL integriert.
-# Zwölf Rahmenfarben der Schritt-Kopfzeile, anschließend wiederholt.  # v1.11
 STEP_HEADER_COLORS = ('#FFE054', '#EF8733', '#EA3323', '#EA337F', '#EA33F7', '#7626F5', '#0000F5', '#377EF7', '#75FBFD', '#75FB8E', '#64D940', '#A1FC4E')  # v1.11
 
 from dataclasses import dataclass, field  # v1.00
 import asyncio  # v1.13
+import html  # v1.15
 import json  # v1.13
 from types import SimpleNamespace  # v1.13
 from nicegui import background_tasks  # v1.13
@@ -528,6 +528,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     DURATION_UNITS = {**dict.fromkeys(('', 'ms', 'msec', 'millisek', 'millisekunde', 'millisekunden'), 1),  # v1.14: Einheiten wie in parse_duration
                       **dict.fromkeys(('s', 'sec', 'sek', 'sekunde', 'sekunden', 'second', 'seconds'), 1000),  # v1.14
                       **dict.fromkeys(('min', 'minute', 'minuten', 'minutes'), 60000)}  # v1.14
+    SHEET_UNITS = ('ms', 'Ms', 'sec', 'Sec', 'sek', 'Sek', 'Min')  # Issue 510: nur diese Schreibweisen versteht Convert_TimeStr_to_ms in der Tabelle  # v1.15
 
     def normalize_duration_input(self, raw):  # v1.13
         """Manuelle Eingabe prüfen: gleiche Einheiten wie parse_duration, ohne Einheit gelten ms, höchstens 17 Minuten"""  # v1.14
@@ -540,7 +541,10 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         from decimal import Decimal  # v1.13
         value=Decimal(match.group(1).replace(',','.'))*factor  # v1.14
         if value>1020000:return text,tr('Die Dauer darf höchstens 17 Minuten betragen (1020 Sek oder 1020000 ms). Bitte einen kleineren Wert eingeben.')  # v1.13
-        return f"{match.group(1)} {match.group(2) or 'ms'}",None  # v1.14
+        # return f"{match.group(1)} {match.group(2) or 'ms'}",None  # v1.14  # v1.15 (entfallen)
+        unit=match.group(2)  # v1.15
+        if unit not in self.SHEET_UNITS:unit={1:'ms',1000:'Sec',60000:'Min'}[factor]  # v1.15
+        return f"{match.group(1)} {unit}",None  # v1.15
 
     def set_duration_input(self,index,raw):  # v1.13
         text,error=self.normalize_duration_input(raw)  # v1.13
@@ -1554,7 +1558,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                     ui.label('Startpunkte').classes('cell rowlabel goto-label').style('grid-column:span 2')  # v1.00
                     for i, s in enumerate(self.pattern.steps):  # v1.00
                         with ui.element('div').classes('cell goto-space') as goto_cell:  # v1.00
-                            ui.html(self.goto_visual_html(i) if self.pattern.graphic else f"""<div class="goto-raw">{s.goto or ''}</div>""", sanitize=False)  # v1.00
+                            # ui.html(self.goto_visual_html(i) if self.pattern.graphic else f"""<div class="goto-raw">{s.goto or ''}</div>""", sanitize=False)  # v1.00  # v1.15 (entfallen)
+                            ui.html(self.goto_visual_html(i) if self.pattern.graphic else f"""<div class="goto-raw">{html.escape(str(s.goto or ''))}</div>""", sanitize=False)  # v1.00  # v1.15
                             goto_input = ui.input(value=s.goto).props('dense borderless').classes('goto-editor')  # v1.00
 
                             def store_goto(j=i, field=goto_input):  # v1.00

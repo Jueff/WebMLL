@@ -727,3 +727,11 @@ python/test_reset_konfiguration.py
 python/test_run_tests.py
 python/test_simulator_dll_fehlt.py
 python/test_sound_include.py
+python/libraries/MobaLedLib/src/Counter.cpp
+python/libraries/MobaLedLib/src/mcp_can_nd.cpp
+python/pattgen/M02_Main.py
+python/pattgen/M04_Column_With.py
+python/pattgen/M05_Goto_Gr_Calc_Height.py
+python/pattgen/M06_Goto_Graph.py
+python/test_codereview_717.py
+python/vb2py/vbfunctions.py

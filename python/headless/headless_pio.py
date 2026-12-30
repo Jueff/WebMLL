@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - headless_pio.py
+# Datei-Version: 1.01 (2026-12-30) - headless_pio.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pio.py
 # Path:           headless/headless_pio.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Issue 512: refresh_library_copy vergleicht die kopierte Bibliothek MobaLedLib mit allen Unterordnern (aus M08_ARDUINO.py 1.90), auch für das Projekt der WLAN-Firmware. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Issue 65, Schritt 2): eine Stelle für pio, Umgebung, Arbeitsbereich, Build-Ordner und Werkzeuge. Zusammengelegt aus M08_ARDUINO.py 1.76
 #                     (Find_PIO), headless_esp32_ota.py 1.28 (platformio_packages, Build-Ordner, esptool) und headless_zugziel.py 1.03 (pio_command, ota_tools)
 # ----------------------------------------------------------------------------------------------
@@ -20,6 +21,7 @@
 
 Hier steht nur Python-Standardbibliothek, damit auch der Zugzielanzeiger das Modul ohne den Programm Generator benutzen kann.
 """
+import filecmp  # v1.01
 import os
 import shutil
 import sys
@@ -119,3 +121,22 @@ def espota(packages=None):
     if not script.is_file():
         raise ValueError("espota.py fehlt im PlatformIO-ESP32-Framework.")
     return [sys.executable, str(script)]
+
+
+def refresh_library_copy(project):  # v1.01
+    """Bei file:// kopiert PlatformIO die Bibliothek MobaLedLib nach .pio/libdeps/<env>/ und benutzt die Kopie weiter, solange die Version gleich bleibt.
+    Eine Kopie, deren Ordner src (mit Unterordnern) von der Bibliothek abweicht, wird gelöscht, PlatformIO legt sie neu an. Verknüpfungen bleiben."""  # v1.01
+    project = Path(project)  # v1.01
+    source, libdeps = project / "libraries" / "MobaLedLib" / "src", project / ".pio" / "libdeps"  # v1.01
+    removed = []  # v1.01
+    if not source.is_dir() or not libdeps.is_dir():  # v1.01
+        return removed  # v1.01
+    files = [path.relative_to(source) for path in source.rglob("*") if path.is_file()]  # v1.01
+    for copy in libdeps.glob("*/MobaLedLib*"):  # v1.01
+        if copy.is_symlink() or not copy.is_dir():  # v1.01
+            continue  # v1.01
+        if all((copy / "src" / name).is_file() and filecmp.cmp(source / name, copy / "src" / name, shallow=False) for name in files):  # v1.01
+            continue  # v1.01
+        shutil.rmtree(copy, ignore_errors=True)  # v1.01
+        removed.append(str(copy))  # v1.01
+    return removed  # v1.01

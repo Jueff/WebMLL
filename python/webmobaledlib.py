@@ -9,6 +9,7 @@
 # History of Change:
 #   7.19  2026-12-30  Version 7.19: Windows: eine als App installierte Oberfläche wird selbst gefunden und geöffnet. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.19'
 #   7.18  2026-12-30  Version 7.18: MLL_BROWSER wirkt auch unter Windows (zum Beispiel für eine Edge-App). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.18'
+#   7.17  2026-12-30  Version 7.17: Leicht zu behebende Issues aus dem Code-Review vom 29.12. (506 bis 539). Druckansicht begrenzt die Zeilenbereiche. Zeilen mit '# v7.17'
 #   7.16  2026-12-30  Version 7.16: Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
 #   7.15  2026-12-30  Version 7.15: Update Testversion nimmt auch Änderungs-ZIPs an. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
 #   7.14  2026-12-29  Version 7.14: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
@@ -38,7 +39,6 @@
 #   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
 #   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
 #   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
-#   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -124,11 +124,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/description.py": "1.00",
     "_web/forms/dialog_guide.py": "1.00",
     "_web/forms/exchange_banner.py": "1.10",
-    "_web/forms/house.py": "1.15",
+    "_web/forms/house.py": "1.16",  # v7.17
     "_web/forms/led_color_anim.py": "1.05",
-    "_web/forms/macro_params.py": "1.32",
+    "_web/forms/macro_params.py": "1.33",  # v7.17
     "_web/forms/macro_tree.py": "1.18",
-    "_web/forms/options.py": "1.114",  # v7.16
+    "_web/forms/options.py": "1.115",  # v7.17
     "_web/forms/pattern_params.py": "1.00",
     "_web/forms/pattern_select.py": "1.02",
     "_web/forms/select_com_port.py": "1.83",  # v7.16
@@ -149,8 +149,8 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
-    "_web/main/quit.py": "1.04",
-    "_web/main/saving.py": "1.07",
+    "_web/main/quit.py": "1.05",  # v7.17
+    "_web/main/saving.py": "1.08",  # v7.17
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.00",
     "_web/main/settings.py": "1.00",
@@ -159,7 +159,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/tab_pages.py": "1.02",
     "_web/main/table.py": "1.00",
     "_web/main/toolbar.py": "1.00",
-    "_web/main/update.py": "1.05",  # v7.15
+    "_web/main/update.py": "1.06",  # v7.17
     "_web/main/upload.py": "1.07",
     "_web/mll_graph.js": "1.18",
     "_web/mll_js/cell_context.js": "1.00",
@@ -184,16 +184,16 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/mll_tabs.js": "1.00",
     "_web/multiplexer_app.py": "1.02",
     "_web/timeline2/__init__.py": "1.00",
-    "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.01",
+    "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.02",  # v7.17
     "_web/timeline2/timeline_columns_v36.py": "1.00",
     "_web/timeline2/timeline_history_v32.py": "1.00",
     "_web/timeline2/timeline_validation_v33.py": "1.00",
     "_web/timeline_activation.py": "1.00",
-    "_web/timeline_bridge.py": "1.04",
+    "_web/timeline_bridge.py": "1.05",  # v7.17
     "_web/timeline_cells.py": "1.03",
     "_web/timeline_color_dialog.py": "1.00",
     "_web/timeline_columns.py": "1.00",
-    "_web/timeline_editor.py": "1.14",
+    "_web/timeline_editor.py": "1.15",  # v7.17
     "_web/timeline_history.py": "1.00",
     "_web/timeline_modules.py": "1.00",
     "_web/timeline_pictures.py": "1.01",
@@ -201,35 +201,35 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline_validation.py": "1.01",
     "_web/web_access.py": "1.16",
     "_web/web_active_window.py": "1.00",
-    "_web/web_ansi.py": "1.01",
+    "_web/web_ansi.py": "1.02",  # v7.17
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
     "_web/web_body.py": "1.00",
     "_web/web_busy.py": "1.00",
-    "_web/web_colorcheck.py": "1.17",
+    "_web/web_colorcheck.py": "1.18",  # v7.17
     "_web/web_dcckeyboard.py": "1.07",
     "_web/web_device_rules.py": "1.04",
-    "_web/web_dialogs.py": "1.27",
+    "_web/web_dialogs.py": "1.28",  # v7.17
     "_web/web_esp32_ota.py": "1.14",
     "_web/web_file_problems.py": "1.02",
     "_web/web_firewall.py": "1.05",
     "_web/web_form_firmware.py": "1.08",
     "_web/web_form_firmware_download.py": "1.04",
     "_web/web_fullscreen.py": "1.02",
-    "_web/web_graph.py": "1.20",
+    "_web/web_graph.py": "1.21",  # v7.17
     "_web/web_hosts.py": "1.00",
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
     "_web/web_instance.py": "1.01",
     "_web/web_js.py": "1.00",
     "_web/web_layout.py": "1.24",
-    "_web/web_log.py": "1.29",
+    "_web/web_log.py": "1.30",  # v7.17
     "_web/web_logging.py": "1.09",
     "_web/web_logic.py": "1.00",
     "_web/web_logic_builder.py": "1.02",
     "_web/web_multiplexer.py": "1.00",
     "_web/web_network.py": "1.03",
-    "_web/web_params.py": "1.22",
+    "_web/web_params.py": "1.23",  # v7.17
     "_web/web_pattern_test.py": "1.00",
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
@@ -238,7 +238,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
-    "_web/web_settings_transfer.py": "1.02",
+    "_web/web_settings_transfer.py": "1.03",  # v7.17
     "_web/web_shared_jobs.py": "1.00",
     "_web/web_sheet_tabs.py": "1.09",
     "_web/web_shutdown_notice.py": "1.04",
@@ -253,29 +253,29 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_timeline.py": "1.20",
     "_web/web_timeline2.py": "1.02",
     "_web/web_toolbar.py": "1.06",
-    "_web/web_update.py": "1.21",  # v7.15
-    "_web/web_usb_list.py": "1.04",
+    "_web/web_update.py": "1.22",  # v7.17
+    "_web/web_usb_list.py": "1.05",  # v7.17
     "_web/web_viewswitch.py": "1.03",
-    "_web/web_z21.py": "1.08",
-    "_web/web_zugziel.py": "1.02",
+    "_web/web_z21.py": "1.09",  # v7.17
+    "_web/web_zugziel.py": "1.03",  # v7.17
     "_web/web_zugziel_messages.py": "1.00",
     "_web/web_zugziel_tools.py": "1.01",
     "arbeitsbereich.py": "1.01",
     "arduino_prefs.py": "1.02",
-    "ExcelAPI/headless_sheet.py": "1.04",
+    "ExcelAPI/headless_sheet.py": "1.05",  # v7.17
     "ExcelAPI/P01_Worksheetcalc.py": "1.01",
-    "ExcelAPI/XLA_Application.py": "1.38",  # v7.16
+    "ExcelAPI/XLA_Application.py": "1.39",  # v7.17
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
     "headless/headless_dyn_config.py": "1.23",  # v7.16
-    "headless/headless_esp32_ota.py": "1.35",  # v7.16
-    "headless/headless_extensions.py": "1.06",
+    "headless/headless_esp32_ota.py": "1.36",  # v7.17
+    "headless/headless_extensions.py": "1.07",  # v7.17
     "headless/headless_firmware_dl.py": "1.01",
     "headless/headless_firmware_identity.py": "1.05",  # v7.16
     "headless/headless_git.py": "1.02",
     "headless/headless_graph.py": "1.08",
-    "headless/headless_graph_layout.py": "1.07",
+    "headless/headless_graph_layout.py": "1.08",  # v7.17
     "headless/headless_graph_ops.py": "1.09",
     "headless/headless_gridmodel.py": "1.08",
     "headless/headless_hex_upload.py": "1.04",
@@ -288,7 +288,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_pattgen.py": "1.28",
     "headless/headless_pico.py": "1.14",  # v7.16
     "headless/headless_pico_reset.py": "1.01",  # v7.16
-    "headless/headless_pio.py": "1.00",
+    "headless/headless_pio.py": "1.01",  # v7.17
     "headless/headless_pio_cache.py": "1.04",  # v7.16
     "headless/headless_port_events.py": "1.00",
     "headless/headless_ports.py": "1.05",  # v7.16
@@ -309,7 +309,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_tempdir.py": "1.02",
     "headless/headless_upload.py": "1.04",  # v7.16
     "headless/headless_usb_detect.py": "1.13",
-    "headless/headless_zugziel.py": "1.04",
+    "headless/headless_zugziel.py": "1.05",  # v7.17
     "headless/headless_zugziel_device.py": "1.00",
     "headless/headless_zugziel_stations.py": "1.00",
     "install/install_cp210x.ps1": "1.00",  # v7.16
@@ -326,11 +326,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "multiplexer_parallel.py": "1.00",
     "pattern_timebase.py": "1.00",
     "pattgen/D00_Forms.py": "1.00",
+    "pattgen/M02_Main.py": "1.01",  # v7.17
+    "pattgen/M04_Column_With.py": "1.01",  # v7.17
+    "pattgen/M05_Goto_Gr_Calc_Height.py": "1.01",  # v7.17
+    "pattgen/M06_Goto_Graph.py": "1.01",  # v7.17
     "pattgen/M07_Save_Sheet_Data.py": "1.00",
-    "pattgen/M08_Load_Sheet_Data.py": "1.03",
-    "pattgen/M13_Goto_Act.py": "1.01",
+    "pattgen/M08_Load_Sheet_Data.py": "1.04",  # v7.17
+    "pattgen/M13_Goto_Act.py": "1.02",  # v7.17
     "pattgen/M14_Select_GotoAct.py": "1.00",
-    "pattgen/M17_Import_a_Dec_Macro.py": "1.03",
+    "pattgen/M17_Import_a_Dec_Macro.py": "1.04",  # v7.17
     "pattgen/M55_PWM_Data_Send.py": "1.02",
     "pattgen/M60_Select_LED.py": "1.00",
     "pattgen/M65_Special_Modules.py": "1.01",
@@ -340,44 +344,44 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/clsExtension.py": "1.03",
     "proggen/DieseArbeitsmappe.py": "1.05",
     "proggen/F00_mainbuttons.py": "1.09",
-    "proggen/M01_Gen_Release_Version.py": "1.01",
+    "proggen/M01_Gen_Release_Version.py": "1.02",  # v7.17
     "proggen/M02_Public.py": "1.10",
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.48",  # v7.16
-    "proggen/M06_Write_Header_LED2Var.py": "1.05",
+    "proggen/M06_Write_Header.py": "1.49",  # v7.17
+    "proggen/M06_Write_Header_LED2Var.py": "1.06",  # v7.17
     "proggen/M06_Write_Header_Sound.py": "1.01",  # v7.16
-    "proggen/M06_Write_Header_SW.py": "1.25",
+    "proggen/M06_Write_Header_SW.py": "1.26",  # v7.17
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
-    "proggen/M08_ARDUINO.py": "1.90",  # v7.16
+    "proggen/M08_ARDUINO.py": "1.91",  # v7.17
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
-    "proggen/M09_Select_Macro.py": "1.07",  # v7.16
+    "proggen/M09_Select_Macro.py": "1.08",  # v7.17
     "proggen/M10_Par_Description.py": "1.04",
     "proggen/M12_Copy_Prog.py": "1.02",
     "proggen/M17_Import_old_Data.py": "1.09",
-    "proggen/M18_Save_Load.py": "1.16",
-    "proggen/M18a_Load_PicoConfig.py": "1.03",
-    "proggen/M20_PageEvents_a_Functions.py": "1.23",
+    "proggen/M18_Save_Load.py": "1.17",  # v7.17
+    "proggen/M18a_Load_PicoConfig.py": "1.04",  # v7.17
+    "proggen/M20_PageEvents_a_Functions.py": "1.24",  # v7.17
     "proggen/M22_Hide_UnHide.py": "1.00",
     "proggen/M23_Add_Move_Del_Row.py": "1.01",
     "proggen/M24_Mouse_Insert_Pos.py": "1.01",
     "proggen/M28_Diverse.py": "1.07",
-    "proggen/M30_Tools.py": "1.06",
+    "proggen/M30_Tools.py": "1.07",  # v7.17
     "proggen/M32_DCC.py": "1.07",
     "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.11",  # v7.16
-    "proggen/M38_Extensions.py": "1.13",
+    "proggen/M38_Extensions.py": "1.14",  # v7.17
     "proggen/M39_Simulator.py": "1.21",  # v7.16
     "proggen/M42_Dyn_Config.py": "1.25",  # v7.16
     "proggen/M43_ESP32_OTA.py": "1.03",
     "proggen/M50_Exchange.py": "1.03",
     "proggen/M60_CheckColors.py": "1.04",
     "proggen/M70_Exp_Libraries.py": "1.02",
-    "proggen/M80_Create_Multiplexer.py": "1.22",
+    "proggen/M80_Create_Multiplexer.py": "1.23",  # v7.17
     "proggen/Tabelle2.py": "1.00",
     "recover.py": "1.00",
     "release_tools.py": "1.11",  # v7.15
@@ -389,7 +393,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "simulator_linux/sim_ext_gen.py": "1.03",
     "userdata.py": "1.04",
     "vb2py/vbclasses.py": "1.07",
-    "vb2py/vbfunctions.py": "1.01",
+    "vb2py/vbfunctions.py": "1.02",  # v7.17
     "win_console.py": "1.00",
     "zugzielanzeiger/firmware/src/Dprintf.h": "1.01",
 }  # v1.75
@@ -985,7 +989,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.13 (2026-12-29)"  # v7.13  # v7.14 (entfallen)
 # VERSION = "7.14 (2026-12-29)"  # v7.14  # v7.15 (entfallen)
 # VERSION = "7.15 (2026-12-30)"  # v7.15  # v7.16 (entfallen)
-# VERSION = "7.16 (2026-12-30)"  # v7.16  # v7.18 (entfallen)
+# VERSION = "7.16 (2026-12-30)"  # v7.16  # v7.17 (entfallen)
+# VERSION = "7.17 (2026-12-30)"  # v7.17  # v7.18 (entfallen)
 # VERSION = "7.18 (2026-12-30)"  # v7.18  # v7.19 (entfallen)
 VERSION = "7.19 (2026-12-30)"  # v7.19
 
@@ -1456,7 +1461,8 @@ def print_view(token: str, cols: str = "", color: int = 1, rn: int = 1, rows: st
         for part in rows.split(","):  # v4.64
             lo, _, hi = part.strip().partition("-")  # v4.64
             if lo.isdigit():  # v4.64
-                numbers.update(range(int(lo), (int(hi) if hi.isdigit() else int(lo)) + 1))  # v4.64
+                # numbers.update(range(int(lo), (int(hi) if hi.isdigit() else int(lo)) + 1))  # v4.64  # v7.17 (entfallen)
+                numbers.update(range(int(lo), min(int(hi) if hi.isdigit() else int(lo), 100000) + 1))  # v7.17: Issue 536
     return HTMLResponse(job(wanted, bool(color), bool(rn), numbers))  # v4.64
 
 

@@ -1,3 +1,14 @@
+# Datei-Version: 1.01 (2026-12-30) - M04_Column_With.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M04_Column_With.py
+# Path:           pattgen/M04_Column_With.py
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-30  Issue 530: Normale Spaltenbreite nimmt die Zahl der LEDs statt der Zeilennummer, leere Dauer in der ersten Spalte ohne Absturz. Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import pattgen.M01_Public_Constants_a_Var as M01
@@ -19,6 +30,8 @@ def Get_Duration(c, FirstEmptyCol, Values):
     if c.Value == '':
         if FirstEmptyCol == 0:
             FirstEmptyCol = c.Column
+        if FirstEmptyCol == M01.Dauer_Col1:  # v1.01
+            return 1, FirstEmptyCol  # auch die erste Spalte ist leer: kein Rhythmus zum Wiederholen  # v1.01
         _fn_return_value = Values(( c.Column - FirstEmptyCol )  %  ( FirstEmptyCol - M01.Dauer_Col1 ))
     else:
         s = c.Value
@@ -147,7 +160,8 @@ def Normal_Column_With():
     if WasProtected:
         X02.ActiveSheet.Unprotect()
     FirstLEDsRow = X02.Range(M01.FirstLEDTabRANGE).Row
-    LastLEDsRow = FirstLEDsRow + X02.Range(M01.LED_Cnt_Rng).Row - 1 #*HL
+    # LastLEDsRow = FirstLEDsRow + X02.Range(M01.LED_Cnt_Rng).Row - 1 #*HL  # v1.01 (entfallen)
+    LastLEDsRow = FirstLEDsRow + int(X02.Range(M01.LED_Cnt_Rng)) - 1 #*HL  # v1.01
     #LastLEDsCol = LastFilledColumn(Range(LEDsRANGE), LastLEDsRow)
     # Find the last used column
     LastLEDsCol = M30.LastFilledColumn2(X02.Range(M01.LEDsRANGE), LastLEDsRow)
