@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.05 (2026-12-30), gilt für Version 7.17*
+*Datei-Version: 5.06 (2026-12-30), gilt für Version 7.19*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -909,9 +909,9 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 800. **Sound mit include (7.16, zu prüfen):** Sound-Kanal im Hauptblatt, ein Blatt mit include einbinden: Der Ton ist weiter da.
 801. **Board-Update ablehnen (7.16, zu prüfen):** Board-Update in der ARDUINO IDE ablehnen, und einmal ohne Internet ausführen: Das alte Board bleibt installiert.
 802. **USB-Treiber CP2102 (7.16, zu prüfen):** `install_windows.bat` auf einem PC ohne CP210x-Treiber: Windows fragt nach der Erlaubnis, danach hat eine Platine mit CP2102 einen COM Port.
-803. **Ausgeblendete Zeilen (7.17, zu prüfen):** Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
+803. **Ausgeblendete Zeilen (7.17, von Harold am 2026-12-30 geprüft, sonst zu prüfen):** Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
 804. **Kleinere Datei laden (7.17, zu prüfen):** Eine kleine MLL_pgf-Datei laden, während eine größere Tabelle offen ist. Unter den geladenen Zeilen bleiben keine alten Zeilen, Farben oder Symbole stehen.
-805. **Zeiten im Timeline Editor (7.17, zu prüfen):** Timeline Editor: Zeiten wie `2s`, `1,5 min` und `500` eingeben, speichern und neu öffnen. Die Zeiten stimmen in der Tabelle und beim Testen, eine Meldung erscheint nicht.
+805. **Zeiten im Timeline Editor (7.17, von Harold am 2026-12-30 geprüft, sonst zu prüfen):** Timeline Editor: Zeiten wie `2s`, `1,5 min` und `500` eingeben, speichern und neu öffnen. Die Zeiten stimmen in der Tabelle und beim Testen, eine Meldung erscheint nicht.
 806. **Muster exportieren und importieren (7.17, zu prüfen):** Timeline Editor: Ein Muster mit PF_SLOW und lange Zeiten exportieren und wieder importieren. Die Zeiten sind dieselben.
 807. **Multiplexer mit einzelnen LEDs (7.17, zu prüfen):** Multiplexer mit einzelnen LEDs (Single LEDs) und zwei Gruppen, mit Hardware: Die zweite Gruppe schließt direkt an die erste an, beim Ausschalten sind alle LEDs aus.
 808. **Haus (7.17, zu prüfen):** „Haus“ öffnen, Räume hinzufügen: Die Höchstzahl der beleuchteten Räume geht mit. Ein Mindestwert über dem Höchstwert wird gemeldet.
@@ -919,5 +919,8 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 810. **Einstellungen mit Erweiterungen (7.17, zu prüfen):** Einstellungen sichern und auf einem anderen PC übernehmen: Enthält die ZIP-Datei Erweiterungen, erscheint ein Haken. Ohne Haken bleiben die Erweiterungen dieses PCs unverändert.
 811. **Bahnhof einspielen (7.17, zu prüfen):** Zugzielanzeiger: einen Bahnhof exportieren und wieder einspielen. WLAN-Name und Passwort bleiben eingetragen.
 812. **Board bleibt gleich (7.17, zu prüfen):** Hardware Optionen öffnen, in der Suche nichts wählen und schließen. Das Board des Blatts bleibt gleich.
-813. **Setup übertragen mit 7.17 (7.17, zu prüfen):** „Setup übertragen“ auf Nano, ESP32 und Pico, auch über WLAN, mit Hardware: Übertragen klappt wie bisher. Zähler mit Zeitablauf arbeiten auch nach mehreren Minuten richtig.
+813. **Setup übertragen mit 7.17 (7.17, von Harold am 2026-12-30 geprüft, sonst zu prüfen):** „Setup übertragen“ auf Nano, ESP32 und Pico, auch über WLAN, mit Hardware: Übertragen klappt wie bisher. Zähler mit Zeitablauf arbeiten auch nach mehreren Minuten richtig.
 814. **Viele Eingänge (7.17, zu prüfen):** Mehr als 256 Eingänge mit Push-Button-Tastern (ESP32 oder Pico, mit Hardware): Die Taster schalten die richtigen Ausgänge.
+815. **Installierte App unter Windows (7.19, zu prüfen):** Windows, Chrome oder Edge: die Oberfläche als App mit dem Namen „MobaLedLib Studio“ installieren, das Programm beenden und neu starten. Es öffnet sich die App, kein normales Browserfenster.
+816. **Installierte App unter Linux und auf dem Mac (7.19, zu prüfen):** Raspberry Pi, Linux und Mac: dasselbe mit einer installierten App. Ohne installierte App öffnet sich wie bisher der Standardbrowser.
+817. **Eigener Browser unter Windows (7.18, zu prüfen):** Windows: in der Umgebungsvariable `MLL_BROWSER` einen anderen Browser oder eine andere App eintragen. Das Programm benutzt diesen Eintrag.

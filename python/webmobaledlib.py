@@ -1,12 +1,14 @@
-# Datei-Version: 7.17 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.19 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.17
+# Version:        7.19
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.19  2026-12-30  Version 7.19: Windows: eine als App installierte Oberfläche wird selbst gefunden und geöffnet. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.19'
+#   7.18  2026-12-30  Version 7.18: MLL_BROWSER wirkt auch unter Windows (zum Beispiel für eine Edge-App). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.18'
 #   7.17  2026-12-30  Version 7.17: Leicht zu behebende Issues aus dem Code-Review vom 29.12. (506 bis 539). Druckansicht begrenzt die Zeilenbereiche. Zeilen mit '# v7.17'
 #   7.16  2026-12-30  Version 7.16: Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
 #   7.15  2026-12-30  Version 7.15: Update Testversion nimmt auch Änderungs-ZIPs an. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
@@ -35,8 +37,6 @@
 #   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
 #   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
 #   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
-#   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
-#   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -244,7 +244,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_sim_ui.py": "1.00",
     "_web/web_simulator.py": "1.02",
     "_web/web_soundtest.py": "1.08",
-    "_web/web_start.py": "1.00",
+    "_web/web_start.py": "1.02",  # v7.19
     "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
@@ -988,7 +988,9 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.14 (2026-12-29)"  # v7.14  # v7.15 (entfallen)
 # VERSION = "7.15 (2026-12-30)"  # v7.15  # v7.16 (entfallen)
 # VERSION = "7.16 (2026-12-30)"  # v7.16  # v7.17 (entfallen)
-VERSION = "7.17 (2026-12-30)"  # v7.17
+# VERSION = "7.17 (2026-12-30)"  # v7.17  # v7.18 (entfallen)
+# VERSION = "7.18 (2026-12-30)"  # v7.18  # v7.19 (entfallen)
+VERSION = "7.19 (2026-12-30)"  # v7.19
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

@@ -1,9 +1,17 @@
-Datei-Version: 1.317 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.17
+Datei-Version: 1.318 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.19
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.18 und 7.19 (2026-12-30): Start als Browser-App
+
+Neue Funktionen:
+- Hast du die Oberfläche in Chrome, Edge oder Safari als App „MobaLedLib Studio“ installiert, öffnet das Programm beim Start diese App.
+
+Korrekturen:
+- Windows: Ein Browser, der in der Umgebungsvariable MLL_BROWSER steht, wird jetzt benutzt.
 
 ## Version 7.17 (2026-12-30): Korrekturen aus einer Durchsicht des Programmcodes
 
