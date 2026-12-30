@@ -1,12 +1,13 @@
-# Datei-Version: 1.37 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.38 (2026-12-29) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.37
-# Last Update:    2026-12-28
+# Version:        1.38
+# Last Update:    2026-12-29
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.38  2026-12-29  CRange: Vergleiche mit None über 'is' statt '==' (Anlegen und Schleife); '==' las über __eq__ jedes Mal den ganzen Bereich. Laden einer .MLL_pgf und Erzeugen der Kopfdatei deutlich schneller. Zeilen mit '# v1.38'
 #   1.37  2026-12-28  Issues 444 und 446: Zwischensicherung ohne zweite Kopie und ohne Einrückung schneller, saved_text liefert den Inhalt der Datei ohne sie zu schreiben. Zeilen mit '# v1.37'
 #   1.36  2026-12-28  Issues 416 und 417: SaveWorkbook gibt Fehler weiter, LoadWorkbook hebt eine unlesbare Datei auf (load_error). Zeilen mit '# v1.36'
 #   1.35  2026-12-28  CSV-Leser: die zweite Datei (Filename2, second_csv_file) entfällt, neu SkipType (Zeilen mit diesem Typ in der ersten Spalte überspringen, für Languages.csv). Zeilen mit '# v1.35'
@@ -2978,7 +2979,8 @@ class CRange(str):
         obj=str.__new__(cls,value)
         obj.ws = ws
         obj.Worksheet = obj.ws
-        if parent==None:
+        # if parent==None:  # v1.38 (entfallen)
+        if parent is None:  # v1.38
             obj.Parent = obj.ws
         else:
             obj.Parent=parent
@@ -2997,8 +2999,8 @@ class CRange(str):
         obj.CountLarge = (obj.end[0]-obj.start[0]+1)*(obj.end[1]-obj.start[1]+1)
         obj.Font = CFont(obj.Parent.default_font[0],obj.Parent.default_font[1], parent=obj)
         obj.default_font = obj.Parent.default_font
-        if obj == None:
-            logger.debug("CRange -New: Error in Obnject creation")
+        # if obj == None:  # v1.38 (entfallen): str.__new__ liefert nie None, der Vergleich las über __eq__ den ganzen Bereich
+            # logger.debug("CRange -New: Error in Obnject creation")  # v1.38 (entfallen)
         return obj
 
     # Attributes
@@ -3320,7 +3322,8 @@ class CRange(str):
     
     def __next__(self):
         currentresult = CRange(self.ws.Cells(self.currentcell[0],self.currentcell[1]),parent=self,ws=self.ws)
-        if currentresult == None:
+        # if currentresult == None:  # v1.38 (entfallen)
+        if currentresult is None:  # v1.38: "== None" verglich über __eq__ den Inhalt und las dafür je Schritt den ganzen Bereich
             raise StopIteration
         if self.stopiteration:
             raise StopIteration
