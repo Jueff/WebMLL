@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - configfile.py
+# Datei-Version: 1.02 (2026-12-30) - configfile.py
 # ----------------------------------------------------------------------------------------------
 # Name:           configfile.py
 # Path:           mlpyproggen/configfile.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 532 (3.9): save(strict=True) meldet einen Fehler an den Aufrufer. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 418: die Datei wird erst ersetzt, wenn die neue fertig ist, eine unlesbare wird aufgehoben. Zeilen mit '# v1.01'
 #   1.00  2019-11-23  Harold Linke: first release
 # ----------------------------------------------------------------------------------------------
@@ -150,14 +151,18 @@ class ConfigFile():
             with open(self.filepath+"sort", 'w', encoding='utf8') as outfile:
                 json.dump(sorted_dict, outfile, ensure_ascii=False, indent=4)            
 
-    def save(self):
+    # def save(self):  # v1.02 (entfallen)
+    def save(self, strict=False):  # v1.02
 
         try:# Write JSON file
             # with open(self.filepath, 'w', encoding='utf8') as outfile:  # v1.01 (entfallen)
             #     json.dump(self.data, outfile, ensure_ascii=False, indent=4)  # v1.01 (entfallen)
-            headless_safe_file.write_json(self.filepath, self.data)  # v1.01: Issue 418
+            # headless_safe_file.write_json(self.filepath, self.data)  # v1.01: Issue 418  # v1.02 (entfallen)
+            headless_safe_file.write_json(self.filepath, dict(self.data))  # Kopie: ein anderer Thread darf währenddessen Einträge ergänzen  # v1.02
             logging.debug("ConfigFile-Save:" + self.filepath)
         #print("ConfigFile-Save:" + self.filepath, "Port:",self.data.get("serportname"))
         except Exception:  # v1.01
             logging.warning("Einstellungen nicht gespeichert, die alte Datei bleibt: %s", self.filepath, exc_info=True)  # v1.01
+            if strict:  # v1.02: Speichern und Beenden melden den Fehler dem Anwender
+                raise  # v1.02
     

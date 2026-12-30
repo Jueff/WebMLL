@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-30) - quit.py
+# Datei-Version: 1.07 (2026-12-30) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 532 (3.10): nach dem Speichern wird der Stand vor dem Wiederherstellen verworfen. Zeilen mit '# v1.07'
 #   1.06  2026-12-30  Nach dem Beenden schließt sich das Fenster der App, im Browser gibt es den Knopf „Diese Seite schließen“. Zeilen mit '# v1.06'
 #   1.05  2026-12-30  Issue 531 (2.9): Herunterfahren und Neustart des Raspberry Pi erkennen auch Vorgänge in anderen Browserfenstern. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Rückfrage, wenn beim Beenden noch ein Vorgang läuft. Trennen und Speichern laufen neben der Oberfläche. Zeilen mit '# v1.04'
@@ -147,6 +148,8 @@ class Quit:
         if not save:
             self.page.saving.keep_discarded_state()  # v4.02: verworfene Aenderungen aufheben (Angebot beim naechsten Start)
         self.page.ctrl.shutdown_program(save=save)
+        if save:  # v1.07
+            self.page.saving.forget_before_restore()  # v1.07
 
     async def power_action(self, reboot: bool):
         """Raspberry Pi herunterfahren oder neu starten: erst Programm ordentlich beenden (mit oder ohne Speichern), dann

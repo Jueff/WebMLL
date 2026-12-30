@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-30) - saving.py
+# Datei-Version: 1.09 (2026-12-30) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-30  Issue 532: Strg+S meldet Fehler bei den Einstellungen, „Wiederherstellen“ hebt die Muster-Datei auf. Issue 537 (8.3): Strg+Z und Strg+Y nur im Programm Generator. Zeilen mit '# v1.09'
 #   1.08  2026-12-30  Issues 523, 524: Einstellungen übernehmen fragt, ob auch Erweiterungen übernommen werden. Zeilen mit '# v1.08'
 #   1.07  2026-12-28  Issue 435: OTA-Passwörter kommen nur mit Haken in die ZIP. Issue 434: nicht abgeholte Dateien verfallen. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Issues 416, 417 und 419: Strg+S und Zwischensicherung mit den Mustern des Timeline Editors, nach einem Ladefehler fragt das Beenden. Zeilen mit '# v1.06'
@@ -49,6 +50,7 @@ _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at":
 AUTOSAVE_IDLE = 3.0          # Sekunden Ruhe nach der letzten Aenderung
 AUTOSAVE_INTERVAL = 30.0     # frueheste Zeit zwischen zwei Sicherungen
 OTHER_WORKBOOKS = ("PatternWorkbook",)  # v1.06: Mappen neben der des Programm Generators, die erst später geladen werden
+BEFORE_RESTORE = ".vor_wiederherstellen.json"      # gespeicherter Stand der Muster-Datei, solange der wiederhergestellte nicht dauerhaft gespeichert ist  # v1.09
 INCR_KEY = "IncrementalSave"  # Konfiguration: {Workbook-Datei: {"dir": Ordner, "base": Basisname}}
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Kennung -> Pfad (mll_drop in webmobaledlib.py legt sie ab, on_drop laedt sie)
@@ -143,7 +145,35 @@ class Saving:
             if w is not None:
                 w.Load(filename=path)
             else:
-                os.replace(path, self.workbook_file(name))
+                # os.replace(path, self.workbook_file(name))  # v1.09 (entfallen)
+                main = self.workbook_file(name)  # v1.09
+                if os.path.exists(main):  # v1.09
+                    if os.path.exists(self.before_restore(name)):      # zweimal wiederhergestellt: der gespeicherte Stand liegt schon dort  # v1.09
+                        os.remove(main)  # v1.09
+                    else:  # v1.09
+                        os.replace(main, self.before_restore(name))  # v1.09
+                os.replace(path, main)  # v1.09
+
+    def before_restore(self, name):  # v1.09
+        """Hauptdatei einer Mappe, wie sie vor dem Wiederherstellen war. Sie bleibt liegen, bis dauerhaft gespeichert wird (Issue 532, 3.10)"""  # v1.09
+        return os.path.splitext(self.workbook_file(name))[0] + BEFORE_RESTORE  # v1.09
+
+    def forget_before_restore(self):  # v1.09
+        """Dauerhaft gespeichert: der Stand vor dem Wiederherstellen wird nicht mehr gebraucht"""  # v1.09
+        for _name, path in self.side_files(BEFORE_RESTORE):  # v1.09
+            try:  # v1.09
+                os.remove(path)  # v1.09
+            except OSError:  # v1.09
+                logger.debug("%s nicht loeschbar", path, exc_info=True)  # v1.09
+
+    def back_before_restore(self):  # v1.09
+        """Beenden ohne Speichern: der gespeicherte Stand gilt wieder, der wiederhergestellte wird als verworfener Stand aufgehoben"""  # v1.09
+        for name, path in self.side_files(BEFORE_RESTORE):  # v1.09
+            main = self.workbook_file(name)  # v1.09
+            discarded = os.path.splitext(main)[0] + ".discarded.json"  # v1.09
+            if os.path.exists(main) and not os.path.exists(discarded):  # v1.09
+                os.replace(main, discarded)  # v1.09
+            os.replace(path, main)  # v1.09
 
     def mark_unsaved(self):
         """Beim Beenden fragen, auch wenn seit dem Laden nichts geändert wurde"""
@@ -159,6 +189,8 @@ class Saving:
                 return False  # v1.06
             if not isinstance(clean, tuple) or self.page.state["busy"] or _AUTOSAVE["running"]:  # v6.22
                 return False  # v6.22
+            if self.side_files(BEFORE_RESTORE):      # Muster wiederhergestellt, aber noch nicht dauerhaft gespeichert  # v1.09
+                return False  # v1.09
             return self.workbook_signature() == clean  # v6.22
         except Exception:                                  # noqa: BLE001  (Blatt wird gerade neu aufgebaut: lieber fragen)  # v6.22
             return False  # v6.22
@@ -207,8 +239,11 @@ class Saving:
                     os.replace(path, os.path.splitext(self.workbook_file(name))[0] + ".discarded.json")  # v1.06
                 os.replace(self.autosave_path(), self.discarded_path())      # Zwischensicherung ist der letzte Stand
                 logger.info("Zwischensicherung als verworfener Stand aufgehoben")
-        except Exception:                                          # noqa: BLE001
-            logger.exception("Verworfener Stand nicht gesichert")
+        # except Exception:                                          # noqa: BLE001  # v1.09 (entfallen)
+            # logger.exception("Verworfener Stand nicht gesichert")  # v1.09 (entfallen)
+            self.back_before_restore()  # v1.09
+        except Exception:                                          # noqa: BLE001  # v1.09
+            logger.exception("Verworfener Stand nicht gesichert")  # v1.09
 
     def remove_autosave(self):
         try:
@@ -259,9 +294,10 @@ class Saving:
                 if not await zza_view.save():return  # v6.47
             def work():
                 self.page.table.sync_all_sheets()  # v1.04
-                self.page.ctrl.SaveConfigData()
-                self.page.ctrl.SaveParamData()
-                path = self.main_workbook_file()
+                # self.page.ctrl.SaveConfigData()  # v1.09 (entfallen)
+                # self.page.ctrl.SaveParamData()  # v1.09 (entfallen)
+                # path = self.main_workbook_file()  # v1.09 (entfallen)
+                path = self.main_workbook_file()  # v1.09
                 # tmp = path + ".tmp"  # v1.06 (entfallen)
                 # self.page.wb.Save(filename=tmp)  # v1.06 (entfallen)
                 # os.replace(tmp, path)  # v1.06 (entfallen)
@@ -276,6 +312,9 @@ class Saving:
                 _AUTOSAVE["saved_at"] = time.monotonic()
                 self.remove_autosave()                    # die Zwischensicherung ist jetzt veraltet
                 self.remove_discarded()
+                self.forget_before_restore()  # v1.09
+                self.page.ctrl.SaveConfigData(strict=True)    # nach den Tabellen: ein Fehler hier darf sie nicht aufhalten  # v1.09
+                self.page.ctrl.SaveParamData(strict=True)  # v1.09
             await run.io_bound(work)
             self.page.autosave_label.set_text(tr("Gespeichert") + " " + time.strftime("%H:%M:%S"))
             self.page.autosave_label.set_visibility(True)
@@ -288,6 +327,8 @@ class Saving:
 
     async def on_hotkey(self, e):  # v4.38 (Issue 49)
         op = (getattr(e, "args", None) or {}).get("op")
+        if op in ("undo", "redo") and self.page.tabs.value != "pg":    # sonst ändert die Taste unbemerkt die Tabelle  # v1.09
+            return  # v1.09
         if op == "undo":
             await self.page.editing.op_undo_redo(False)  # v1.03
         elif op == "redo":
@@ -326,13 +367,18 @@ class Saving:
 
     async def offer_discarded(self):  # v4.02
         """Einmaliges Angebot: beim letzten Beenden ohne Speichern verworfene Aenderungen wiederherstellen."""
-        path = self.discarded_path()
-        if not os.path.exists(path):
-            return
+        # path = self.discarded_path()  # v1.09 (entfallen)
+        # if not os.path.exists(path):  # v1.09 (entfallen)
+            # return  # v1.09 (entfallen)
+        path = self.discarded_path()  # v1.09
+        found = [p for p in [path] + [p for _name, p in self.side_files(".discarded.json")] if os.path.exists(p)]  # v1.09
+        if not found:  # v1.09
+            return  # v1.09
         if not self.ask_discarded_enabled():  # v6.03: Abfrage abgeschaltet: die Sicherungskopie wird verworfen
             self.remove_discarded()  # v6.03
             return  # v6.03
-        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
+        # when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))  # v1.09 (entfallen)
+        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(max(os.path.getmtime(p) for p in found)))  # v1.09
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
             ui.label(tr("Sicherungskopie gefunden")).classes("text-h6")  # v6.03
             ui.label(tr("Die letzte Sitzung wurde mit „Beenden ohne Speichern“ beendet ({when}). Eine Sicherungskopie dieser Daten ist noch vorhanden. Möchtest du sie doch wieder laden?", when=when))  # v6.03
@@ -344,7 +390,12 @@ class Saving:
         logger.info("Verworfener Stand vom %s: Auswahl %s", when, choice)
         if choice == "restore":
             # await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04  # v1.06 (entfallen)
-            await self.page.commands.run_command(lambda: (self.restore_others(".discarded.json"), self.page.wb.Load(filename=path)), "Wiederherstellen", live=False)()  # v1.06
+            # await self.page.commands.run_command(lambda: (self.restore_others(".discarded.json"), self.page.wb.Load(filename=path)), "Wiederherstellen", live=False)()  # v1.06  # v1.09 (entfallen)
+            def restore_discarded():  # v1.09
+                self.restore_others(".discarded.json")  # v1.09
+                if path in found:  # v1.09
+                    self.page.wb.Load(filename=path)  # v1.09
+            await self.page.commands.run_command(restore_discarded, "Wiederherstellen", live=False)()  # v1.09
             if self.page.wb.load_error:  # v1.06: nicht lesbar: die Datei behalten
                 return  # v1.06
             _AUTOSAVE["sig_saved"] = None

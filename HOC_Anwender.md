@@ -1,9 +1,18 @@
-Datei-Version: 1.321 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.22
+Datei-Version: 1.322 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.23
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.23 (2026-12-30): Speichern und Rückgängig
+
+Korrekturen:
+- Tabelle: Beim Verschieben von Zeilen gehen Farben und Zeilenhöhen mit.
+- Rückgängig nimmt keine Änderungen mehr zurück, die nach dem letzten Schritt dazugekommen sind. Strg+Z wirkt nur noch im Programm Generator.
+- Speichern: Lassen sich die Einstellungen nicht speichern, kommt eine Meldung.
+- „Beenden ohne Speichern“ nach dem Wiederherstellen einer Sicherung lässt auch die Muster des Timeline Editors unverändert.
+- Multiplexer: Änderungen werden erst mit „Übernehmen“ gespeichert.
 
 ## Version 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße
 

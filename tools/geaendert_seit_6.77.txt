@@ -380,3 +380,7 @@ python/_web/main/selection.py
 python/_web/main/table.py
 python/_web/mll_js/column_fit.js
 python/test_spaltenbreiten.py
+python/_web/main/editing.py
+python/_web/web_multiplexer.py
+python/headless/headless_multiplexer.py
+python/test_issues_v41.py

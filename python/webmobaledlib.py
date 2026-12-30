@@ -1,12 +1,13 @@
-# Datei-Version: 7.22 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.23 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.22
+# Version:        7.23
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.23  2026-12-30  Version 7.23: Speichern und Rückgängig (Issues 532, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.23'
 #   7.22  2026-12-30  Version 7.22: Issue 560: Spaltenbreiten der Tabelle folgen sofort der Fenstergröße. Zeilen mit '# v7.22'
 #   7.21  2026-12-30  Version 7.21: Abschlussseite nach dem Beenden: Fenster der App schließt sich selbst, sonst Knopf „Diese Seite schließen“. Zeilen mit '# v7.21'
 #   7.20  2026-12-30  Version 7.20: Seite „MobaLedLib Studio läuft nicht“ mit Knopf Starten für die installierte Browser-App; Issue 519 (Kanalzahl beim Speichern). Zeilen mit '# v7.20'
@@ -144,13 +145,13 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/commands.py": "1.02",
     "_web/main/connection.py": "1.09",
     "_web/main/dcc_buttons.py": "1.02",
-    "_web/main/editing.py": "1.01",
+    "_web/main/editing.py": "1.02",  # v7.23
     "_web/main/graphics.py": "1.03",
     "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
-    "_web/main/quit.py": "1.06",  # v7.21
-    "_web/main/saving.py": "1.08",  # v7.17
+    "_web/main/quit.py": "1.07",  # v7.23
+    "_web/main/saving.py": "1.09",  # v7.23
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.01",  # v7.22
     "_web/main/settings.py": "1.00",
@@ -231,7 +232,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_logging.py": "1.09",
     "_web/web_logic.py": "1.00",
     "_web/web_logic_builder.py": "1.02",
-    "_web/web_multiplexer.py": "1.00",
+    "_web/web_multiplexer.py": "1.01",  # v7.23
     "_web/web_network.py": "1.03",
     "_web/web_params.py": "1.23",  # v7.17
     "_web/web_pattern_test.py": "1.00",
@@ -266,11 +267,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_zugziel_tools.py": "1.01",
     "arbeitsbereich.py": "1.01",
     "arduino_prefs.py": "1.02",
-    "ExcelAPI/headless_sheet.py": "1.05",  # v7.17
+    "ExcelAPI/headless_sheet.py": "1.06",  # v7.23
     "ExcelAPI/P01_Worksheetcalc.py": "1.01",
     "ExcelAPI/XLA_Application.py": "1.39",  # v7.17
     "fast_paths.py": "1.02",
-    "headless/headless_app_controller.py": "1.16",
+    "headless/headless_app_controller.py": "1.17",  # v7.23
     "headless/headless_controller.py": "1.03",
     "headless/headless_dyn_config.py": "1.23",  # v7.16
     "headless/headless_esp32_ota.py": "1.36",  # v7.17
@@ -286,7 +287,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_isp.py": "1.00",
     "headless/headless_ledcoloranim.py": "1.01",
     "headless/headless_macro_edit.py": "1.03",
-    "headless/headless_multiplexer.py": "1.00",
+    "headless/headless_multiplexer.py": "1.01",  # v7.23
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
     "headless/headless_pattgen.py": "1.29",  # v7.20
@@ -322,7 +323,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "install/install_windows.bat": "1.19",  # v7.16
     "install/start_windows.bat": "1.06",
     "mlpyproggen/__init__.py": "1.00",
-    "mlpyproggen/configfile.py": "1.01",
+    "mlpyproggen/configfile.py": "1.02",  # v7.23
     "mlpyproggen/DefaultConstants.py": "1.02",
     "mlpyproggen/Pattern_Generator.py": "1.02",
     "mlpyproggen/Prog_Generator.py": "1.19",
@@ -1003,7 +1004,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.19 (2026-12-30)"  # v7.19  # v7.20 (entfallen)
 # VERSION = "7.20 (2026-12-30)"  # v7.20  # v7.21 (entfallen)
 # VERSION = "7.21 (2026-12-30)"  # v7.21  # v7.22 (entfallen)
-VERSION = "7.22 (2026-12-30)"  # v7.22
+# VERSION = "7.22 (2026-12-30)"  # v7.22  # v7.23 (entfallen)
+VERSION = "7.23 (2026-12-30)"  # v7.23
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

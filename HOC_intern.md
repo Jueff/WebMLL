@@ -1,5 +1,5 @@
-Datei-Version: 1.331 (2026-12-30) - HOC_intern.md
-Stand: Version 7.22
+Datei-Version: 1.332 (2026-12-30) - HOC_intern.md
+Stand: Version 7.23
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,38 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.23 (2026-12-30): Speichern und Rückgängig
+
+**Anlass.** Harold hat am 2026-12-30 die Auswahl der Issues freigegeben, die neben 560 noch in V4.1.0 kommen. Diese Version enthält die Punkte zum Speichern aus Issue 532 (3.8, 3.9, 3.10, Farben beim Verschieben, `Multiplexer.ini`) und Punkt 8.3 aus Issue 537. Nummern: 7.22 ist Issue 560.
+
+**Umsetzung.**
+- **Verschieben (532):** `move_rows` nimmt Farben, Zeilenhöhen und die Merker für von Hand gesetzte Farben mit.
+- **Einstellungen (3.8):** Lassen sich die Einstellungen beim dauerhaften Speichern nicht schreiben, kommt der Fehler jetzt beim Anwender an. Die Tabellen werden vorher gespeichert und gehen nicht verloren.
+- **Wiederherstellen (3.9, 3.10):** Vor dem Wiederherstellen wird die Musterdatei als `*.vor_wiederherstellen.json` aufgehoben. „Beenden ohne Speichern“ stellt sie zurück, dauerhaftes Speichern löscht sie. Verworfene Stände, die nur Muster enthalten, werden beim Start auch angeboten.
+- **Rückgängig (532, 8.3):** Änderungen, die nach dem letzten Schritt ohne eigenen Schritt entstanden sind, werden vor dem Rückgängig als Schritt aufgenommen. Strg+Z und Strg+Y wirken nur im Reiter Programm Generator.
+- **Multiplexer:** `Multiplexer.ini` wird erst mit „Übernehmen“ geschrieben.
+
+**Nicht geändert (Harold):** Blätter, die in einer geladenen Sicherung fehlen, bleiben stehen (Issue 517).
+
+**Prüfung.** `test_issues_v41.py` und die Tests zum Speichern, Wiederherstellen, Multiplexer und Beenden. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 823 bis 826, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/headless_sheet.py` | 1.06 | `move_rows` nimmt Farben und Höhen mit |
+| `mlpyproggen/configfile.py` | 1.02 | `save(strict)` meldet Fehler |
+| `headless/headless_app_controller.py` | 1.17 | Fehler beim Speichern der Einstellungen weitergeben |
+| `_web/main/saving.py` | 1.09 | Musterdatei vor dem Wiederherstellen aufheben, Strg+Z nur im Programm Generator |
+| `_web/main/quit.py` | 1.07 | aufgehobene Musterdatei nach dem Speichern löschen |
+| `_web/main/editing.py` | 1.02 | Rückgängig behält spätere Änderungen |
+| `headless/headless_multiplexer.py`, `_web/web_multiplexer.py` | 1.01, 1.01 | Datei erst mit „Übernehmen“ schreiben |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py` | 1.00 | neu |
+| `test_quit_unchanged.py` | 1.07 | wiederhergestellte Muster |
+| `webmobaledlib.py` | 7.23 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.10 | neue Punkte |
 
 ## 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße (Issue 560)
 

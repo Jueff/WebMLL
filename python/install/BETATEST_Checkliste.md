@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.09 (2026-12-30), gilt für Version 7.22*
+*Datei-Version: 5.10 (2026-12-30), gilt für Version 7.23*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -929,3 +929,7 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 820. **Kanalzahl beim Speichern (7.20, zu prüfen):** Timeline Editor: das Beispiel „Morsecode“ laden und exportieren. Es kommt ein Hinweis zur Kanalzahl, und nach dem erneuten Laden steht weiter 1 Kanal.
 821. **Fenster nach dem Beenden (7.21, zu prüfen):** Windows, installierte App: „Beenden“ klicken. „Programm beendet“ erscheint kurz, dann schließt sich das Fenster. Auch prüfen, wenn das Programm vorher mit dem Knopf „Starten“ gestartet wurde. Im normalen Browser: Der Knopf „Diese Seite schließen“ schließt den Reiter oder zeigt einen Hinweis.
 822. **Spaltenbreiten bei neuer Fenstergröße (7.22, zu prüfen):** Programm Generator: das Fenster größer und kleiner ziehen, maximieren und Vollbild einschalten (Tablet: drehen). Die Spalten verteilen sich sofort auf die neue Breite, ohne Wechsel des Blatts. Eine Spalte von Hand breiter ziehen und die Fenstergröße wieder ändern: Die Spalte bleibt im Verhältnis breiter. Während einer Eingabe bleibt der Text in der Zelle stehen.
+823. **Farben beim Verschieben (7.23, zu prüfen):** Programm Generator: eine Zeile einfärben und verschieben, danach rückgängig machen. Die Farbe geht mit und kommt zurück.
+824. **Rückgängig im Timeline Editor (7.23, zu prüfen):** Im Programm Generator etwas ändern, zum Timeline Editor wechseln und dort Strg+Z drücken. Die Tabelle im Programm Generator bleibt unverändert.
+825. **Muster wiederherstellen und verwerfen (7.23, zu prüfen):** Ein Muster ändern, das Programm ohne „Beenden“ schließen (Fenster des Programms zu), neu starten und die Zwischensicherung wiederherstellen. Dann „Beenden ohne Speichern“. Nach dem nächsten Start steht das Muster wieder wie vor der Änderung.
+826. **Multiplexer abbrechen (7.23, zu prüfen):** Multiplexer: eine Gruppe ändern und das Fenster ohne „Übernehmen“ schließen. Beim nächsten Öffnen steht der alte Stand da.
