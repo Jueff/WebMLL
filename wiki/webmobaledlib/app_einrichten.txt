@@ -1,6 +1,6 @@
 ====== MobaLedLib Studio als App einrichten ======
 
-//Seitenstand 1.02 (2026-12-30), gilt für Version 7.19//\\
+//Seitenstand 1.03 (2026-12-30), gilt für Version 7.19//\\
 //Author: Jürgen Winkler//
 
 MobaLedLib Studio läuft im Browser. Du kannst die Oberfläche als **App** einrichten: Sie bekommt dann ein eigenes Fenster ohne Adresszeile und ein eigenes Symbol. Das Programm selbst bleibt dabei dasselbe.
@@ -10,7 +10,7 @@ Die App ist nur das Fenster. MobaLedLib Studio muss trotzdem gestartet sein, son
 ===== Überblick =====
 
   - App im Browser installieren
-  - Dem Programm sagen, dass es beim Start diese App öffnen soll (Variable ''MLL_BROWSER'')
+  - Beim Start öffnet das Programm diese App ab Version 7.19 von selbst. Nur wenn das nicht klappt, brauchst du die Variable ''MLL_BROWSER''.
   - Wer mag: das Programm beim Anmelden automatisch starten
 
 ===== 1. App installieren =====
@@ -43,7 +43,7 @@ Eine Safari-App findet das Programm ab Version 7.19 selbst (siehe Schritt 2, Mac
 
 ===== 2. Beim Start die App öffnen =====
 
-Ohne weitere Einstellung öffnet das Programm beim Start den Standardbrowser. Mit der Umgebungsvariable ''MLL_BROWSER'' öffnet es stattdessen deine App. Jede App hat eine eigene **App-ID**, die du zuerst nachsehen musst.
+Ab Version 7.19 sucht das Programm beim Start selbst nach der App. Findet es keine, öffnet es den Standardbrowser. Mit der Umgebungsvariable ''MLL_BROWSER'' gibst du ihm die App vor. Dafür brauchst du ihre **App-ID**, die du zuerst nachsehen musst.
 
 ==== Windows ====
 
