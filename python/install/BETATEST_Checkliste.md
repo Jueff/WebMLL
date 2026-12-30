@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.13 (2026-12-30), gilt für Version 7.26*
+*Datei-Version: 5.14 (2026-12-30), gilt für Version 7.27*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -944,3 +944,6 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 835. **Beschädigte Bahnhofsliste (7.25, zu prüfen):** Zugzielanzeiger mit mindestens zwei Steuerungen, Programm beenden, im Datenordner `Zugzielanzeiger/Stations.json` durch Text ersetzen, starten: Der Reiter nennt die Datei, „Letzte Sicherung verwenden“ stellt die Liste wieder her.
 836. **Erstes Hochladen nach dem Update (7.26, zu prüfen):** Mit Internet „Setup übertragen“ auf Nano und Pico: PlatformIO lädt beim ersten Mal die Plattform, danach läuft das Hochladen wie bisher. Beim zweiten Mal wird nichts mehr geladen.
 837. **Installation unter Arch oder Manjaro (7.26, zu prüfen):** `install_linux.sh` ausführen: Der Benutzer kommt in die Gruppe `uucp`, nach dem Ab- und Anmelden verbindet sich die LichtMaschine.
+838. **ESP32 nach dem Ruhezustand (7.27, zu prüfen):** ESP32 über WLAN verbinden, das WLAN am PC ausschalten, eine Minute warten, wieder einschalten und verbinden: Es klappt ohne Neustart des ESP32. Danach fünf Minuten verbunden lassen, ohne etwas zu tun: Die Verbindung bleibt bestehen.
+839. **Pico mit Sound (7.27, zu prüfen):** Pico mit JQ6500 oder MP3-TF-16P: 20 Mal nacheinander einen Sound auslösen. Jedes Mal spielt der richtige Sound.
+840. **Tag/Nacht-Uhr nach dem Farbtest (7.27, zu prüfen):** Programm mit Tag/Nacht-Zeitgeber übertragen, den Farbtest zwei Minuten offen lassen und schließen: Die Beleuchtung schaltet im normalen Tempo weiter.

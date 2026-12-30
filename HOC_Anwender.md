@@ -1,9 +1,17 @@
-Datei-Version: 1.325 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.26
+Datei-Version: 1.326 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.27
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.27 (2026-12-30): Firmware
+
+Korrekturen:
+- ESP32 im WLAN: Geht der PC in den Ruhezustand, lässt sich der ESP32 nach etwa 30 Sekunden wieder verbinden. Bisher half nur ein Neustart.
+- Raspberry Pico: Soundbefehle kommen zuverlässiger an.
+- Tag/Nacht-Uhr: Nach einem Farbtest läuft sie normal weiter, statt die Zeit im Zeitraffer nachzuholen.
+- Damit diese drei Korrekturen wirken, einmal „Setup übertragen“.
 
 ## Version 7.26 (2026-12-30): Update-Tests und feste Versionen
 

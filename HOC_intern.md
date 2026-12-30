@@ -1,5 +1,5 @@
-Datei-Version: 1.335 (2026-12-30) - HOC_intern.md
-Stand: Version 7.26
+Datei-Version: 1.336 (2026-12-30) - HOC_intern.md
+Stand: Version 7.27
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.27 (2026-12-30): Firmware
+
+**Anlass.** Die Punkte 6.3, 6.8 und 6.9 aus dem Sammel-Issue 535, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **ESP32 im WLAN (6.3):** Verschwindet der PC, ohne die Verbindung zu schließen (Ruhezustand, WLAN weg), blieb Port 2323 bis zum Neustart des ESP32 belegt. Der ESP32 fragt jetzt nach 15 s ohne Daten alle 5 s nach (TCP-Keepalive) und trennt nach drei Fragen ohne Antwort. Der Vorschlag im Issue (nach 30 s ohne Daten trennen) hätte auch gesunde Verbindungen getrennt, auf denen gerade nichts gesendet wird.
+- **Pico, Sound (6.8):** Die Interrupts sind schon beim Startbit gesperrt. Vorher konnte ein Interrupt das Startbit verlängern, der Soundbefehl kam dann falsch an.
+- **Tag/Nacht-Uhr (6.9):** Nach einer Pause von mehr als einer Sekunde und mehr als einer Periode (zum Beispiel nach dem Farbtest) läuft die Uhr normal weiter. Vorher holte sie die Pause im Zeitraffer nach. Kleinere Rückstände holt sie weiter nach, damit sie bei kurzer Periode nicht nachgeht.
+
+**Folge.** Die Änderungen wirken erst, wenn die Firmware einmal neu übertragen ist („Setup übertragen“, nicht nur das schnelle Update).
+
+**Prüfung.** Drei neue Tests in `test_codereview_firmware.py` übersetzen die echten Funktionen mit g++. Gesamtlauf aller Tests: rot nur `test_dyn_config_ext` (schon vorher). Firmware-Build-Test im Container mit PlatformIO 6.1.19 und den festen Ständen aus 7.26: 17 von 17 (Nano, Pico, ESP32, ESP32-S3). **Nicht geprüft:** ESP32 und Pico an der Hardware.
+
+**Neue Punkte für die Checkliste:** 838 bis 840, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.03 | TCP-Keepalive |
+| `LEDs_AutoProg/SoftwareSerialTX.cpp` | 1.01 | Pico: Startbit in der Sperre der Interrupts |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | 1.00 | Tag/Nacht-Uhr nach einer Pause |
+| `test_codereview_firmware.py` | 1.03 | neue Prüfungen |
+| `webmobaledlib.py` | 7.27 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.14 | neue Punkte |
 
 ## 7.26 (2026-12-30): Update-Tests und feste Versionen
 

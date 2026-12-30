@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-29) - test_codereview_firmware.py
+# Datei-Version: 1.03 (2026-12-30) - test_codereview_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_codereview_firmware.py
 # Path:           test_codereview_firmware.py
-# Version:        1.02
-# Last Update:    2026-12-29
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Version 7.27, Issue 535: Startbit des Pico, Tag/Nacht-Uhr nach einer Pause, Keepalive am ESP32. Zeilen mit '# v1.03'
 #   1.02  2026-12-29  Pull Request 492: das Programm des DCC Arduinos fragt in loop() nach Befehlen vom PC (Poll_Identity), im Test ohne Wirkung. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 458: die DCC-Automatik der LichtMaschine und des DCC Arduinos im Vergleich. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.07): Issues 422, 439 bis 443
@@ -255,6 +256,57 @@ int main() {
         self.assertGreater(results[0].count("@"), 400)  # v1.01
         self.assertTrue("EEPROM AA" in results[0] and "EEPROM 55" in results[0])  # v1.01
         self.assertEqual(results[0], results[1])  # v1.01
+
+    def test_pico_start_bit(self):  # v1.03
+        """Issue 535, 6.8: alle Bits einschließlich Startbit liegen in der Sperre der Interrupts"""  # v1.03
+        body = cut(text(os.path.join("LEDs_AutoProg", "SoftwareSerialTX.cpp")), "size_t SoftwareSerialTX::write(uint8_t b)", "void SoftwareSerialTX::begin")  # v1.03
+        self.run_cpp(STUBS + r"""
+struct SoftwareSerialTX { uint8_t _transmitPin = 5; uint32_t _tx_delay = 104; size_t write(uint8_t b); };
+static bool locked = false; static char bits[20]; static int count = 0;
+static uint32_t save_and_disable_interrupts() { locked = true; return 1; }
+static void restore_interrupts(uint32_t) { locked = false; }
+static void busy_wait_us_32(uint32_t) {}
+static void digitalWrite(uint8_t, int v) { CHECK(locked, "Bit %d ohne Sperre", count); bits[count++] = '0' + v; }
+""" + body + r"""
+int main() { SoftwareSerialTX s; s.write(0x7E); CHECK(!strcmp(bits, "0011111101"), "%s", bits); CHECK(!locked, "bleibt gesperrt"); return errors; }
+""")  # v1.03
+
+    def test_day_and_night_after_pause(self):  # v1.03
+        """Issue 535, 6.9: nach einer langen Pause geht es im normalen Tempo weiter"""
+        body = cut(text(INO), "    static uint32_t Last_Time_Update = 0;", "       if (DayState == SunSet)") + "       steps++;\n       }\n}\n"  # v1.03
+        self.run_cpp(STUBS + r"""
+static uint32_t period = 100; static int steps = 0;
+#define DayAndNightTimer_Period period
+static void update() {
+""" + body + r"""
+static int run(uint32_t ms, uint32_t loop) { steps = 0; for (uint32_t end = now + ms; now != end; now += loop) update(); return steps; }
+int main()
+{
+  run(1000, 5);
+  int n = run(10000, 5); CHECK(n >= 99 && n <= 101, "normal: %d", n);
+  now += 60000; n = run(10000, 5); CHECK(n >= 99 && n <= 102, "nach der Pause: %d", n);
+  now += 500; n = run(10000, 5); CHECK(n >= 104 && n <= 106, "kurze Verzögerung: %d", n);
+  now = 0xFFFFFFFFu - 4999; update(); n = run(10000, 5); CHECK(n >= 99 && n <= 102, "Überlauf: %d", n);
+  period = 30000; run(60000, 5); now += 600000; n = run(300000, 5); CHECK(n >= 10 && n <= 11, "lange Periode: %d", n);
+  return errors;
+}
+""")  # v1.03
+
+    def test_esp32_keepalive(self):  # v1.03
+        """Issue 535, 6.3: der ESP32 prüft eine stille Verbindung nach 15 s und trennt nach etwa 30 s, bevor die Kennung geschickt wird"""  # v1.03
+        source = text(os.path.join("LEDs_AutoProg", "ESP32DeviceConnection.h"))  # v1.03
+        body = cut(source, "void MllDeviceKeepAlive(int fd)", "void MllDevicePoll()")  # v1.03
+        self.run_cpp(STUBS + r"""
+enum { SOL_SOCKET = 1, IPPROTO_TCP, SO_KEEPALIVE, TCP_KEEPIDLE, TCP_KEEPINTVL, TCP_KEEPCNT };
+static int value[8], calls = 0;
+static int setsockopt(int fd, int level, int name, const void *v, size_t size) { CHECK(fd == 3 && size == sizeof(int) && level == (name == SO_KEEPALIVE ? SOL_SOCKET : IPPROTO_TCP), "Option %d", name); value[name] = *(const int*)v; return calls++, 0; }
+""" + body + r"""
+int main() { MllDeviceKeepAlive(-1); CHECK(!calls, "ohne Verbindung"); MllDeviceKeepAlive(3);
+  CHECK(value[SO_KEEPALIVE] == 1 && value[TCP_KEEPIDLE] + value[TCP_KEEPINTVL] * value[TCP_KEEPCNT] == 30, "Zeiten"); return errors; }
+""")  # v1.03
+        poll = source[source.index("void MllDevicePoll()"):]  # v1.03
+        self.assertLess(poll.index("mllDeviceServer.available()"), poll.index("MllDeviceKeepAlive(mllDeviceClient.fd())"))  # v1.03
+        self.assertLess(poll.index("MllDeviceKeepAlive(mllDeviceClient.fd())"), poll.index("mllDeviceNonce);"))  # v1.03
 
 
 class NanoStoreHint(unittest.TestCase):

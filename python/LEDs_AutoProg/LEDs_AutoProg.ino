@@ -1,3 +1,5 @@
+// Datei-Version: TagNacht 1.00 (2026-12-30, Harold Linke): Nach einer Pause (zum Beispiel Farbtest) läuft die Tag/Nacht-Uhr normal weiter, statt die Pause im Zeitraffer
+//                nachzuholen (Issue 535, 6.9). Zeilen mit '// v7.27'. Entfallen: nichts.
 // Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
 // Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
 //                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.10'. Entfallen: nichts.
@@ -2304,6 +2306,8 @@ void Set_Mainboard_LEDs()
     if (millis() - Last_Time_Update >= Period)                    // Differenz: gilt auch über den Überlauf   // v6.88
        {
        Last_Time_Update += Period;                                                                            // v6.88
+       uint32_t Late = millis() - Last_Time_Update;                                                           // v7.27
+       if (Late > 1000 && Late > Period) Last_Time_Update = millis(); // lange Pause (Farbtest): nicht nachholen      // v7.27
        if (DayState == SunSet)
             {
             if (Darkness < 255)

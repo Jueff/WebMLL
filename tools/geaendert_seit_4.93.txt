@@ -747,3 +747,4 @@ python/headless/headless_certs.py
 python/install/install_pico_udev.sh
 python/install/install_platformio.sh
 python/test_update_sicherheit.py
+python/LEDs_AutoProg/SoftwareSerialTX.cpp

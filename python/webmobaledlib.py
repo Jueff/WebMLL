@@ -1,12 +1,13 @@
-# Datei-Version: 7.26 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.27 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.26
+# Version:        7.27
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
 #   7.24  2026-12-30  Version 7.24: Verbindung (Issue 531). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.24'
@@ -1012,7 +1013,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.23 (2026-12-30)"  # v7.23  # v7.24 (entfallen)
 # VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
 # VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
-VERSION = "7.26 (2026-12-30)"  # v7.26
+# VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
+VERSION = "7.27 (2026-12-30)"  # v7.27
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

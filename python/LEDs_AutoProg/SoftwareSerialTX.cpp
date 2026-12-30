@@ -1,4 +1,6 @@
 /*
+Datei-Version: 1.01 (2026-12-30, Harold Linke): Pico: Interrupts schon vor dem Startbit gesperrt, sonst kann ein Interrupt das Startbit verlaengern und der
+               Soundbefehl kommt falsch an (Issue 535, 6.8). Zeilen mit '// v1.01'. Nano und ESP32 unveraendert.
 SoftwareSerialTX.h (from SoftSerial.h) - 
 Multi-instance software serial library for Arduino/Wiring
 -- Transmit-only implementation
@@ -50,11 +52,12 @@ SoftwareSerialTX::SoftwareSerialTX(uint8_t transmitPin)
 #ifdef ARDUINO_RASPBERRY_PI_PICO
 size_t SoftwareSerialTX::write(uint8_t b)
 {
+  uint32_t oldInt = save_and_disable_interrupts();  // v1.01
   // Write the start bit
   digitalWrite(_transmitPin,0);
   busy_wait_us_32(_tx_delay);
   
-  uint32_t oldInt = save_and_disable_interrupts();
+  // uint32_t oldInt = save_and_disable_interrupts();  // v1.01 (entfallen)
   
   // Write each of the 8 bits
   for (uint8_t i = 8; i > 0; --i)
