@@ -67,7 +67,7 @@ Questions / suggestions / praise / ... see https://forum.mobaledlib.de
 - PICO firmware download and install support
 - add extensions interface V2
 - platform dependent persistence code moved to `persistence.h`
-- SoundPro macros prepared (SoundPlayerPro, SoundProcessorPro, SoundPlayerProTiny)
+- SoundPro macros prepared (SoundPlayerPro, SoundPlayerProTiny)
 - new macros: Signal2, Signal2_RGB, RGB_Heartbeat_Color_Switch, CopyLED, Name_LED_Number, Name_LED_Offset
 - AnalogScanner support for PICO
 - keep LED bus alive even if external program sends no data
