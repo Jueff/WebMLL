@@ -1,6 +1,6 @@
 ====== MobaLedLib Studio als App einrichten ======
 
-//Seitenstand 1.01 (2026-12-30), gilt für Version 7.19//\\
+//Seitenstand 1.02 (2026-12-30), gilt für Version 7.19//\\
 //Author: Jürgen Winkler//
 
 MobaLedLib Studio läuft im Browser. Du kannst die Oberfläche als **App** einrichten: Sie bekommt dann ein eigenes Fenster ohne Adresszeile und ein eigenes Symbol. Das Programm selbst bleibt dabei dasselbe.
@@ -39,7 +39,7 @@ Je nach Browser-Version heißen die Menüpunkte etwas anders.
 
   - Menü **Ablage** → **Zum Dock hinzufügen**
 
-Für Safari ist Schritt 2 nicht vorgesehen. Nimm den Weg unter "Ohne MLL_BROWSER".
+Eine Safari-App findet das Programm ab Version 7.19 selbst (siehe Schritt 2, Mac). Bei älteren Versionen nimm den Weg unter "Ohne MLL_BROWSER".
 
 ===== 2. Beim Start die App öffnen =====
 
@@ -47,7 +47,7 @@ Ohne weitere Einstellung öffnet das Programm beim Start den Standardbrowser. Mi
 
 ==== Windows ====
 
-**Ab Version 7.19 musst du meist nichts einstellen:** Das Programm sucht im Startmenü und auf dem Desktop selbst nach der Chrome- oder Edge-App mit dem Namen **MobaLedLib Studio** und öffnet sie beim Start. Vergib deshalb beim Installieren genau diesen Namen. Die Suche gilt nur für die Adresse ''http://localhost:8080''.
+**Ab Version 7.19 musst du meist nichts einstellen** (Windows, Mac und Linux, siehe auch die Abschnitte unten): Das Programm sucht im Startmenü und auf dem Desktop selbst nach der Chrome- oder Edge-App mit dem Namen **MobaLedLib Studio** und öffnet sie beim Start. Vergib deshalb beim Installieren genau diesen Namen. Die Suche gilt nur für die Adresse ''http://localhost:8080''.
 
 Die folgenden Schritte brauchst du nur, wenn deine App anders heißt, nicht gefunden wird oder du eine ältere Version hast. Ein Eintrag in ''MLL_BROWSER'' hat Vorrang vor der Suche.
 
@@ -75,6 +75,10 @@ Edge:
 
 ==== Mac ====
 
+**Ab Version 7.19 musst du meist nichts einstellen:** Das Programm sucht in deinem Ordner ''Programme'' (''Applications'') und in ''Chrome Apps'' bzw. ''Edge Apps'' nach der App **MobaLedLib Studio**. Das gilt auch für eine mit **Safari** angelegte App. Vergib genau diesen Namen. Die Suche gilt nur für ''http://localhost:8080''.
+
+Die folgenden Schritte brauchst du nur für Chrome oder Edge, wenn die App nicht gefunden wird oder du eine ältere Version hast.
+
 **App-ID nachsehen:** Die Apps liegen in deinem Benutzerordner unter ''Programme'' (''Applications''), Unterordner ''Chrome Apps'' bzw. ''Edge Apps''. Im Terminal:
 
 <code bash>
@@ -92,6 +96,10 @@ echo "export MLL_BROWSER='open -na \"Google Chrome\" --args --profile-directory=
 Für Edge schreibst du ''Microsoft Edge'' statt ''Google Chrome''. Danach MobaLedLib Studio beenden, das Terminal schließen und neu starten.
 
 ==== Linux (Desktop) ====
+
+**Ab Version 7.19 musst du meist nichts einstellen:** Das Programm sucht in ''~/.local/share/applications'' nach dem Starter der Browser-App mit dem Namen **MobaLedLib Studio**. Die Suche gilt nur für ''http://localhost:8080''.
+
+Die folgenden Schritte brauchst du nur, wenn die App nicht gefunden wird oder du eine ältere Version hast.
 
 **App-ID nachsehen:**
 

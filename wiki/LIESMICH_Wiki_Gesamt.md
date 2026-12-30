@@ -7,7 +7,7 @@ Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand 
 
 ## Neu seit Stand 6.20 (Stand 7.19): Als App einrichten
 
-* **`app_einrichten` (1.01):** Ab 7.19 findet das Programm unter Windows die App selbst. **Erst veröffentlichen, wenn auch diese Suche im Release ist.**
+* **`app_einrichten` (1.02):** Ab 7.19 findet das Programm unter Windows, Mac und Linux die App selbst. Die Suche unter Mac und Linux ist auf keinem echten System geprüft. **Erst veröffentlichen, wenn auch diese Suche im Release ist.**
 * **Neue Seite `app_einrichten` (1.00):** App in Chrome, Edge und Safari, Umgebungsvariable `MLL_BROWSER` unter Windows, Mac und Linux, Start beim Anmelden. `start` (1.12, Link). **Erst veröffentlichen, wenn ein Release mit 7.18 (oder neuer) auf GitHub liegt** (`MLL_BROWSER` wirkt unter Windows erst damit).
 * **Nicht geprüft:** Alles außer der Chrome-App unter Windows mit der Variable im Terminal: Edge, Mac, Linux, Safari, die Menünamen der Browser, das dauerhafte Speichern der Variable und der Autostart.
 
