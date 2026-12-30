@@ -1,0 +1,140 @@
+====== MobaLedLib Studio als App einrichten ======
+
+//Seitenstand 1.00 (2026-12-30), gilt für Version 7.18//\\
+//Author: Jürgen Winkler//
+
+MobaLedLib Studio läuft im Browser. Du kannst die Oberfläche als **App** einrichten: Sie bekommt dann ein eigenes Fenster ohne Adresszeile und ein eigenes Symbol. Das Programm selbst bleibt dabei dasselbe.
+
+Die App ist nur das Fenster. MobaLedLib Studio muss trotzdem gestartet sein, sonst zeigt die App eine Fehlerseite.
+
+===== Überblick =====
+
+  - App im Browser installieren
+  - Dem Programm sagen, dass es beim Start diese App öffnen soll (Variable ''MLL_BROWSER'')
+  - Wer mag: das Programm beim Anmelden automatisch starten
+
+===== 1. App installieren =====
+
+Starte MobaLedLib Studio und öffne im Browser die Adresse ''http://localhost:8080''.
+
+==== Google Chrome (Windows, Mac, Linux) ====
+
+  - Oben rechts auf **⋮** klicken
+  - **Streamen, speichern und teilen** → **Seite als App installieren…**
+  - Als Name ''MobaLedLib Studio'' eintragen und **Installieren** klicken
+
+Deine Apps findest du unter ''chrome://apps''.
+
+==== Microsoft Edge (Windows, Mac, Linux) ====
+
+  - Oben rechts auf **…** klicken
+  - **Apps** → **Diese Website als App installieren**
+  - Als Name ''MobaLedLib Studio'' eintragen und **Installieren** klicken
+
+Deine Apps findest du unter ''edge://apps''.
+
+Je nach Browser-Version heißen die Menüpunkte etwas anders.
+
+==== Safari (Mac, ab macOS Sonoma) ====
+
+  - Menü **Ablage** → **Zum Dock hinzufügen**
+
+Für Safari ist Schritt 2 nicht vorgesehen. Nimm den Weg unter "Ohne MLL_BROWSER".
+
+===== 2. Beim Start die App öffnen =====
+
+Ohne weitere Einstellung öffnet das Programm beim Start den Standardbrowser. Mit der Umgebungsvariable ''MLL_BROWSER'' öffnet es stattdessen deine App. Jede App hat eine eigene **App-ID**, die du zuerst nachsehen musst.
+
+==== Windows ====
+
+**Wichtig:** Unter Windows wirkt ''MLL_BROWSER'' erst ab Version 7.18. Bei älteren Versionen nimm den Weg unter "Ohne MLL_BROWSER".
+
+**App-ID nachsehen:** Lege eine Desktopverknüpfung der App an (in ''chrome://apps'' bzw. ''edge://apps'') und öffne mit der rechten Maustaste ihre **Eigenschaften**. Kopiere das ganze Feld **Ziel**. Es sieht so aus:
+
+Chrome:
+<code>
+"C:\Program Files (x86)\Google\Chrome\Application\chrome_proxy.exe"  --profile-directory=Default --app-id=DEINE-ID
+</code>
+
+Edge:
+<code>
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge_proxy.exe"  --profile-directory=Default --app-id=DEINE-ID
+</code>
+
+**Variable eintragen:**
+
+  - In der Windows-Suche **Umgebungsvariablen für dieses Konto bearbeiten** öffnen
+  - **Neu…** klicken
+  - Name der Variablen: ''MLL_BROWSER''
+  - Wert der Variablen: das kopierte **Ziel**
+  - Mit **OK** speichern, MobaLedLib Studio beenden und neu starten. Öffnet sich noch der Browser, melde dich einmal bei Windows ab und wieder an.
+
+==== Mac ====
+
+**App-ID nachsehen:** Die Apps liegen in deinem Benutzerordner unter ''Programme'' (''Applications''), Unterordner ''Chrome Apps'' bzw. ''Edge Apps''. Im Terminal:
+
+<code bash>
+defaults read "$HOME/Applications/Chrome Apps.localized/MobaLedLib Studio.app/Contents/Info" CrAppModeShortcutID
+</code>
+
+Für Edge ersetzt du ''Chrome Apps'' durch ''Edge Apps''.
+
+**Variable eintragen:** Hänge eine Zeile an die Datei ''.zprofile'' in deinem Benutzerordner an. Ersetze ''DEINE-ID'':
+
+<code bash>
+echo "export MLL_BROWSER='open -na \"Google Chrome\" --args --profile-directory=Default --app-id=DEINE-ID'" >> ~/.zprofile
+</code>
+
+Für Edge schreibst du ''Microsoft Edge'' statt ''Google Chrome''. Danach MobaLedLib Studio beenden, das Terminal schließen und neu starten.
+
+==== Linux (Desktop) ====
+
+**App-ID nachsehen:**
+
+<code bash>
+grep -H "^Exec=.*--app-id" ~/.local/share/applications/*.desktop
+</code>
+
+In der Zeile deiner App ist alles nach ''Exec='' der Wert, zum Beispiel:
+
+<code>
+/opt/google/chrome/google-chrome --profile-directory=Default --app-id=DEINE-ID
+</code>
+
+**Variable eintragen:** Hänge eine Zeile an die Datei ''~/.profile'' an. Ersetze den Wert durch deinen:
+
+<code bash>
+echo "export MLL_BROWSER='/opt/google/chrome/google-chrome --profile-directory=Default --app-id=DEINE-ID'" >> ~/.profile
+</code>
+
+Danach einmal ab- und wieder anmelden.
+
+==== Raspberry Pi ====
+
+Auf dem Pi brauchst du nichts einzustellen: Das Desktop-Symbol öffnet die Oberfläche in Chromium schon in einem eigenen Fenster.
+
+===== Ohne MLL_BROWSER =====
+
+Du kannst dem Programm auch sagen, dass es **keinen** Browser öffnen soll. Die Oberfläche öffnest du dann selbst über das Symbol der App.
+
+  * Lege die Umgebungsvariable ''MLL_NO_BROWSER'' mit dem Wert ''1'' an (so wie oben ''MLL_BROWSER'').
+  * Unter Windows kannst du stattdessen in den Eigenschaften der Verknüpfung „MobaLedLib Studio“ am Ende des Feldes **Ziel** '' --no-browser'' anhängen.
+
+Öffnest du die App, bevor das Programm bereit ist, siehst du eine Fehlerseite. Warte kurz und lade sie neu (**F5**, am Mac **Cmd+R**).
+
+===== 3. Beim Anmelden automatisch starten =====
+
+^ System ^ So geht es ^
+| Windows | **Win+R**, ''shell:startup'' eingeben und die Verknüpfung „MobaLedLib Studio“ in den Ordner kopieren |
+| Mac | **Systemeinstellungen** → **Allgemein** → **Anmeldeobjekte**, die Datei ''install/start_mac.command'' hinzufügen |
+| Linux | In den **Startprogrammen** deines Desktops den Befehl ''install/start_linux.sh'' (mit ganzem Pfad) eintragen |
+| Raspberry Pi | Nichts zu tun, das Programm läuft als Dienst |
+
+===== Beenden =====
+
+Das Fenster der App zu schließen beendet das Programm **nicht**. Dafür gibt es in der Oberfläche den Knopf **Beenden**. Solange das Programm mit der LichtMaschine verbunden ist, können andere Programme (Excel, ARDUINO IDE) den Anschluss nicht benutzen.
+
+===== Wie geht es weiter? =====
+
+  * [[anleitungen:mobaledlibstudio:installation|Installation]]
+  * [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]]
