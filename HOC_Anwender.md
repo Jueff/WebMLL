@@ -1,9 +1,17 @@
-Datei-Version: 1.314 (2026-12-29) - HOC_Anwender.md
-Stand: Version 7.14
+Datei-Version: 1.315 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.15
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.15 (2026-12-30): Änderungs-ZIP über das Menü einspielen
+
+Neue Funktionen:
+- „Hilfe → Update Testversion“ nimmt als eigenen Link oder als Datei auch eine Änderungs-ZIP an, zum Beispiel Aenderungen_seit_Stand_7.13_Stand_7.14.zip. Das Programm prüft, ob sie zur installierten Version passt.
+
+Korrekturen:
+- Wer eine Änderungs-ZIP von Hand entpackt, bekommt nicht mehr die Meldung, dass nicht alle Dateien zur Version passen.
 
 ## Version 7.14 (2026-12-29): LichtMaschine Pro am Raspberry Pi
 

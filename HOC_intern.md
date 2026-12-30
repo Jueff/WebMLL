@@ -1,5 +1,5 @@
-Datei-Version: 1.323 (2026-12-29) - HOC_intern.md
-Stand: Version 7.14
+Datei-Version: 1.324 (2026-12-30) - HOC_intern.md
+Stand: Version 7.15
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,41 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.15 (2026-12-30): Änderungs-ZIPs über das Update-Menü
+
+**Anlass.** Ein Tester (Raspberry Pi 400) hat `Aenderungen_seit_Stand_7.13_Stand_7.14.zip` von Hand entpackt. 7.14 lief danach, oben auf der Seite stand aber „Nicht alle Dateien passen zur Version 7.14“ mit „andere Größe“ für jede geänderte Datei. Harold: „Update Testversion“ mit eigenem Link soll auch die Änderungs-ZIPs annehmen.
+
+**Ursache der Meldung.** `release_manifest.json` im Ordner `python` stammte noch vom Vollpaket 7.13. Der Vergleich beim Start meldete deshalb gerade die richtig eingespielten Dateien.
+
+**Umsetzung.**
+- Änderungs-ZIPs enthalten ab 7.15 `aenderungen_manifest.json` (Ausgangsversion, Version, Prüfsummen, entfallene Dateien). `tools/aenderungs_zips.py` schreibt sie, entfallene Dateien kommen über `--geloescht` dazu.
+- Änderungs-ZIPs bis 7.14 haben keine Prüfliste. Bei ihnen kommt die Ausgangsversion aus dem Dateinamen oder dem Link. Ist sie nicht erkennbar, wird nichts eingespielt.
+- Vor dem Einspielen: Die installierte Version muss mindestens die Ausgangsversion und darf nicht neuer als die ZIP sein. Zusätzlich müssen danach alle Dateien die Mindestversionen aus `REQUIRED_FILES` erreichen.
+- Es läuft derselbe Weg wie beim vollständigen Release (Sicherung, Journal, alles oder nichts). HOC-Dateien und Wiki-Seiten werden nicht installiert. Gelöscht wird nur, was die ZIP nennt und ein früheres Update installiert hat.
+- `release_manifest.json` der Installation wird nachgeführt, der Vergleich beim Start stimmt danach. In den Zwischenspeicher für `repair.py` kommt eine Änderungs-ZIP nicht, `repair.py` braucht ein vollständiges Release.
+- Gehört `release_manifest.json` zu einer anderen Version als `webmobaledlib.py`, meldet der Start nur noch fehlende Dateien. Zu alte Dateien meldet weiter der Vergleich mit `REQUIRED_FILES`.
+
+**Einschränkung.** Die Annahme steckt im Programm selbst: Erst ab 7.15 lässt sich eine Änderungs-ZIP über das Menü einspielen, 7.15 selbst noch nicht.
+
+**Prüfung.** Unter Linux mit echten Ständen nachgestellt: die beiden ausgelieferten 7.14-ZIPs auf 7.13, die kumulative 7.14-ZIP auf 6.77, die 7.15-ZIPs auf 6.77, 7.13 und 7.14. Danach stimmen alle Dateien mit dem Repository überein, die Prüfliste passt, von 6.77 aus werden die 18 entfallenen Dateien gelöscht. Im Browser mit einer Test-ZIP (Datei auswählen) eingespielt. Gesamtlauf ohne Firmware-Build-Test: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). **Nicht geprüft:** Windows, Raspberry Pi, Neustart nach dem Einspielen, Download über einen echten Link.
+
+**Neue Punkte für die Checkliste:**
+- Hilfe → Update Testversion, ZIP-Datei auf diesem Rechner: Eine passende Änderungs-ZIP zeigt die Liste der Dateien, lässt sich einspielen, und nach dem Neustart steht oben keine Meldung.
+- Dasselbe mit einem eigenen Link auf eine Änderungs-ZIP.
+- Eine Änderungs-ZIP, die auf einer neueren als der installierten Version aufsetzt: verständliche Meldung, nichts verändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_update.py` | 1.21 | Änderungs-ZIPs erkennen, prüfen, einspielen |
+| `_web/main/update.py` | 1.05 | Texte, Name der eigenen Quelle weitergeben |
+| `release_tools.py` | 1.11 | Prüfliste der Änderungs-ZIP, Vergleich beim Start |
+| `csv/Languages.csv` | | sechs neue Texte |
+| `test_update_aenderungs_zip.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.15 | VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md` | 7.15 | Abschnitt 7.1a |
+| `../tools/aenderungs_zips.py` | 1.03 | Prüfliste, `--geloescht` |
+| `../wiki/webmobaledlib/aktualisieren.txt` | 1.08 | Änderungs-ZIP |
 
 ## 7.14 (2026-12-29): LichtMaschine Pro an USB unter Linux verbinden
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-28) - web_update.py
+# Datei-Version: 1.21 (2026-12-30) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.20
-# Last Update:    2026-12-28
+# Version:        1.21
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an (nur die seit einer Version geänderten Dateien). Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 452: Meldungen mit Umlauten, alle Meldungen übersetzt. Zeilen mit '# v1.20'
 #   1.11  2026-11-08  Das Update loescht keine Datei mehr, die das neue Release in anderer Schreibweise enthaelt und die auf diesem Rechner dieselbe Datei ist (Windows und macOS: ampel.png und Ampel.png sind eine Datei); vorher fehlten danach die neu geschriebenen Dateien (Symbole), das Programm meldete sie als fehlend (fruehere Versionen ohne Eintrag)
 #   1.12  2026-11-09  Testversion: Die Liste der Releases von GitHub (release_entries, available_releases, release_choices) fuer die Auswahl der Version im Dialog; newest_release liest die Antwort ueber _fetch_releases_json
@@ -32,11 +33,14 @@ Alarm geschlagen haben) arbeitet dieses Update gezielt:
     Passwort-Datei, Sicherungen der Tabellen. Auch wenn ein ZIP solche Dateien enthaelt, werden sie nicht installiert.
   - Pruefungen am ZIP: nur HTTPS (ausser mit MLL_UPDATE_URL), Groessenbegrenzung, keine Pfade nach aussen ("..", absolute Pfade, Laufwerke),
     keine Verknuepfungen, es muss den Ordner python mit webmobaledlib.py und _web enthalten. Aus dem ZIP wird nichts ausgefuehrt.
+  - Statt eines vollstaendigen Release geht auch eine Aenderungs-ZIP (tools/aenderungs_zips.py): nur die seit einer Version geaenderten Dateien. Sie muss zur
+    installierten Version passen, geloescht wird nur, was sie als entfallen nennt, und die Pruefliste der Installation wird nachgefuehrt.
 """
 from __future__ import annotations
 
 import fnmatch
 import hashlib
+import io  # v1.21
 import json
 import logging
 import os
@@ -99,6 +103,10 @@ class Release:
     ignored: list = field(default_factory=list)  # geschuetzte Dateien im ZIP (werden nicht installiert)
     hashes: dict = field(default_factory=dict)  # relativer Pfad -> SHA-256
     manifest: dict = field(default_factory=dict)  # Pruefliste des Releases (release_manifest.json), leer: keine  # v1.02
+    patch_base: str = ""                         # Aenderungs-ZIP: Version, auf der sie aufsetzt; leer: vollstaendiges Release  # v1.21
+    deleted: list = field(default_factory=list)  # Aenderungs-ZIP: seit patch_base entfallene Dateien  # v1.21
+    generated: dict = field(default_factory=dict)  # Dateien, die nicht im ZIP stehen, sondern hier erzeugt werden: relativer Pfad -> Inhalt  # v1.21
+    tracked: dict = field(default_factory=dict)  # Aenderungs-ZIP: alle Dateien der Installation nach dem Update: relativer Pfad -> SHA-256  # v1.21
 
 
 @dataclass
@@ -401,7 +409,9 @@ def _clean_name(name: str) -> str:
     return "/".join(parts)
 
 
-def open_release(zip_path: str) -> Release:
+def open_release(zip_path: str, source_name: str = "") -> Release:  # v1.21
+    """ZIP pruefen: ein vollstaendiges Release oder eine Aenderungs-ZIP. source_name: Dateiname oder Link, nennt bei einer Aenderungs-ZIP ohne
+    Pruefliste (bis 7.14) die Ausgangsversion."""  # v1.21
     if not zipfile.is_zipfile(zip_path):
         # raise UpdateError("Die geladene Datei ist kein ZIP (falsche Adresse oder kein Release vorhanden?).")  # v1.20 (entfallen)
         raise UpdateError(tr("Die geladene Datei ist kein ZIP (falsche Adresse oder kein Release vorhanden?)."))  # v1.20
@@ -423,6 +433,10 @@ def open_release(zip_path: str) -> Release:
             names[_clean_name(info.filename)] = info.filename
         for root_file in ROOT_FILES:  # v1.15: START_HIER.txt liegt im obersten Ordner des ZIP (neben python) und gehoert nicht zur Installation
             names.pop(root_file, None)  # v1.15
+        patch_info = _read_patch_info(zf, names, source_name)  # v1.21
+        if patch_info is not None:                                     # Anleitungen, Wiki-Seiten und HOC-Dateien liegen neben python und werden nicht installiert  # v1.21
+            names = {n: original for n, original in names.items() if n.startswith("python/")}  # v1.21
+            rel.patch_base = patch_info["base"]  # v1.21
         prefix = "python/" if all(n.startswith("python/") for n in names) else ""  # v1.15
         for clean, original in names.items():
             relpath = clean[len(prefix):]
@@ -432,7 +446,8 @@ def open_release(zip_path: str) -> Release:
                 rel.ignored.append(relpath)
             else:
                 rel.entries[relpath] = original
-        if "webmobaledlib.py" not in rel.entries or not any(r.startswith("_web/") for r in rel.entries):
+        # if "webmobaledlib.py" not in rel.entries or not any(r.startswith("_web/") for r in rel.entries):  # v1.21 (entfallen)
+        if "webmobaledlib.py" not in rel.entries or not (rel.patch_base or any(r.startswith("_web/") for r in rel.entries)):  # v1.21
             # raise UpdateError("Das ZIP enthaelt nicht den Ordner python mit webmobaledlib.py und _web.")  # v1.20 (entfallen)
             raise UpdateError(tr("Das ZIP enthält nicht den Ordner python mit webmobaledlib.py und _web."))  # v1.20
         for relpath, original in rel.entries.items():
@@ -443,8 +458,101 @@ def open_release(zip_path: str) -> Release:
             rel.hashes[relpath] = digest.hexdigest()
         matches = re.findall(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)  # v1.17: die letzte Zeile gilt (wie beim Start)
         rel.version = matches[-1].decode("utf-8", "replace") if matches else "?"  # v1.17
-        _check_manifest(zf, rel)  # v1.02
+        # _check_manifest(zf, rel)  # v1.02  # v1.21 (entfallen)
+        if patch_info is not None:  # v1.21
+            _check_patch(rel, patch_info)  # v1.21
+        else:  # v1.21
+            _check_manifest(zf, rel)  # v1.02  # v1.21
     return rel
+
+
+# ------------------------------------------------------------------ Aenderungs-ZIP (nur die seit einer Version geaenderten Dateien)
+def _read_patch_info(zf, names: dict, source_name: str):  # v1.21
+    """Pruefliste einer Aenderungs-ZIP (aenderungen_manifest.json) oder None, wenn das ZIP keine Aenderungs-ZIP ist. Aenderungs-ZIPs bis 7.14 haben keine
+    Pruefliste: dort steht die Ausgangsversion im Dateinamen (Aenderungen_seit_Stand_7.13_Stand_7.14.zip)."""  # v1.21
+    if "python/" + release_tools.MANIFEST_NAME in names or release_tools.MANIFEST_NAME in names:      # vollstaendiges Release  # v1.21
+        return None
+    if release_tools.PATCH_NAME in names:  # v1.21
+        try:
+            return release_tools.parse_patch_info(zf.read(names[release_tools.PATCH_NAME]))  # v1.21
+        except ValueError as ex:  # v1.21
+            raise UpdateError(tr('{ex} Es wurde nichts verändert.', ex=ex)) from ex  # v1.21
+    if "python/webmobaledlib.py" not in names or os.environ.get("MLL_UPDATE_ALLOW_NO_MANIFEST") == "1":  # v1.21
+        return None
+    base = release_tools.patch_base(source_name)  # v1.21
+    if not base:  # v1.21
+        raise UpdateError(tr("Das ZIP enthält keine Prüfliste. Es ist kein vollständiges Release, und die Ausgangsversion ist nicht erkennbar. Eine Änderungs-ZIP bis Version 7.14 muss ihren ursprünglichen Namen haben, zum Beispiel Aenderungen_seit_Stand_7.13_Stand_7.14.zip. Es wurde nichts verändert."))  # v1.21
+    return {"base": base}  # v1.21
+
+
+def _check_patch(rel: Release, info: dict) -> None:  # v1.21
+    """Dateien der Aenderungs-ZIP mit ihrer Pruefliste vergleichen und die entfallenen Dateien uebernehmen"""  # v1.21
+    if "files" not in info:                                            # Aenderungs-ZIP bis 7.14: nur der Dateiname, die CRC der Dateien ist schon geprueft  # v1.21
+        return
+    listed = {name: meta for name, meta in info["files"].items() if not is_protected(name)}  # v1.21
+    missing, extra = sorted(set(listed) - set(rel.entries)), sorted(set(rel.entries) - set(listed))  # v1.21
+    differs = sorted(r for r in set(listed) & set(rel.entries) if rel.hashes[r] != listed[r].get("sha256"))  # v1.21
+    if missing or extra or differs:  # v1.21
+        parts = [tr("fehlt: {datei}", datei=r) for r in missing[:3]] + [tr("Inhalt weicht ab: {datei}", datei=r) for r in differs[:3]] + [tr('nicht in der Prüfliste: {r}', r=r) for r in extra[:3]]  # v1.21
+        raise UpdateError(tr('Das ZIP stimmt nicht mit seiner Prüfliste überein ({fehlen} fehlen, {abweichend} weichen ab, {zusaetzlich} zusätzlich): {examples}. Es ist unvollständig oder beschädigt. Es wurde nichts verändert.', fehlen=len(missing), abweichend=len(differs), zusaetzlich=len(extra), examples="; ".join(parts)))  # v1.21
+    if info.get("version") != rel.version:  # v1.21
+        raise UpdateError(tr('Die Version der Prüfliste ({pruefliste}) und die von webmobaledlib.py ({version}) sind verschieden. Es wurde nichts verändert.', pruefliste=info.get('version'), version=rel.version))  # v1.21
+    rel.deleted = [name for name in (_clean_name(d) for d in info["deleted"]) if name and name not in rel.entries]  # v1.21
+
+
+def _check_patch_fits(project_dir: str, release: Release, version_old: str) -> None:  # v1.21
+    """Passt die Aenderungs-ZIP zur installierten Version? Sie muss mindestens die Ausgangsversion haben und darf nicht neuer sein. Danach muessen alle Dateien
+    die Mindestversionen aus REQUIRED_FILES erreichen (so faellt auch eine unvollstaendige Installation auf)."""  # v1.21
+    base, key_old, key_new = (release_tools.version_key(v) for v in (release.patch_base, version_old, release.version))  # v1.21
+    if key_old and base and key_old < base:  # v1.21
+        raise UpdateError(tr("Diese Änderungs-ZIP setzt auf Version {basis} auf, installiert ist {alt}. Bitte eine Änderungs-ZIP nehmen, die auf Ihrer oder einer älteren Version aufsetzt, oder ein vollständiges Release. Es wurde nichts verändert.", basis=release.patch_base, alt=version_old))  # v1.21
+    if key_old and key_new and key_new < key_old:  # v1.21
+        raise UpdateError(tr("Diese Änderungs-ZIP führt zu Version {neu}, installiert ist schon die neuere Version {alt}. Zurück auf eine ältere Version geht nur mit einem vollständigen Release. Es wurde nichts verändert.", neu=release.version, alt=version_old))  # v1.21
+    with zipfile.ZipFile(release.path) as zf:  # v1.21
+        required = release_tools.required_files(zf.read(release.entries["webmobaledlib.py"]).decode("utf-8", "replace"))  # v1.21
+        old = []  # v1.21
+        for relpath, wanted in sorted(required.items()):  # v1.21
+            try:
+                if relpath in release.entries:  # v1.21
+                    head = zf.read(release.entries[relpath])[:4096]  # v1.21
+                else:  # v1.21
+                    with open(os.path.join(project_dir, *relpath.split("/")), "rb") as fh:  # v1.21
+                        head = fh.read(4096)  # v1.21
+            except OSError:  # v1.21
+                head = b""  # v1.21
+            if release_tools._tuple(release_tools.file_version(head)) < release_tools._tuple(wanted):  # v1.21
+                old.append(relpath)  # v1.21
+    if old:  # v1.21
+        raise UpdateError(tr("Die Änderungs-ZIP reicht für diese Installation nicht aus: {anzahl} Dateien wären danach zu alt oder fehlen ({beispiele}). Bitte die Änderungs-ZIP mit der ältesten Ausgangsversion oder ein vollständiges Release nehmen. Es wurde nichts verändert.", anzahl=len(old), beispiele=", ".join(old[:3])))  # v1.21
+
+
+def _patched_manifest(project_dir: str, release: Release, installed: dict, version_old: str, deleted: list) -> dict:  # v1.21
+    """Pruefliste der Installation (release_manifest.json) nach dem Einspielen der Aenderungs-ZIP. Gehoert die vorhandene zu einer anderen Version als das
+    Programm (Dateien von Hand eingespielt), gilt fuer die uebrigen Dateien der Stand auf der Festplatte."""  # v1.21
+    files = dict(installed["files"])  # v1.21
+    if installed.get("version") != version_old:  # v1.21
+        for relpath in files:  # v1.21
+            local = os.path.join(project_dir, *relpath.split("/"))  # v1.21
+            if os.path.isfile(local) and not is_volatile(relpath):  # v1.21
+                files[relpath] = {"sha256": sha256_file(local), "size": os.path.getsize(local)}  # v1.21
+    for relpath in deleted:  # v1.21
+        files.pop(relpath, None)  # v1.21
+    with zipfile.ZipFile(release.path) as zf:  # v1.21
+        for relpath, original in release.entries.items():  # v1.21
+            files[relpath] = {"sha256": release.hashes[relpath], "size": zf.getinfo(original).file_size}  # v1.21
+    return dict(installed, version=release.version, files=files, file_count=len(files))  # v1.21
+
+
+def _add_manifest(project_dir: str, release: Release, plan: Plan, installed: dict) -> None:  # v1.21
+    """Die Pruefliste der Installation gehoert zum Plan der Aenderungs-ZIP: ohne sie meldet der naechste Start Dateien mit anderer Groesse"""  # v1.21
+    manifest = _patched_manifest(project_dir, release, installed, plan.version_old, plan.delete)  # v1.21
+    if manifest == installed:  # v1.21
+        return
+    name = release_tools.MANIFEST_NAME  # v1.21
+    data = json.dumps(manifest, indent=0, sort_keys=True).encode("utf-8")  # v1.21
+    release.generated[name] = data  # v1.21
+    release.hashes[name] = hashlib.sha256(data).hexdigest()  # v1.21
+    plan.changed.append(name)  # v1.21
 
 
 def _check_manifest(zf, rel: Release) -> None:  # v1.02
@@ -476,6 +584,8 @@ def _check_manifest(zf, rel: Release) -> None:  # v1.02
 # ------------------------------------------------------------------ Plan
 def make_plan(project_dir: str, release: Release, version_old: str, manifest: dict | None = None) -> Plan:
     manifest = read_manifest() if manifest is None else manifest
+    if release.patch_base:  # v1.21
+        _check_patch_fits(project_dir, release, version_old)  # v1.21
     known = dict(manifest.get("files", {}))  # v1.02
     installed = release_tools.load_installed_manifest(project_dir)               # Pruefliste der installierten Version (aus dem Release, auch beim ersten Update dieses Verfahrens)  # v1.02
     if installed:  # v1.02
@@ -497,11 +607,19 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
         if relpath in known and known[relpath] != local_hash:
             plan.local_modified.append(relpath)
     release_lower = {name.lower(): name for name in release.entries}  # v1.11
-    for relpath in sorted(known):
+    # for relpath in sorted(known):  # v1.21 (entfallen)
+    for relpath in sorted(set(known) & set(release.deleted) if release.patch_base else known):      # Aenderungs-ZIP: nur, was sie ausdruecklich als entfallen nennt  # v1.21
         if relpath not in release.entries and not is_protected(relpath) and not is_volatile(relpath) and os.path.isfile(os.path.join(project_dir, *relpath.split("/"))) \
                 and not same_file_other_spelling(project_dir, relpath, release_lower):  # v1.11
             plan.delete.append(relpath)
-    if known:                                                                      # Schutz vor einem unvollstaendigen oder falschen ZIP  # v1.02
+    if release.patch_base:  # v1.21
+        plan.first_update = False                               # der Hinweis dazu gilt nur fuer ein vollstaendiges Release  # v1.21
+        plan.confirm_delete = plan.many_deletes  # v1.21
+        if installed:  # v1.21
+            _add_manifest(project_dir, release, plan, installed)  # v1.21
+        release.tracked = {name: digest for name, digest in {**known, **release.hashes}.items() if name not in plan.delete}  # v1.21
+    # if known:                                                                      # Schutz vor einem unvollstaendigen oder falschen ZIP  # v1.02  # v1.21 (entfallen)
+    elif known:                                                                    # Schutz vor einem unvollstaendigen oder falschen ZIP  # v1.02  # v1.21
         if len(release.entries) < MIN_RATIO_KNOWN * len(known):  # v1.02
             raise UpdateError(tr('Das ZIP enthält nur {anzahl} Dateien, die installierte Version hat {installiert}. Es ist unvollständig oder gehört nicht zu diesem Programm. Es wurde nichts verändert.', anzahl=len(release.entries), installiert=len(known)))  # v1.08
         if len(plan.delete) > MAX_DELETE:  # v1.02
@@ -512,9 +630,11 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
     return plan
 
 
-def prepare(zip_path: str, project_dir: str, version_old: str):
-    """ZIP pruefen und mit dem installierten Stand vergleichen (laeuft in einem Hintergrund-Thread)"""
-    release = open_release(zip_path)
+# def prepare(zip_path: str, project_dir: str, version_old: str):  # v1.21 (entfallen)
+def prepare(zip_path: str, project_dir: str, version_old: str, source_name: str = ""):  # v1.21
+    """ZIP pruefen und mit dem installierten Stand vergleichen (laeuft in einem Hintergrund-Thread). source_name: Dateiname oder Link der eigenen Quelle"""  # v1.21
+    # release = open_release(zip_path)  # v1.21 (entfallen)
+    release = open_release(zip_path, source_name)  # v1.21
     return release, make_plan(project_dir, release, version_old)
 
 
@@ -557,7 +677,8 @@ def _write_one(zf, release: Release, project_dir: str, relpath: str) -> None:  #
         mode = _target_mode(local, relpath)  # v1.03
         os.makedirs(os.path.dirname(local), exist_ok=True)  # v1.03
         digest = hashlib.sha256()  # v1.03
-        with zf.open(release.entries[relpath]) as src, open(tmp, "wb") as out:  # v1.03
+        # with zf.open(release.entries[relpath]) as src, open(tmp, "wb") as out:  # v1.03  # v1.21 (entfallen)
+        with (io.BytesIO(release.generated[relpath]) if relpath in release.generated else zf.open(release.entries[relpath])) as src, open(tmp, "wb") as out:  # v1.21
             for chunk in iter(lambda: src.read(65536), b""):  # v1.03
                 digest.update(chunk)  # v1.03
                 out.write(chunk)  # v1.03
@@ -684,10 +805,13 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
                 recover.clear_journal(project_dir)  # v1.03
             raise  # v1.03
         recover.clear_journal(project_dir)  # v1.03
-    write_manifest(release.version, dict(release.hashes))  # v1.03
+    # write_manifest(release.version, dict(release.hashes))  # v1.03  # v1.21 (entfallen)
+    write_manifest(release.version, dict(release.tracked or release.hashes))  # v1.21
     _prune_backups()
     try:  # v1.03
-        cache_release(release.path, release.version)  # v1.03
+        # cache_release(release.path, release.version)  # v1.03  # v1.21 (entfallen)
+        if not release.patch_base:                              # repair.py braucht ein vollstaendiges Release  # v1.21
+            cache_release(release.path, release.version)  # v1.03  # v1.21
     except OSError:  # v1.03
         logger.warning("Das Release konnte nicht zwischengespeichert werden", exc_info=True)  # v1.03
     logger.info("Update auf %s: %d geschrieben, %d geloescht, Sicherung %s", release.version, len(result.written), len(result.deleted), result.backup or "-")  # v1.03

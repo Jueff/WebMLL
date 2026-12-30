@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-28) - update.py
+# Datei-Version: 1.05 (2026-12-30) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.04
-# Last Update:    2026-12-28
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an: Texte, Name der eigenen Quelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Neustart fragt nach, wenn noch ein Vorgang läuft. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 449: Hinweis zum gescheiterten Neustart in der eingestellten Sprache. Zeilen mit '# v1.03'
 #   1.02  2026-12-27  Issue 356: Temp-Ordner der drei Logdateien ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.02'
@@ -309,7 +310,8 @@ class Update:
                         decision.set_result({"custom": True, "file": True, "tag": name, "name": name, "prerelease": False, "date": "", "url": ""})  # v3.95
                 upload = ui.upload(on_upload=on_zip, auto_upload=True, max_files=1, label=tr("ZIP-Datei hierher ziehen oder zum Auswählen klicken")).classes("w-full").props('accept=".zip"')  # v3.95
                 upload.bind_visibility_from(picker, "value", backward=lambda v: v == "file")  # v3.95
-                ui.label(tr("Eine eigene Quelle wird wie webmobaledlib.zip behandelt und muss dasselbe Format und denselben Inhalt haben (Ordner python, Prüfliste). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v3.95
+                # ui.label(tr("Eine eigene Quelle wird wie webmobaledlib.zip behandelt und muss dasselbe Format und denselben Inhalt haben (Ordner python, Prüfliste). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v3.95  # v1.05 (entfallen)
+                ui.label(tr("Möglich sind ein vollständiges Release (webmobaledlib.zip) oder eine Änderungs-ZIP, die zur installierten Version passt (Aenderungen_seit_Stand_…zip). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v1.05
 
             def load_selected():  # v3.95
                 if decision.done():  # v3.95
@@ -373,7 +375,9 @@ class Update:
                     await run.io_bound(wu.download, url, zip_path, download_progress)  # v2.59
                 shared.update(done=0, total=0, text="")
                 status.set_text("Die Dateien werden mit dem installierten Stand verglichen ...")
-                work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version)
+                # work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version)  # v1.05 (entfallen)
+                custom_name = work["source"]["tag"] if work["source"] and work["source"].get("custom") else ""  # v1.05
+                work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version, custom_name)  # v1.05
             except wu.UpdateError as ex:
                 finish(str(ex), error=True)
                 return
@@ -410,7 +414,10 @@ class Update:
             if plan.ignored:
                 notes.append(tr('Persönliche Dateien im ZIP werden ignoriert: ') + ", ".join(plan.ignored))  # v2.20
             notes.append("Vor dem Ersetzen werden die Tabellen gesichert. Konfiguration, Passwort und Protokolle bleiben unverändert.")
-            if work["source"] and work["source"].get("custom"):  # v3.95
+            # if work["source"] and work["source"].get("custom"):  # v3.95  # v1.05 (entfallen)
+            if work["release"].patch_base:  # v1.05
+                notes.append(tr("Das ist eine Änderungs-ZIP: Sie enthält nur die Dateien, die sich seit Version {basis} geändert haben. Sie passt zur installierten Version.", basis=work["release"].patch_base))  # v1.05
+            elif work["source"] and work["source"].get("custom"):  # v3.95  # v1.05
                 notes.append(tr("Die ZIP-Datei stammt aus einer Quelle, die Sie angegeben haben. Sie wird wie webmobaledlib.zip behandelt. Die Prüfliste und die Prüfsummen werden geprüft."))  # v3.95
             elif work["source"]:  # v2.59
                 notes.append(tr('Das ist eine Testversion und kann Fehler enthalten. Das normale Update (Hilfe → Update MobaLedLib Studio …) lädt nur das letzte fertige Release.'))  # v2.59  # v5.09

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Das Programm aktualisieren ======
-//Seitenstand 1.07 (2026-12-26), gilt für Version 6.82//
+//Seitenstand 1.08 (2026-12-30), gilt für Version 7.15//
 
 Neue Versionen bringen neue Funktionen und beheben Fehler. Was sich geändert hat, steht unter [[anleitungen:mobaledlibstudio:aenderungen|Was ist neu?]]. Das Programm **aktualisiert sich selbst**: Du musst nichts von Hand kopieren. **Deine Tabellen und Einstellungen bleiben erhalten**, weil sie nicht im Programmordner liegen, sondern im **Datenordner** (siehe unten).
 
@@ -74,6 +74,7 @@ Mit **Hilfe → Update Testversion …** lädst du eine Version von GitHub, **di
   - Releases, deren Name oder Tag mit **test** beginnt (zum Beispiel //test1//), sind **Tests des Entwicklers**. Sie stehen **am Ende der Liste** (höchstens fünf), sind **nie vorgewählt** und tragen den Zusatz **Entwicklertest**. So installiert kein Tester sie aus Versehen; wer einen solchen Test braucht, wählt ihn gezielt aus.
   - Wählst du eine **ältere** Version, erscheint die rote Warnung (siehe oben) und der Standardknopf bleibt **Abbrechen**. Einstellungen und Dateien können sich beim Zurückgehen ändern; deine Tabellen werden vorher gesichert.
   * Statt einer Version von GitHub kannst du auch einen **eigenen Link (https) zu einer ZIP-Datei** angeben oder eine **ZIP-Datei auf dem Rechner auswählen** (seit 3.95). Die Datei wird wie webmobaledlib.zip geprüft und installiert. Das geht auch, wenn GitHub nicht erreichbar ist.
+  * Als eigene Quelle geht seit 7.15 auch eine **Änderungs-ZIP**, zum Beispiel //Aenderungen_seit_Stand_7.13_Stand_7.14.zip//. Die erste Zahl ist die Version, die du **mindestens** installiert haben musst, die zweite die neue Version. Passt die Datei nicht zu deiner Version, sagt das Programm das und ändert nichts. Lass den Dateinamen so, wie er ist.
   * Ohne Netz, hinter einem Proxy oder bei zu vielen Abfragen (GitHub erlaubt 60 je Stunde) steht eine Meldung im Fenster. Es wird nichts verändert.
 
 ===== Das Programm startet nach einem Update nicht mehr? =====
