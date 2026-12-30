@@ -1,12 +1,16 @@
-# Datei-Version: 1.21 (2026-12-30) - web_timeline.py
+# Datei-Version: 1.22 (2026-12-30) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.21
-# Last Update: 2026-12-30
+# Version: 1.22
+# Last Update:    2026-12-30
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.22 2026-12-30 Eigene Bild-, Beschreibungs- und Layoutfunktionen mit dem aktuellen Export-Hinweis aus main zusammenführen.
 #   1.21  2026-12-30  Issue 519: Hinweis zur Kanalzahl nach dem Export. Zeilen mit '# v1.21'
+#   1.22 2026-12-30 Foto-Symbol unter Bezeichnung; je Spalte Bild einfügen und nachfolgende Bilder gemeinsam verschieben.
+#   1.22 2026-12-30 Eigene Beschreibungen formatiert anzeigen und mit Fett, Kursiv, Unterstreichen und Listen bearbeiten.
+#   1.22 2026-12-28 Beschreibung als getrennten Inhaltsbereich für die volle Editorbreite bereitstellen.
 #   1.20 2026-12-28 Standardhilfe: Dauer ohne Einheit gilt als ms
 #   1.19 2026-12-27 moosbewohner: Beschreibung im Editor unter den Einstellungen anordnen; Bearbeitung und aufgeklappten Zustand erhalten.
 #   1.19 2026-12-26 moosbewohner: Versehentlichen zweiten Editor-Aufbau beim Einbau der Sicherungsfunktion entfernen.
@@ -32,7 +36,6 @@
 #   1.03 2026-12-04 moosbewohner: Gelieferte Timeline-Symbole als unveränderte Bilddatei, linker/rechter Ausschnitt.
 #   1.02 2026-12-04 moosbewohner: Test-Werkzeugleiste mit sechs Timeline-Aktionen und ursprünglicher Bedienung.
 #   1.01 2026-12-04 moosbewohner: Bilder wie bisher unter Spalten 2, 4, 6 usw. verankert; gemeinsamer horizontaler Bildlauf.
-#   1.00 2026-12-04 moosbewohner: Timeline v37 an die originale Pattern-Arbeitsmappe angebunden.
 from copy import deepcopy  # v1.00
 from functools import partial  # v1.04
 from pathlib import Path  # v1.02
@@ -94,6 +97,12 @@ TIMELINE_DESCRIPTION_PARTS = (  # v1.19
 
 def default_timeline_description():  # v1.19
     return "\n\n".join(tr(part) for part in TIMELINE_DESCRIPTION_PARTS)  # v1.19
+
+def description_editor_html(text):  # v1.22
+    """Bestehende Markdown- und Textbeschreibungen für den visuellen Editor aufbereiten."""  # v1.22
+    import markdown2  # v1.22: gehört bereits zu den Abhängigkeiten von NiceGUI.
+    return str(markdown2.markdown(str(text or ''),extras=['fenced-code-blocks','tables','break-on-newline']))  # v1.22
+
 
 def timeline_description(text):  # v1.19
     shown=shown_description(text)  # v1.19: Die vorhandene Erkennung lädt auch die Excel-Standardtexte.
@@ -263,10 +272,12 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 
     def render_timeline_description(self):  # v1.19
         self.desc_expansion=ui.expansion(tr('Beschreibung'),icon='info',value=getattr(self,'_timeline_description_open',False),on_value_change=lambda e:setattr(self,'_timeline_description_open',bool(e.value))).classes('w-full timeline-description-panel')  # v1.19
-        with self.desc_expansion:  # v1.19
-            self.desc_help=ui.markdown('').classes('w-full text-sm timeline-description-help')  # v1.19
+        with self.desc_expansion,ui.column().classes('timeline-description-content w-full min-w-0 gap-2') as content:  # v1.22
+            self.desc_help=ui.markdown('',extras=['fenced-code-blocks','tables','break-on-newline']).classes('w-full text-sm timeline-description-help')  # v1.22
             self.desc_input=ui.textarea(value=timeline_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.19
             self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.19
+        content.bind_visibility_from(self.desc_expansion,'value')  # v1.22
+        return self.desc_expansion,content  # v1.22
 
     def update_description(self, ws=None):  # v1.09
         if not hasattr(self,'desc_input') or self.desc_input.is_deleted:return  # v1.19
@@ -277,10 +288,13 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         if shown!=self.desc_input.value:  # v1.14
             self.desc_input.set_value(shown)  # v1.14
         if hasattr(self,'desc_help'):  # v1.19
-            standard=shown==default_timeline_description()  # v1.19
-            self.desc_help.set_content(shown if standard else '')  # v1.19
-            self.desc_help.set_visibility(standard)  # v1.19
-            self.desc_input.set_visibility(not standard)  # v1.19
+            # standard=shown==default_timeline_description()  # v1.22 (entfallen)
+            # self.desc_help.set_content(shown if standard else '')  # v1.22 (entfallen)
+            self.desc_help.set_content(shown)  # v1.22: eigene Beschreibungen ebenfalls mit Formatierung anzeigen.
+            # self.desc_help.set_visibility(standard)  # v1.22 (entfallen)
+            # self.desc_input.set_visibility(not standard)  # v1.22 (entfallen)
+            self.desc_help.set_visibility(True)  # v1.22
+            self.desc_input.set_visibility(False)  # v1.22: als Modell für die bestehende Beschreibungsschnittstelle erhalten.
         if hasattr(self,'description_edit_button'):  # v1.09
             self.description_edit_button.set_enabled(self.page.is_data_sheet(ws or self.ws))  # v1.09
 
@@ -291,16 +305,22 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 #         initial=self.page.description(target)  # v1.09  # v1.14 (entfallen)
         # initial=shown_description(self.page.description(target))  # v1.14  # v1.19 (entfallen)
         initial=timeline_description(self.page.description(target))  # v1.19
+        initial_html=description_editor_html(initial)  # v1.22
         with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[800px] max-w-full'):  # v1.09
             ui.label(tr('Beschreibung bearbeiten')).classes('text-h6')  # v1.09
-            entry=ui.textarea(value=initial).props('outlined autofocus').classes('w-full').style('min-height:240px')  # v1.09
+            # entry=ui.textarea(value=initial).props('outlined autofocus').classes('w-full').style('min-height:240px')  # v1.22 (entfallen)
+            entry=ui.editor(value=initial_html).props('min-height=240px max-height=55vh').classes('w-full timeline-description-editor')  # v1.22
+            entry._props['toolbar']=[['bold','italic','underline','strike'],['unordered','ordered'],['undo','redo','removeFormat']]  # v1.22
+            entry._props['definitions']={key:{'tip':tr(label)} for key,label in (('bold','Fett'),('italic','Kursiv'),('underline','Unterstrichen'),('strike','Durchgestrichen'),('unordered','Aufzählung'),('ordered','Nummerierte Liste'),('undo','Rückgängig'),('redo','Wiederholen'),('removeFormat','Formatierung entfernen'))}  # v1.22
+            entry.update()  # v1.22
             with ui.row().classes('justify-end w-full'):  # v1.09
                 ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat').classes('mll-cancel')  # v1.09
                 ui.button(tr('Speichern'),on_click=lambda:dialog.submit(entry.value)).props('color=primary')  # v1.09
         text=await dialog  # v1.09
         web_dialogs.safe_delete(dialog)  # v1.09
 #         if text is not None and self.ws is target and target in self.page.workbook.sheets:  # v1.09  # v1.14 (entfallen)
-        if text is not None and text!=initial and self.ws is target and target in self.page.workbook.sheets:  # v1.14: unveraendert (auch die uebersetzte Standardbeschreibung): nichts speichern
+        # if text is not None and text!=initial and self.ws is target and target in self.page.workbook.sheets:  # v1.22 (entfallen)
+        if text is not None and text!=initial_html and self.ws is target and target in self.page.workbook.sheets:  # v1.22: ohne Änderung den ursprünglichen Beschreibungstext erhalten.
             await self.action(lambda ws:self.page.set_description(target,text) if ws is target else None)  # v1.09
 
 
@@ -638,42 +658,64 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 #         pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01  # v1.12 (entfallen)
         positions={web_pattgen.picture_url(path):column for path,column in picture_columns(self.page,self.ws).items()}  # v1.12
         pictures=picture_layout(self.shapes_payload(self.ws),columns=positions)  # v1.12
-        icon_size=80  # v1.05
-        icon_x=312+66*(1.5+2*len(pictures))-icon_size/2  # v1.05
-        if pictures:  # v1.05
-            icon_x=max(icon_x,max(p['x']+p['w'] for p in pictures)+24)  # v1.05
-        height=max([icon_size/web_toolbar.ICON_RATIO]+[p['h'] for p in pictures])  # v1.05
-        width=max(312+66*len(pattern.steps),icon_x+icon_size)  # v1.05
-        with ui.element('div').classes('mll-timeline-pictures').style(f'position:relative;margin-top:24px;width:{width}px;height:{height}px;flex-shrink:0'):  # v1.01
-            with ui.button(on_click=self.on_insert_picture).props(f'flat dense aria-label="{tr("Bild einfügen")}"').classes('mll-timeline-add-picture').style(f'position:absolute;left:{icon_x}px;top:0;width:{icon_size}px;height:{icon_size/web_toolbar.ICON_RATIO}px;padding:0;min-height:0') as add_picture:  # v1.05
-                ui.image('/mll_images_btn/Btn_Timeline_Picture.png').props('fit=contain no-spinner').style('width:100%;height:100%')  # v1.05
+        icon_size=80  # v1.22
+        icon_x=82+(230-icon_size)/2  # v1.22: mittig unter der Spalte Bezeichnung.
+        icon_height=icon_size/web_toolbar.ICON_RATIO+22  # v1.22
+        count=max(len(pattern.steps),max(positions.values(),default=0))  # v1.22
+        height=max([icon_height]+[p['h'] for p in pictures])  # v1.22
+        width=312+66*count  # v1.22
+        target=self.ws  # v1.22
+        with ui.element('div').classes('mll-timeline-pictures').style(f'position:relative;margin-top:24px;width:{width}px;height:{height}px;flex-shrink:0'):  # v1.22
+            for column in range(1,count+1):  # v1.22
+                with ui.element('div').classes('timeline-picture-slot').props(f'data-picture-column={column}').style(f'position:absolute;left:{312+66*(column-1)}px;top:0;width:66px;height:100%;z-index:0;cursor:context-menu'):  # v1.22
+                    self.picture_slot_menu(column,target)  # v1.22
+                # Der Bildbereich bleibt leer; das Kontextmenü öffnet sich erst beim Rechtsklick.  # v1.22
+            with ui.button(on_click=self.on_insert_picture).props(f'flat dense stack no-caps aria-label="{tr("Bild einfügen")}"').classes('mll-timeline-add-picture').style(f'position:absolute;left:{icon_x}px;top:0;width:{icon_size}px;height:{icon_height}px;padding:0;min-height:0;z-index:2') as add_picture:  # v1.22
+                ui.image('/mll_images_btn/Btn_Timeline_Picture.png').props('fit=contain no-spinner').style(f'width:{icon_size}px;height:{icon_size/web_toolbar.ICON_RATIO}px')  # v1.22
+                ui.label(tr('Bild einfügen')).classes('timeline-picture-caption').style('font-size:12px;line-height:20px;white-space:nowrap')  # v1.22
             add_picture.tooltip(tr('Bild einfügen'))  # v1.05
             for pic in pictures:  # v1.01
                 x,w,h=pic['x'],pic['w'],pic['h']  # v1.01
                 shapes=sorted((shape for shape in self.page.pictures_of(self.ws) if getattr(shape,'Visible',True) is not False and web_pattgen.picture_url(str(shape.Name))==pic['url']),key=lambda shape:float(shape.Left))  # v1.04
                 occurrence=sum(1 for previous in pictures[:pictures.index(pic)] if previous['url']==pic['url'])  # v1.04
                 shape=shapes[occurrence] if occurrence<len(shapes) else None  # v1.04
-                with ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px').props('fit=contain no-spinner'):  # v1.04
+                with ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px;z-index:1').props('fit=contain no-spinner'):  # v1.22
                     if shape is not None:  # v1.04
                         with ui.context_menu():  # v1.04
                             column=positions[pic['url']]  # v1.12
                             occupied={value for url,value in positions.items() if url!=pic['url']}  # v1.12
+                            ui.menu_item(tr('Bild hier einfügen und nachfolgende verschieben'),on_click=partial(self.edit_picture,column=column,shift_following=True,sheet=target))  # v1.22
+                            ui.separator()  # v1.22
                             ui.menu_item(tr('Eine Spalte nach links'),on_click=partial(self.move_timeline_picture,shape,-1)).props('disable' if column<=1 or column-1 in occupied else '')  # v1.12
                             ui.menu_item(tr('Eine Spalte nach rechts'),on_click=partial(self.move_timeline_picture,shape,1)).props('disable' if column+1 in occupied else '')  # v1.12
+                            ui.menu_item(tr('Dieses und alle nachfolgenden Bilder nach rechts'),on_click=partial(self.move_timeline_picture,shape,1,following=True))  # v1.22
                             ui.separator()  # v1.12
                             ui.menu_item(tr('Bild ersetzen'),on_click=partial(self.edit_picture,shape))  # v1.04
                             ui.menu_item(tr('Bild löschen'),on_click=partial(self.remove_picture,shape))  # v1.04
 
-    async def move_timeline_picture(self,picture,direction):  # v1.12
+    def picture_slot_menu(self,column,target):  # v1.22
+        menu=ui.context_menu().props('no-focus')  # v1.22
+        menu.on('before-show',lambda:self.populate_picture_slot_menu(menu,column,target))  # v1.22
+        return menu  # v1.22
+
+    def populate_picture_slot_menu(self,menu,column,target):  # v1.22
+        if menu.is_deleted or self.ws is not target:return  # v1.22
+        occupied=column in picture_columns(self.page,target).values()  # v1.22
+        menu.clear()  # v1.22
+        with menu:  # v1.22
+            ui.menu_item(tr('Bild hier einfügen und nachfolgende verschieben') if occupied else tr('Bild einfügen'),on_click=partial(self.edit_picture,column=column,shift_following=occupied,sheet=target))  # v1.22
+
+    async def move_timeline_picture(self,picture,direction,following=False):  # v1.22
         if self.busy:return  # v1.12
         target=self.ws  # v1.12
-        await self.action(lambda ws:move_picture(self.page,ws,picture,direction) if ws is target else None)  # v1.12
+        await self.action(lambda ws:move_picture(self.page,ws,picture,direction,following=following) if ws is target else None)  # v1.22
 
     async def on_insert_picture(self):  # v1.04
         await self.edit_picture()  # v1.04
 
-    async def edit_picture(self, picture=None):  # v1.04
-        target=self.ws  # v1.04
+    async def edit_picture(self, picture=None, column=None, shift_following=False, sheet=None):  # v1.22
+        target=self.ws if sheet is None else sheet  # v1.22
+        if self.busy or self.ws is not target:return  # v1.22
         def worker(ws):  # v1.04
             if ws is not target:  # v1.04
                 return  # v1.04
@@ -681,7 +723,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 return  # v1.04
             path=web_dialogs.web_askopenfilename(title=tr('Bild ersetzen') if picture is not None else tr('Bild einfügen (PNG oder JPG)'),filetypes=[(tr('Bilder'),'*.png *.jpg *.jpeg')])  # v1.04
             if path and self.ws is target:  # v1.04
-                insert_picture(self.page,ws,path,replace=picture)  # v1.04
+                if not insert_picture(self.page,ws,path,replace=picture,column=column,shift_following=shift_following):  # v1.22
+                    raise ValueError(tr('Die gewählte Bildposition ist nicht mehr verfügbar. Bitte erneut versuchen.'))  # v1.22
         await self.action(worker)  # v1.04
 
     async def remove_picture(self, picture):  # v1.04

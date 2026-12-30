@@ -1,11 +1,12 @@
-# Datei-Version: 1.05 (2026-12-30) - timeline_bridge.py
+# Datei-Version: 1.06 (2026-12-30) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.05
+# Version: 1.06
 # Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.06 2026-12-30 Akzeptierte Zeitangaben vor der originalen Blattberechnung normalisieren; Betriebsarten-Erkennung aus main erhalten.
 #   1.05  2026-12-30  Issue 530: Betriebsarten, die mit | verknüpft sind, werden erkannt. Zeilen mit '# v1.05'
 #   1.04 2026-12-25 moosbewohner: Einmalige Originalberechnung ohne alte Grafikereignisse; Blattformatierung erhalten und Kompatibilitätsgrafik bei Bedarf nachladen.
 #   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): TIME_UNITS aus forms/pattern_params.py
@@ -16,7 +17,8 @@
 from dataclasses import asdict  # v1.00
 import json  # v1.00
 import re  # v1.00
-from _web.timeline_editor import Pattern, Step, Channel, StartChannel, PlaybackMode, GotoActivation  # v1.00
+# from _web.timeline_editor import Pattern, Step, Channel, StartChannel, PlaybackMode, GotoActivation  # v1.06 (entfallen)
+from _web.timeline_editor import Pattern, Step, Channel, StartChannel, PlaybackMode, GotoActivation, TimelineEditor  # v1.06
 
 PARAMETERS = {'start':3, 'channels':5, 'bits':6, 'minimum':7, 'maximum':8, 'inactive':9, 'name':22}  # v1.00
 FLAGS = {'hsv':'PM_HSV', 'ease':'PF_EASEINOUT', 'slow':'PF_SLOW', 'invert':'PF_INVERT_INP', 'no_off':'PF_NO_SWITCH_OFF'}  # v1.00
@@ -150,7 +152,8 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
             put(14,5,1 if pattern.graphic else 0)  # v1.00
             for i in range(max(len(pattern.steps),len(previous.steps))):  # v1.00
                 step=pattern.steps[i] if i<len(pattern.steps) else None  # v1.00
-                put(28,i+6,step.duration if step else '')  # v1.00
+                # put(28,i+6,step.duration if step else '')  # v1.06 (entfallen)
+                put(28,i+6,TimelineEditor.engine_duration(step.duration) if step else '')  # v1.06
                 put(47,i+6,step.goto if step else '')  # v1.00
                 for r in range(max(pattern.channels,previous.channels)):  # v1.00
                     value=step.values[r] if step and r<pattern.channels and r<len(step.values) else ''  # v1.00
