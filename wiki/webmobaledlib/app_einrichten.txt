@@ -1,17 +1,17 @@
 ====== MobaLedLib Studio als App einrichten ======
 
-//Seitenstand 1.03 (2026-12-30), gilt für Version 7.19//\\
+//Seitenstand 1.04 (2026-12-30), gilt für Version 7.20//\\
 //Author: Jürgen Winkler//
 
 MobaLedLib Studio läuft im Browser. Du kannst die Oberfläche als **App** einrichten: Sie bekommt dann ein eigenes Fenster ohne Adresszeile und ein eigenes Symbol. Das Programm selbst bleibt dabei dasselbe.
 
-Die App ist nur das Fenster. MobaLedLib Studio muss trotzdem gestartet sein, sonst zeigt die App eine Fehlerseite.
+Die App ist nur das Fenster, das Programm MobaLedLib Studio läuft im Hintergrund. Ist es nicht gestartet, zeigt die App ab Version 7.20 die Seite **MobaLedLib Studio läuft nicht**. Unter Windows startest du es dort mit dem Knopf **Starten** (siehe [[#app_an_die_taskleiste_anheften_windows|App an die Taskleiste anheften]]). Bis Version 7.19 erscheint die Fehlerseite des Browsers („Website nicht erreichbar“).
 
 ===== Überblick =====
 
   - App im Browser installieren
   - Beim Start öffnet das Programm diese App ab Version 7.19 von selbst. Nur wenn das nicht klappt, brauchst du die Variable ''MLL_BROWSER''.
-  - Wer mag: das Programm beim Anmelden automatisch starten
+  - Wer mag: die App an die Taskleiste anheften oder das Programm beim Anmelden automatisch starten
 
 ===== 1. App installieren =====
 
@@ -132,7 +132,30 @@ Du kannst dem Programm auch sagen, dass es **keinen** Browser öffnen soll. Die 
   * Lege die Umgebungsvariable ''MLL_NO_BROWSER'' mit dem Wert ''1'' an (so wie oben ''MLL_BROWSER'').
   * Unter Windows kannst du stattdessen in den Eigenschaften der Verknüpfung „MobaLedLib Studio“ am Ende des Feldes **Ziel** '' --no-browser'' anhängen.
 
-Öffnest du die App, bevor das Programm bereit ist, siehst du eine Fehlerseite. Warte kurz und lade sie neu (**F5**, am Mac **Cmd+R**).
+Öffnest du die App, bevor das Programm bereit ist, erscheint ab Version 7.20 die Seite **MobaLedLib Studio läuft nicht**. Sie wechselt von selbst zur Oberfläche, sobald das Programm bereit ist. Bis Version 7.19 siehst du eine Fehlerseite: Warte kurz und lade sie neu (**F5**, am Mac **Cmd+R**).
+
+===== App an die Taskleiste anheften (Windows) =====
+
+**Ab Version 7.20.** So startest du MobaLedLib Studio über ein Symbol in der Taskleiste:
+
+  - Starte MobaLedLib Studio nach dem Update einmal über das Symbol auf dem **Desktop** und warte, bis die App offen ist. Dabei richtet das Programm alles Nötige ein.
+  - Klicke mit der rechten Maustaste auf das Symbol der App in der Taskleiste und wähle **An Taskleiste anheften**. Ein Symbol, das du schon früher angeheftet hast, kannst du weiter benutzen.
+
+Klickst du später auf das angeheftete Symbol, passiert Folgendes:
+
+  * **Das Programm läuft schon:** Die Oberfläche öffnet sich sofort.
+  * **Das Programm läuft nicht:** Es erscheint die Seite **MobaLedLib Studio läuft nicht**. Klicke auf **Starten**. Beim ersten Mal fragt der Browser, ob er die Anwendung öffnen darf: Bestätige das. Bietet er an, das immer zu erlauben, setze den Haken, dann fragt er nicht mehr. Der Start kann bis zu einer Minute dauern, danach erscheint die Oberfläche von selbst.
+
+**Warum ist der zusätzliche Klick nötig?** Das angeheftete Symbol gehört zum Browser und öffnet nur das Fenster der App. Das Programm selbst startet es nicht. Ohne diesen Klick geht es mit dem Symbol auf dem Desktop oder wenn das Programm schon beim Anmelden startet (Schritt 3).
+
+**Wenn es nicht klappt:**
+
+^ Das siehst du ^ Das hilft ^
+| „Website nicht erreichbar“ statt der neuen Seite | Starte das Programm einmal über das Symbol auf dem Desktop und öffne die App, dann kennt der Browser die neue Seite. Das gilt je Browser und nach dem Löschen der Browserdaten. Die Adresse muss ''http://localhost:8080'' sein. |
+| Die Seite hat keinen Knopf **Starten** | Den Knopf gibt es nur unter Windows, mit der normalen Installation und dem Port 8080. Starte das Programm einmal über das Symbol auf dem Desktop und öffne die App neu. |
+| Nach **Starten** tut sich nichts | Hast du die Rückfrage des Browsers abgelehnt, lade die Seite neu (**F5**) und klicke noch einmal. Sonst starte das Programm über das Symbol auf dem Desktop. |
+
+Unter **Mac und Linux** erscheint die Seite auch, aber ohne den Knopf: Starte das Programm dort wie gewohnt, die App wechselt dann von selbst zur Oberfläche.
 
 ===== 3. Beim Anmelden automatisch starten =====
 
@@ -141,6 +164,8 @@ Du kannst dem Programm auch sagen, dass es **keinen** Browser öffnen soll. Die 
 | Mac | **Systemeinstellungen** → **Allgemein** → **Anmeldeobjekte**, die Datei ''install/start_mac.command'' hinzufügen |
 | Linux | In den **Startprogrammen** deines Desktops den Befehl ''install/start_linux.sh'' (mit ganzem Pfad) eintragen |
 | Raspberry Pi | Nichts zu tun, das Programm läuft als Dienst |
+
+Soll unter Windows beim Anmelden kein Fenster aufgehen, hänge in den Eigenschaften der **kopierten** Verknüpfung am Ende des Feldes **Ziel** '' --no-browser'' an. Das Programm läuft dann im Hintergrund, und das angeheftete Symbol öffnet die Oberfläche ohne den Knopf **Starten**.
 
 ===== Beenden =====
 

@@ -1,9 +1,18 @@
-Datei-Version: 1.318 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.19
+Datei-Version: 1.319 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.20
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.20 (2026-12-30): Start über das angeheftete Symbol
+
+Neue Funktionen:
+- Die Browser-App zeigt „MobaLedLib Studio läuft nicht“, wenn das Programm nicht gestartet ist. Unter Windows startest du es dort mit dem Knopf „Starten“, auch über ein an die Taskleiste angeheftetes Symbol.
+
+Korrekturen:
+- Timeline Editor: Beim Speichern bleibt die eingestellte Kanalzahl erhalten. Stehen Werte in weiteren Kanälen, kommt ein Hinweis.
+- Windows: Mit der Option --no-browser öffnet sich auch dann kein Fenster, wenn das Programm schon läuft.
 
 ## Version 7.18 und 7.19 (2026-12-30): Start als Browser-App
 
