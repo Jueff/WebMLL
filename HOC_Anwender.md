@@ -1,9 +1,16 @@
-Datei-Version: 1.322 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.23
+Datei-Version: 1.323 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.24
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.24 (2026-12-30): Verbindung
+
+Korrekturen:
+- Verbindung: Wird das USB-Kabel abgezogen, während Daten gesendet werden, verbindet sich das Programm nach dem Einstecken von selbst wieder.
+- Während des Hochladens nehmen DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor dem Hochladen den Anschluss nicht mehr weg.
+- Servo Test und Sound Test arbeiten nach einer kurzen Unterbrechung zum Browser weiter, zum Beispiel auf dem Tablet.
 
 ## Version 7.23 (2026-12-30): Speichern und Rückgängig
 

@@ -1,5 +1,5 @@
-Datei-Version: 1.332 (2026-12-30) - HOC_intern.md
-Stand: Version 7.23
+Datei-Version: 1.333 (2026-12-30) - HOC_intern.md
+Stand: Version 7.24
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.24 (2026-12-30): Verbindung
+
+**Anlass.** Punkte 2.3, 2.7 und 2.8 aus Issue 531 (Code-Review), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Abriss beim Senden (2.3):** Bemerkte der Sendethread zuerst, dass das Gerät weg ist, stand nur „Nicht Verbunden“ da und niemand verband neu. Er geht jetzt denselben Weg wie der Empfangsthread (`_connection_lost`). Beim Verbinden und beim Schließen gilt das nicht. Bemerken beide den Abriss, kommt nur eine Meldung.
+- **Hochladen (2.7):** `web_shared_jobs.upload_running` sagt, ob gerade gebaut oder hochgeladen wird. DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor verbinden dann nicht, auch die automatische Neuverbindung wartet. Der Zähler `SHARED_JOBS["n"]` zählt dabei nicht mit, dort steht auch der Befehl, der gerade verbindet.
+- **Testseiten (2.8):** Nach einem kurzen Abriss zum Browser (WLAN, Bildschirm aus) laufen Servo Test 1 und 2 und Sound Test weiter, wenn der Reiter noch offen ist. Beim Abriss geht wie bisher Wert 0 hinaus.
+
+**Prüfung.** `test_issues_v41.py` und alle Tests zu Verbindung, Hochladen und Testseiten. **Nicht geprüft:** Hardware, iPad. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 827 bis 829, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.68 | Abriss beim Senden, kein Verbinden während des Hochladens |
+| `_web/web_shared_jobs.py` | 1.01 | `upload_running` |
+| `headless/headless_process.py` | 1.03 | `any_running` |
+| `_web/web_dcckeyboard.py`, `_web/web_serial_page.py` | 1.08, 1.11 | Hinweis während des Hochladens |
+| `_web/main/tab_pages.py` | 1.03 | Testseiten laufen nach einem Abriss weiter |
+| `test_issues_v41.py` | 1.01 | neue Prüfungen |
+| `webmobaledlib.py` | 7.24 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.11 | neue Punkte |
 
 ## 7.23 (2026-12-30): Speichern und Rückgängig
 

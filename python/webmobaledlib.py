@@ -1,12 +1,13 @@
-# Datei-Version: 7.23 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.24 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.23
+# Version:        7.24
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.24  2026-12-30  Version 7.24: Verbindung (Issue 531). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.24'
 #   7.23  2026-12-30  Version 7.23: Speichern und Rückgängig (Issues 532, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.23'
 #   7.22  2026-12-30  Version 7.22: Issue 560: Spaltenbreiten der Tabelle folgen sofort der Fenstergröße. Zeilen mit '# v7.22'
 #   7.21  2026-12-30  Version 7.21: Abschlussseite nach dem Beenden: Fenster der App schließt sich selbst, sonst Knopf „Diese Seite schließen“. Zeilen mit '# v7.21'
@@ -157,7 +158,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/settings.py": "1.00",
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.01",
-    "_web/main/tab_pages.py": "1.02",
+    "_web/main/tab_pages.py": "1.03",  # v7.24
     "_web/main/table.py": "1.01",  # v7.22
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.06",  # v7.17
@@ -212,7 +213,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_body.py": "1.00",
     "_web/web_busy.py": "1.00",
     "_web/web_colorcheck.py": "1.18",  # v7.17
-    "_web/web_dcckeyboard.py": "1.07",
+    "_web/web_dcckeyboard.py": "1.08",  # v7.24
     "_web/web_device_rules.py": "1.04",
     "_web/web_dialogs.py": "1.28",  # v7.17
     "_web/web_esp32_ota.py": "1.14",
@@ -239,12 +240,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.34",  # v7.20
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.67",  # v7.16
-    "_web/web_serial_page.py": "1.10",
+    "_web/web_serial.py": "1.68",  # v7.24
+    "_web/web_serial_page.py": "1.11",  # v7.24
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
     "_web/web_settings_transfer.py": "1.03",  # v7.17
-    "_web/web_shared_jobs.py": "1.00",
+    "_web/web_shared_jobs.py": "1.01",  # v7.24
     "_web/web_sheet_tabs.py": "1.09",
     "_web/web_shutdown_notice.py": "1.04",
     "_web/web_sicherungsverteiler.py": "1.02",
@@ -297,7 +298,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_pio_cache.py": "1.04",  # v7.16
     "headless/headless_port_events.py": "1.00",
     "headless/headless_ports.py": "1.05",  # v7.16
-    "headless/headless_process.py": "1.02",
+    "headless/headless_process.py": "1.03",  # v7.24
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
     "headless/headless_right_arduino.py": "1.01",
@@ -1005,7 +1006,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.20 (2026-12-30)"  # v7.20  # v7.21 (entfallen)
 # VERSION = "7.21 (2026-12-30)"  # v7.21  # v7.22 (entfallen)
 # VERSION = "7.22 (2026-12-30)"  # v7.22  # v7.23 (entfallen)
-VERSION = "7.23 (2026-12-30)"  # v7.23
+# VERSION = "7.23 (2026-12-30)"  # v7.23  # v7.24 (entfallen)
+VERSION = "7.24 (2026-12-30)"  # v7.24
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

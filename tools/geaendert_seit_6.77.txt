@@ -384,3 +384,4 @@ python/_web/main/editing.py
 python/_web/web_multiplexer.py
 python/headless/headless_multiplexer.py
 python/test_issues_v41.py
+python/_web/web_dcckeyboard.py

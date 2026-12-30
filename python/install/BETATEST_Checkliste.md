@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.10 (2026-12-30), gilt für Version 7.23*
+*Datei-Version: 5.11 (2026-12-30), gilt für Version 7.24*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -933,3 +933,6 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 824. **Rückgängig im Timeline Editor (7.23, zu prüfen):** Im Programm Generator etwas ändern, zum Timeline Editor wechseln und dort Strg+Z drücken. Die Tabelle im Programm Generator bleibt unverändert.
 825. **Muster wiederherstellen und verwerfen (7.23, zu prüfen):** Ein Muster ändern, das Programm ohne „Beenden“ schließen (Fenster des Programms zu), neu starten und die Zwischensicherung wiederherstellen. Dann „Beenden ohne Speichern“. Nach dem nächsten Start steht das Muster wieder wie vor der Änderung.
 826. **Multiplexer abbrechen (7.23, zu prüfen):** Multiplexer: eine Gruppe ändern und das Fenster ohne „Übernehmen“ schließen. Beim nächsten Öffnen steht der alte Stand da.
+827. **Kabel beim Senden abziehen (7.24, zu prüfen):** Mit Hardware: im Farbtest die Farbe bewegen und dabei das USB-Kabel abziehen. Es erscheint „Verbindung verloren“. Nach dem Einstecken verbindet sich das Programm von selbst.
+828. **Kein Verbinden beim Hochladen (7.24, zu prüfen):** Mit Hardware: „Setup übertragen“ starten und währenddessen im zweiten Browserfenster eine Taste im DCC-Keyboard drücken. Es kommt der Hinweis auf den laufenden Vorgang, und das Hochladen gelingt.
+829. **Servo Test nach WLAN-Pause (7.24, zu prüfen):** Tablet, mit Hardware: Servo Test 1 öffnen, das WLAN kurz aus- und wieder einschalten. Der Servo lässt sich danach ohne Reiterwechsel weiter bewegen.

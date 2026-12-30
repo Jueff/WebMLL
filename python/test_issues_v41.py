@@ -1,19 +1,22 @@
-# Datei-Version: 1.00 (2026-12-30) - test_issues_v41.py
+# Datei-Version: 1.01 (2026-12-30) - test_issues_v41.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issues_v41.py
 # Path:           test_issues_v41.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Version 7.24 (Issue 531): Abriss beim Senden, Verbinden während des Hochladens, Testseiten nach einem Abriss
 #   1.00  2026-12-30  Neu: Punkte aus dem Code-Review vom 29.12. für V4.1.0 (Issues 498, 530, 531, 532, 534, 537, 538)
 # ----------------------------------------------------------------------------------------------
 """Korrekturen aus dem Code-Review, die für V4.1.0 ausgewählt sind"""
 import asyncio
 import copy
 import os
+import sys
 import tempfile
+import time
 import types
 import unittest
 from unittest import mock
@@ -21,7 +24,9 @@ from unittest import mock
 os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_issues_v41_")
 
 from ExcelAPI.headless_sheet import HeadlessSheet
-from _web.main import saving
+from _web import web_serial, web_shared_jobs
+from _web.main import saving, tab_pages
+from headless import headless_process
 from mlpyproggen.configfile import ConfigFile
 
 
@@ -201,6 +206,125 @@ class Hotkeys(unittest.TestCase):
             page.tabs.value = tab
             asyncio.run(area.on_hotkey(types.SimpleNamespace(args={"op": op})))
             self.assertEqual(page.editing.op_undo_redo.call_count, calls, (tab, op))
+
+
+class Link(web_serial.SerialMixin):
+    """Programmverbindung ohne Hardware"""
+
+    def __init__(self):
+        self._serial_init()
+        self.watched, self.connects = [], []
+
+    def getConfigData(self, key):
+        return ""
+
+    def set_connectstatusmessage(self, text, fg="black"):
+        pass
+
+    def _start_reconnect_watch(self, port, monitor):
+        self.watched.append(port)
+
+    def connect(self, port=None, wlan=None):
+        self.connects.append(port)
+        return True
+
+
+class BrokenPort:
+    """USB abgezogen: Schreiben scheitert"""
+    portstr, dtr, rts, in_waiting = "COM7", False, False, 0
+
+    def __init__(self):
+        self.is_open = True
+
+    def write(self, data):
+        raise OSError("Gerät ist weg")
+
+    def flush(self):
+        pass
+
+    def close(self):
+        self.is_open = False
+
+
+class LostWhileSending(unittest.TestCase):
+    """Issue 531, 2.3"""
+
+    def link(self, connecting=False):
+        link = Link()
+        link.arduino, link.ARDUINO_current_portname, link.connecting = BrokenPort(), "COM7", connecting
+        link.send_to_ARDUINO("#X\r\n", repeat=1)
+        end = time.monotonic() + 5
+        while link._tx_pending() and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertFalse(link._tx_pending())
+        self.addCleanup(link._tx_queue.put, None)
+        return link
+
+    def test_reported_and_reconnects(self):
+        link = self.link()
+        self.assertEqual(link.lost_port, "COM7")
+        self.assertEqual(link.watched, ["COM7"])
+        self.assertIsNone(link.arduino)
+        self.assertEqual(link.connect_status[1], "red")
+
+    def test_not_while_connecting(self):
+        link = self.link(connecting=True)
+        self.assertEqual(link.watched, [])
+
+    def test_reported_once(self):
+        link = Link()
+        port = link.arduino = BrokenPort()
+        link._connection_lost(port)
+        link._connection_lost(port)
+        self.assertEqual(len(link.watched), 1)
+
+
+class NoConnectWhileUploading(unittest.TestCase):
+    """Issue 531, 2.7"""
+
+    def test_connect_if_not_connected(self):
+        link = Link()
+        with mock.patch.dict(web_shared_jobs.SHARED_JOBS, {"transfer": 1}):
+            self.assertFalse(link.connect_if_not_connected())
+        self.assertEqual(link.connects, [])
+        with mock.patch.dict(web_shared_jobs.SHARED_JOBS, {"n": 1}):      # der eigene Befehl zählt nicht
+            self.assertTrue(link.connect_if_not_connected())
+
+    def test_running_command_counts(self):
+        seen = []
+        self.assertFalse(web_shared_jobs.upload_running())
+        headless_process.run([sys.executable, "-c", "print('x')"], lambda _t: seen.append(web_shared_jobs.upload_running()), job=headless_process.Job())
+        self.assertTrue(seen and all(seen))
+        self.assertFalse(web_shared_jobs.upload_running())
+
+
+class TestPagesFollowTheBrowser(unittest.TestCase):
+    """Issue 531, 2.8"""
+
+    def setUp(self):
+        self.calls, self.closed, self.back = [], [], []
+        page = types.SimpleNamespace(page_closed=lambda: self.calls.append("aus"), on_connected=lambda: self.calls.append("an"))
+        self.client = types.SimpleNamespace(has_socket_connection=False, on_disconnect=self.closed.append, on_connect=self.back.append)
+        self.tabs = types.SimpleNamespace(value="servo1")
+        pages = types.SimpleNamespace(page=types.SimpleNamespace(state={"servo1": page}, tabs=self.tabs))
+        tab_pages.TabPages._follow_browser(pages, self.client, "servo1")
+
+    def test_goes_on_after_a_short_break(self):
+        self.closed[0]()
+        self.back[0]()
+        self.back[0]()
+        self.assertEqual(self.calls, ["aus", "an"])
+
+    def test_other_tab_stays_off(self):
+        self.closed[0]()
+        self.tabs.value = "pg"
+        self.back[0]()
+        self.assertEqual(self.calls, ["aus"])
+
+    def test_new_link_before_the_old_one_ends(self):
+        self.client.has_socket_connection = True
+        self.closed[0]()
+        self.assertEqual(self.calls, [])
 
 
 if __name__ == "__main__":

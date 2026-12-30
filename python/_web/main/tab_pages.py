@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-29) - tab_pages.py
+# Datei-Version: 1.03 (2026-12-30) - tab_pages.py
 # ----------------------------------------------------------------------------------------------
 # Name:           tab_pages.py
 # Path:           _web/main/tab_pages.py
-# Version:        1.02
-# Last Update:    2026-12-29
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Issue 531: Testseiten arbeiten nach einem kurzen Abriss der Verbindung zum Browser weiter. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Die Umschaltung der Registerkarte durch Makros geht an das bediente Fenster (web_active_window). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issues 417 und 419: Bezugsstand der Muster, Meldung bei unlesbaren Mustern. Zeilen mit '# v7.03'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -199,20 +200,44 @@ class TabPages:
             self.page.state["colorcheck"] = web_colorcheck.build(self.page.ctrl, goto_generator=lambda: self.page.tabs.set_value("pg"),
                                                        is_active=lambda: self.page.tabs.value == "farb", run_command=self.page.commands.run_command)  # v6.74
 
+    def _follow_browser(self, client, name):  # v1.03
+        """Testseite mit Direktmodus: Ist der Browser weg (geschlossen, neu geladen, WLAN kurz weg), Wert 0 senden und den Direktmodus beenden.
+        Kommt dasselbe Fenster wieder und der Reiter ist noch offen, geht es weiter (Issue 531, 2.8)."""  # v1.03
+        gone = {"yes": False}  # v1.03
+
+        def closed(*_):  # v1.03
+            if getattr(client, "has_socket_connection", False):          # die neue Verbindung stand schon, bevor das Ende der alten bemerkt wurde  # v1.03
+                return  # v1.03
+            gone["yes"] = True  # v1.03
+            self.page.state[name].page_closed()  # v1.03
+
+        def back(*_):  # v1.03
+            if not gone["yes"]:  # v1.03
+                return  # v1.03
+            gone["yes"] = False  # v1.03
+            if self.page.tabs.value == name:  # v1.03
+                self.page.state[name].on_connected()  # v1.03
+
+        client.on_disconnect(closed)  # v1.03
+        client.on_connect(back)  # v1.03
+
     def build_servo(self):  # v1.83
         with self.servo_container:  # v1.83
             self.page.state["servo1"] = web_servotest.build(self.page.ctrl, is_active=lambda: self.page.tabs.value == "servo1", connect=self.page.connection.connect_arduino)      # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.86  # v6.70
-            context.client.on_disconnect(lambda *_: self.page.state["servo1"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Wert 0 senden, nichts haengen lassen  # v1.87
+            # context.client.on_disconnect(lambda *_: self.page.state["servo1"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Wert 0 senden, nichts haengen lassen  # v1.87  # v1.03 (entfallen)
+            self._follow_browser(context.client, "servo1")  # v1.03
 
     def build_servo2(self):  # v1.91
         with self.servo2_container:  # v1.91
             self.page.state["servo2"] = web_servotest2.build(self.page.ctrl, is_active=lambda: self.page.tabs.value == "servo2")  # v1.91
-            context.client.on_disconnect(lambda *_: self.page.state["servo2"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Direktmodus beenden  # v1.91
+            # context.client.on_disconnect(lambda *_: self.page.state["servo2"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Direktmodus beenden  # v1.91  # v1.03 (entfallen)
+            self._follow_browser(context.client, "servo2")  # v1.03
 
     def build_sound(self):  # v1.95
         with self.sound_container:  # v1.95
             self.page.state["sound"] = web_soundtest.build(self.page.ctrl, is_active=lambda: self.page.tabs.value == "sound", connect=self.page.connection.connect_arduino)       # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.95  # v6.70
-            context.client.on_disconnect(lambda *_: self.page.state["sound"].page_closed())          # Browser zu, neu geladen oder Verbindung weg: Impuls beenden, Direktmodus beenden  # v1.95
+            # context.client.on_disconnect(lambda *_: self.page.state["sound"].page_closed())          # Browser zu, neu geladen oder Verbindung weg: Impuls beenden, Direktmodus beenden  # v1.95  # v1.03 (entfallen)
+            self._follow_browser(context.client, "sound")  # v1.03
 
     def build_dcc(self):  # v1.95
         with self.dcc_container:  # v1.95
