@@ -1,12 +1,16 @@
-# Datei-Version: 1.57 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.61 (2026-12-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.57
-# Last Update:    2026-12-29
+# Version:        1.61
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-30  _Note_Open_Error setzt die drei Anschlussmengen über _Port_Opened zurück statt an mehreren Stellen. Zeilen mit '# v1.61'
+#   1.60  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, steht der Anschluss in DEVICE_ERROR_PORTS statt in BLOCKED_PORTS. No_Access_Ports. Zeilen mit '# v1.60'
+#   1.59  2026-12-29  Pico: Während die Start-Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window), bis der Pico wieder als Anschluss da ist (statt der festen Pause von 3 s). Zeilen mit '# v1.59'
+#   1.58  2026-12-29  Pico: Start-Firmware mit picotool (headless_pico.flash_uf2) statt Kopieren auf das Laufwerk RPI-RP2. Zeilen mit '# v1.58'
 #   1.57  2026-12-29  Geräteauswahl und Prüfung der Firmware: startet ein ESP32 beim Öffnen neu (Linux, macOS), wird bis zu 4 s weiter gefragt (vorher 'keine Antwort'). Zeilen mit '# v1.57'
 #   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
 #   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
@@ -225,6 +229,7 @@ __CheckCOMPort_Res = Long()
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
 NO_RIGHTS_PORTS = set()  # v1.56: Anschlüsse, auf die der Benutzer nicht zugreifen darf (Linux: Gruppe dialout fehlt)
+DEVICE_ERROR_PORTS = {}  # v1.60: Anschluss -> Windows-Fehlernummer: nicht belegt, das Gerät oder sein Treiber meldet einen Fehler
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
@@ -547,20 +552,29 @@ def Ident_Send_Keepalive(Port):  # v1.05
         _Ident_Post(Port, Board, "~MLLIDENT 1")  # v1.11: nicht blockierend (Zeitgeber)
 
 def _Note_Open_Error(Port, e):  # v1.56
-    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt oder das Recht fehlt"""
+    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt, das Recht fehlt oder das Gerät einen Fehler meldet"""  # v1.60
     import serial_transport
     kind = serial_transport.open_error_kind(e, Port)
+    if kind not in ("busy", "rights", "device"):  # v1.61: andere Arten merken nichts
+        return
+    _Port_Opened(Port)  # v1.61: es gilt nur der letzte Grund, alle drei Mengen zurücksetzen
     if kind == "busy":
         BLOCKED_PORTS.add(str(Port))
-        NO_RIGHTS_PORTS.discard(str(Port))
     elif kind == "rights":
         NO_RIGHTS_PORTS.add(str(Port))
-        BLOCKED_PORTS.discard(str(Port))
+    else:
+        DEVICE_ERROR_PORTS[str(Port)] = serial_transport.windows_error_number(e)  # v1.60
 
 
 def _Port_Opened(Port):  # v1.56
     BLOCKED_PORTS.discard(str(Port))
     NO_RIGHTS_PORTS.discard(str(Port))
+    DEVICE_ERROR_PORTS.pop(str(Port), None)  # v1.60
+
+
+def No_Access_Ports():  # v1.60
+    """Anschlüsse, die sich zuletzt nicht öffnen ließen: belegt, ohne Rechte oder mit einem Fehler des Geräts"""
+    return BLOCKED_PORTS | NO_RIGHTS_PORTS | set(DEVICE_ERROR_PORTS)
 
 
 def _Main_Connection(Port):  # v1.18
@@ -1308,7 +1322,6 @@ def __Test_Check_If_Arduino_could_be_programmed_and_set_Board_type():
 def Test_IsPicoInBootMode():                                                          # 28.11.2025 Juergen
     """Ist ein Pico im Bootmodus (Laufwerk RPI-RP2) angeschlossen? Dann fragen, ob er mit der Start-Firmware (Boards/Heartbeat.uf2) initialisiert werden soll."""  # v1.01
     import time  # v1.01
-    import proggen.M12_Copy_Prog as M12                                              # hier, nicht oben: sonst ein Kreis der Importe  # v1.02
     if not M08.AskBootPico:
         return
     drive_letters, drive_names, cnt = M30.enum_disk_drives(False)  # v1.01
@@ -1319,12 +1332,21 @@ def Test_IsPicoInBootMode():                                                    
             M08.AskBootPico = False  # v1.01
             return  # v1.01
         M08.AskBootPico = False                                                       # nur einmal fragen; das Laufwerk verschwindet, wenn der Pico neu startet  # v1.01
+        import headless.headless_pico as HP_  # v1.58  # hier, nicht oben: sonst ein Kreis der Importe
+        from _web import web_dialogs as wd_  # v1.59
+        from _web.web_i18n import tr  # v1.59
         try:  # v1.01
-            M12.FileCopy_with_Check(drive_letters[i] + "/", "Heartbeat.uf2", M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.01
-        except Exception as ex:                                                       # noqa: BLE001  # v1.01
+            with wd_.busy_window(tr("Die Start-Firmware wird auf den Pico geschrieben und der Pico neu gestartet. Bitte warten und den Pico nicht abziehen ..."), title):  # v1.59
+                before = set(HP_.find_pico_serial_ports())  # v1.59: ein anderer, schon laufender Pico zählt nicht
+                HP_.flash_uf2(M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.58  immer picotool, kein Kopieren auf das Laufwerk RPI-RP2  # v1.59
+                # time.sleep(3)  # v1.59 (entfallen)
+                deadline = time.monotonic() + 20  # v1.59
+                while not set(HP_.find_pico_serial_ports()) - before and time.monotonic() < deadline:  # v1.59: warten, bis der Pico neu gestartet hat
+                    time.sleep(0.25)  # v1.59
+                time.sleep(1)  # v1.59: der neue Anschluss braucht noch einen Moment, bis er sich öffnen lässt
+        except RuntimeError as ex:  # v1.52
             P01.MsgBox(M09.Get_Language_Str("Die Start-Firmware konnte nicht geschrieben werden: ") + str(ex), vbCritical, title)  # v1.01
             return  # v1.01
-        time.sleep(3)                                                                 # warten, bis der Pico neu gestartet hat  # v1.01
         return  # v1.01
 
       # Dim DriveLetters() As String, DriveNames() As String
