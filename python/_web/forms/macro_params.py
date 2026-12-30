@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-12-30) - macro_params.py
+# Datei-Version: 1.34 (2026-12-30) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.33
+# Version:        1.34
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-30  Issue 534: Obergrenze für den LM-Ausgang, Meldung bei Kommazahlen. Zeilen mit '# v1.34'
 #   1.33  2026-12-30  Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück. Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Nummer der LED (Mainboard_LED): Pin-Alias wie KEY80_P1 und auf ESP32 und Pico GPIO17 sind erlaubt, wenn der Pin auf der eingestellten Plattform ein Ausgang sein kann. Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
@@ -647,11 +648,14 @@ async def _other_async(spec: dict, values: dict):
             if spec["channel"]:
                 cval = values.get("channel", spec["channel"]["value"])  # v1.09
                 if parse_int(cval) is not None:  # v1.09: Zahl: Feld wie die anderen Zahlenfelder
-                    cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-48")  # v1.20: breiter, Beschriftung wurde abgeschnitten
+                    # cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-48")  # v1.20: breiter, Beschriftung wurde abgeschnitten  # v1.34 (entfallen)
+                    last = M02.LED_CHANNELS - 1  # v1.34
+                    cnum = _stepper(ui, min(parse_int(cval), last), 0, last, 1, "w-48")  # v1.34
                     cnum.props("label=\"%s\"" % spec["channel"]["label"])  # v1.09
                     if spec["channel"].get("tooltip"):  # v1.20
                         cnum.tooltip(spec["channel"]["tooltip"])  # v1.20
-                    chan = _Holder(lambda: str(int(cnum.value or 0)))  # v1.09
+                    # chan = _Holder(lambda: str(int(cnum.value or 0)))  # v1.09  # v1.34 (entfallen)
+                    chan = _Holder(lambda: str(min(max(int(cnum.value or 0), 0), last)))      # die Grenzen des Feldes gelten sonst nur beim Verlassen, nicht bei Enter  # v1.34
                 else:  # v1.09
                     chan = ui.input(label=spec["channel"]["label"], value=cval).props("outlined dense").classes("w-40")  # v1.09
                     if spec["channel"].get("tooltip"):  # v1.20
@@ -978,7 +982,8 @@ class UserForm_Other:
             Msg = M09.Get_Language_Str('leer.') + ValidRangeTxt
         elif not IsNumeric(Value):
             Msg = M09.Get_Language_Str('keine gültige Zahl.') + ValidRangeTxt
-        elif CStr(Round((int(Value)), 0)) != CStr(Value):
+        # elif CStr(Round((int(Value)), 0)) != CStr(Value):  # v1.34 (entfallen)
+        elif not re.fullmatch(r'-?(0|[1-9][0-9]*)', CStr(Value)):          # int("1.5") bricht ab  # v1.34
             Msg = M09.Get_Language_Str('nicht Ganzzahlig.') + ValidRangeTxt
         elif self.MinA(ParNr - 1) != '' and int(Value) < P01.val(self.MinA(ParNr - 1)):
             Msg = M09.Get_Language_Str('zu klein!' + vbCr + 'Der Minimal zulässiger Wert ist: ') + self.MinA(ParNr - 1)

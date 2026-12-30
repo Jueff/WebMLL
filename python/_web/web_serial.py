@@ -1,12 +1,13 @@
-# Datei-Version: 1.67 (2026-12-30) - web_serial.py
+# Datei-Version: 1.68 (2026-12-30) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.67
+# Version:        1.68
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.68  2026-12-30  Issue 531: Abriss auch beim Senden erkennen und danach selbst neu verbinden, während des Hochladens nicht von selbst verbinden. Zeilen mit '# v1.68'
 #   1.67  2026-12-30  Der Neustart über ~MLLRESET prüft die laufende Konfigurationsübertragung nicht mehr selbst, die Prüfung in reset_device gilt für alle Geräte. Zeilen mit '# v1.67'
 #   1.66  2026-12-29  Issue 500: eigene Meldung beim Verbinden, wenn das Gerät unter Windows einen Fehler meldet (bisher: von einem anderen Programm benutzt). Zeilen mit '# v1.66'
 #   1.65  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.65'
@@ -98,6 +99,7 @@ from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, RESET_A
 from headless import headless_ports as HP  # v1.53
 from headless import headless_usb_detect as _UD  # v1.55
 from headless import headless_right_arduino as RA  # v1.59
+from _web.web_shared_jobs import upload_running  # v1.68
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -649,10 +651,22 @@ class SerialMixin:
                     self.queue.put(text)
         logger.info("Empfangsthread beendet")
 
+    _lost_port_object = None                                              # Anschluss, dessen Verlust schon gemeldet ist  # v1.68
+    _lost_lock = threading.Lock()  # v1.68
+
+    def _lost_while_sending(self, port):  # v1.68
+        """Gehört der Schreibfehler zur stehenden Verbindung? Nicht beim Verbinden (das meldet seine Fehler selbst) und nicht beim Schließen"""  # v1.68
+        return port is not None and port is self.arduino and not self.connecting and port is not self._closing_port  # v1.68
+
     def _connection_lost(self, port):  # v1.25
         """Der Empfangsthread bekam einen Lesefehler, ohne dass getrennt wurde: Verbindung schliessen, Status und Zeile im Serial Monitor."""
+        with self._lost_lock:                                             # Empfangs- und Sendethread können den Abriss zugleich bemerken  # v1.68
+            if self._lost_port_object is port:  # v1.68
+                return  # v1.68
+            self._lost_port_object = port  # v1.68
         name = str(getattr(self, "ARDUINO_current_portname", "") or getattr(port, "portstr", "") or getattr(port, "port", "") or "")
-        logger.warning("Verbindung zu %s verloren (Lesefehler)", name)
+        # logger.warning("Verbindung zu %s verloren (Lesefehler)", name)  # v1.68 (entfallen)
+        logger.warning("Verbindung zu %s verloren (Fehler beim Lesen oder Schreiben)", name)  # v1.68
         self.lost_port = name  # v1.26
         monitor = bool(getattr(self, "monitor_connected", False))  # v1.27
         self.close_arduino_connection_after_write_error(expected_port=port)
@@ -692,6 +706,8 @@ class SerialMixin:
             time.sleep(self.reconnect_interval)
             if getattr(self, "lost_port", "") != port or self.is_connection_open():
                 return                                             # getrennt oder schon neu verbunden
+            if upload_running():                                       # das Hochladen braucht den Anschluss, danach geht es weiter  # v1.68
+                continue  # v1.68
             if not self._port_present(port):
                 continue
             time.sleep(self.reconnect_settle)
@@ -797,7 +813,11 @@ class SerialMixin:
                 logger.info("Schreibfehler zum Arduino: %s", ex)  # v1.40
                 self.send_error = True  # v1.40
                 self._write_failed_port = item.port  # v1.52: ein laufender Verbindungsaufbau bricht damit selbst ab
-                self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40
+                # self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40  # v1.68 (entfallen)
+                if self._lost_while_sending(item.port):                   # die Verbindung ist weg: wie beim Lesefehler melden und neu verbinden (Issue 531, 2.3)  # v1.68
+                    self._connection_lost(item.port)  # v1.68
+                else:  # v1.68
+                    self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.68
             finally:  # v1.40
                 self._tx_writing = False  # v1.57
                 if self._tx_queue.empty():  # v1.40
@@ -1166,6 +1186,9 @@ class SerialMixin:
         with self._conn_lock:  # v1.20: ein laufender Verbindungsaufbau (self.arduino ist schon gesetzt, der Handshake laeuft noch) wird abgewartet, nicht mitbenutzt
             if self.is_connection_open():
                 return True
+        if upload_running():                                               # DCC-Keyboard, Z21, Testtasten: dem Hochladen nicht den Anschluss wegnehmen (Issue 531, 2.7)  # v1.68
+            logger.info("Nicht verbunden: es wird gerade hochgeladen")  # v1.68
+            return False  # v1.68
         # v1.62: connect() läuft außerhalb dieser Sperre. Seine Fehlermeldungen und die Geräteauswahl (Dialoge) warten sonst auf den Anwender, während die Sperre gehalten wird und andere Verbindungen blockiert sind
         return self.connect(port=port, wlan=True)  # v1.10: auch mit Anschlussangabe (Testtasten) zuerst die eingetragene WLAN-Verbindung
 

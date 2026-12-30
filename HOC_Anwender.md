@@ -1,9 +1,49 @@
-Datei-Version: 1.321 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.22
+Datei-Version: 1.326 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.27
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.27 (2026-12-30): Firmware
+
+Korrekturen:
+- ESP32 im WLAN: Geht der PC in den Ruhezustand, lässt sich der ESP32 nach etwa 30 Sekunden wieder verbinden. Bisher half nur ein Neustart.
+- Raspberry Pico: Soundbefehle kommen zuverlässiger an.
+- Tag/Nacht-Uhr: Nach einem Farbtest läuft sie normal weiter, statt die Zeit im Zeitraffer nachzuholen.
+- Damit diese drei Korrekturen wirken, einmal „Setup übertragen“.
+
+## Version 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+Korrekturen:
+- Hochladen: Die Software zum Übersetzen hat jetzt überall denselben geprüften Stand. Beim ersten Hochladen auf Nano oder Pico wird sie einmal neu geladen, dafür ist Internet nötig.
+- Installation unter Arch und Manjaro: Der Zugriff auf die USB-Anschlüsse wird richtig eingerichtet.
+
+## Version 7.25 (2026-12-30): Bedienung und Meldungen
+
+Korrekturen:
+- Hochladen: Kann PlatformIO etwas nicht herunterladen, sagt die Meldung das jetzt. Unter Windows gelingt der Download auch, wenn ein Virenscanner oder das Firmennetz den Internetverkehr prüft.
+- Startseite: Die Kachel „Uno“ stellt den Arduino Uno ein.
+- Goto-Aktivierung im Timeline Editor: Zeiten mit Komma wie „1,5 Sek“ werden richtig übernommen.
+- Makrodialog: Der LM-Ausgang lässt sich nur noch von 0 bis 9 einstellen. Kommazahlen an der falschen Stelle werden gemeldet.
+- Zugzielanzeiger: Ist eine Datei beschädigt, steht im Reiter, welche, und die letzte Sicherung lässt sich einsetzen.
+- Update: Klappt der Neustart nicht, bleiben die Knöpfe im Fenster bedienbar.
+
+## Version 7.24 (2026-12-30): Verbindung
+
+Korrekturen:
+- Verbindung: Wird das USB-Kabel abgezogen, während Daten gesendet werden, verbindet sich das Programm nach dem Einstecken von selbst wieder.
+- Während des Hochladens nehmen DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor dem Hochladen den Anschluss nicht mehr weg.
+- Servo Test und Sound Test arbeiten nach einer kurzen Unterbrechung zum Browser weiter, zum Beispiel auf dem Tablet.
+
+## Version 7.23 (2026-12-30): Speichern und Rückgängig
+
+Korrekturen:
+- Tabelle: Beim Verschieben von Zeilen gehen Farben und Zeilenhöhen mit.
+- Rückgängig nimmt keine Änderungen mehr zurück, die nach dem letzten Schritt dazugekommen sind. Strg+Z wirkt nur noch im Programm Generator.
+- Speichern: Lassen sich die Einstellungen nicht speichern, kommt eine Meldung.
+- „Beenden ohne Speichern“ nach dem Wiederherstellen einer Sicherung lässt auch die Muster des Timeline Editors unverändert.
+- Multiplexer: Änderungen werden erst mit „Übernehmen“ gespeichert.
 
 ## Version 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße
 

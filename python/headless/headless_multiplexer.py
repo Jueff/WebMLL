@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - headless_multiplexer.py
+# Datei-Version: 1.01 (2026-12-30) - headless_multiplexer.py
 # Name: headless_multiplexer.py
 # Path: headless/headless_multiplexer.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: GPL V3
 # History of Change:
+#   1.01  2026-12-30  Issue 532: transfer_ini prüft mit write=False nur, ohne zu speichern. Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 """Daten des originalen Multiplexers; keine eigene Pattern-Berechnung."""  # v1.00
 from __future__ import annotations  # v1.00
@@ -237,7 +238,8 @@ def local_count(text):  # v1.00
     return (num & 255).bit_count()+1  # v1.00
 
 
-def transfer_ini(data):  # v1.00
+# def transfer_ini(data):  # v1.00  # v1.01 (entfallen)
+def transfer_ini(data, write=True):  # v1.01
     """Editor-Gruppen prüfen und übernehmen; andere Gruppen unverändert lassen."""  # v1.00
     incoming = read_ini(data)  # v1.00
     names = groups(incoming)  # v1.00
@@ -262,8 +264,11 @@ def transfer_ini(data):  # v1.00
         if not destination.has_section('Multiplexer_Macro'):  # v1.00
             destination['Multiplexer_Macro'] = dict(incoming['Multiplexer_Macro']) if incoming.has_section('Multiplexer_Macro') else {'Version': 'v1.00'}  # v1.00
         destination.set('Multiplexer_Macro', 'Number_Of_Multiplexers', str(len(groups(destination))))  # v1.00
-        save_ini(destination)  # v1.00
-    return names  # v1.00
+        # save_ini(destination)  # v1.00  # v1.01 (entfallen)
+    # return names  # v1.00  # v1.01 (entfallen)
+        if write:  # v1.01
+            save_ini(destination)  # v1.01
+    return names  # v1.00  # v1.01
 
 
 def editor_defaults(parser, section):  # v1.00

@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-24) - web_dcckeyboard.py
+# Datei-Version: 1.08 (2026-12-30) - web_dcckeyboard.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dcckeyboard.py
 # Path:           _web/web_dcckeyboard.py
-# Version:        1.07
-# Last Update:    2026-12-24
+# Version:        1.08
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-30  Issue 531: Hinweis statt Verbinden, solange ein Hochladen läuft. Zeilen mit '# v1.08'
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter DCC Keyboard (mlpyproggen/DCC_KeyboardPage.py ohne Tk): 32 Schalter mit rotem und gruenem Knopf, Basisadresse, Kommando @ AAA CC 01
@@ -145,6 +146,7 @@ class DCCPage:
 def build(ctrl, is_active=None):
     """Baut die Seite "DCC Keyboard" in den aktuellen Container."""
     from nicegui import ui
+    from _web.web_shared_jobs import upload_running  # v1.08
 
     model = DCCModel(ctrl)
     macro = ctrl.MacroDef.data.get("DCCKeyboardPage", {}) if getattr(ctrl, "MacroDef", None) else {}
@@ -183,6 +185,9 @@ def build(ctrl, is_active=None):
 
     async def pressed(index, channel):
         if not ctrl.is_connection_open():
+            if upload_running():  # v1.08
+                ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")  # v1.08
+                return  # v1.08
             ok = await asyncio.get_running_loop().run_in_executor(None, model.ensure_connected)
             if not ok:
                 ui.notify("Nicht mit der LichtMaschine verbunden (Knopf Mit LichtMaschine verbinden).", type="warning")  # v1.05  # v5.74

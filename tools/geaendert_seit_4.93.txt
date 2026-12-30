@@ -742,3 +742,9 @@ wiki/webmobaledlib/app_einrichten.txt
 python/_web/mll_js/close_page.js
 python/_web/mll_js/column_fit.js
 python/test_spaltenbreiten.py
+python/test_issues_v41.py
+python/headless/headless_certs.py
+python/install/install_pico_udev.sh
+python/install/install_platformio.sh
+python/test_update_sicherheit.py
+python/LEDs_AutoProg/SoftwareSerialTX.cpp

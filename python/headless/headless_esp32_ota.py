@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-30) - headless_esp32_ota.py
+# Datei-Version: 1.37 (2026-12-30) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-12-30
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-30  Issue 498: nach einem gescheiterten Download zweiter Versuch mit den Zertifikaten von Windows. Zeilen mit '# v1.37'
 #   1.36  2026-12-30  Issue 512: Eine veraltete Kopie der Bibliothek im Build-Ordner der WLAN-Firmware wird erneuert. Zeilen mit '# v1.36'
 #   1.35  2026-12-30  build_platformio_project: Die Kopfdatei hat jetzt einen festen Zeitstempel (headless_dyn_config.apply_start_stamp, M06), der Vergleich ohne Datum entfällt
 #   1.34  2026-12-29  Issue 490: Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, überträgt flash_usb auch Bootloader und Partitionstabelle, statt abzubrechen. Issue 479: wifi_usb liest das gespeicherte WLAN (current_wifi). Zeilen mit '# v1.34'
@@ -59,6 +60,7 @@ from threading import Lock  # v1.10  # v1.28
 
 from headless import headless_pio  # v1.29
 from headless import headless_process  # v1.28
+from headless import headless_certs  # v1.37
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
 
@@ -78,7 +80,19 @@ cancel_running = headless_process.cancel_running  # v1.28
 def run_streaming(command, report, timeout, secrets=(), *, ansi=True, env=None):  # v1.10  # v1.28  # v1.29
     """Befehl ausfuehren, jede Zeile geht sofort an report (Geheimnisse maskiert).
     Rueckgabe: Rueckgabewert des Programms. Bei Abbruch ValueError, bei Zeitueberschreitung ebenfalls."""
-    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29
+    # return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29  # v1.37 (entfallen)
+    parts = []  # v1.37
+
+    def show(text):  # v1.37
+        parts.append(text)  # v1.37
+        report(text)  # v1.37
+
+    code = headless_process.run(command, show, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.37
+    if code != 0 and headless_certs.use_windows_store("".join(parts)):  # v1.37
+        from _web.web_i18n import tr  # v1.37
+        report("\n" + tr("PlatformIO konnte nichts herunterladen. Zweiter Versuch mit den Zertifikaten von Windows ...") + "\n")  # v1.37
+        code = headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.37
+    return code  # v1.37
 
 
 def _final_text(parts):  # v1.28

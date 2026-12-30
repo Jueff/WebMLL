@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-30) - update.py
+# Datei-Version: 1.07 (2026-12-30) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 537: scheitert der Neustart nach dem Update, kommen die Knöpfe zurück. Zeilen mit '# v1.07'
 #   1.06  2026-12-30  Issue 531 (2.5): Update anwenden fragt, wenn noch ein Vorgang läuft. Zeilen mit '# v1.06'
 #   1.05  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an: Texte, Name der eigenen Quelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Neustart fragt nach, wenn noch ein Vorgang läuft. Zeilen mit '# v1.04'
@@ -159,11 +160,13 @@ class Update:
         if not await self.page.quit.close_session(True):  # v6.68  # v1.04
             logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
             ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
-            return
+            # return  # v1.07 (entfallen)
+            return False  # v1.07
         service = bool(os.environ.get("INVOCATION_ID"))
         if not service and not spawn_restart():
             ui.notify("Der Neustart ist fehlgeschlagen. Bitte das Programm von Hand starten.", type="negative", timeout=0, close_button="OK")
-            return
+            # return  # v1.07 (entfallen)
+            return False  # v1.07
         logger.info("Programm wird fuer das Update neu gestartet%s", " (Dienst: durch systemd)" if service else "")
         try:  # v5.69
             # ui.run_javascript(RESTART_JS)  # v1.03 (entfallen)

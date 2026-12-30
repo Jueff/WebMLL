@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.09 (2026-12-30), gilt für Version 7.22*
+*Datei-Version: 5.14 (2026-12-30), gilt für Version 7.27*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -929,3 +929,21 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 820. **Kanalzahl beim Speichern (7.20, zu prüfen):** Timeline Editor: das Beispiel „Morsecode“ laden und exportieren. Es kommt ein Hinweis zur Kanalzahl, und nach dem erneuten Laden steht weiter 1 Kanal.
 821. **Fenster nach dem Beenden (7.21, zu prüfen):** Windows, installierte App: „Beenden“ klicken. „Programm beendet“ erscheint kurz, dann schließt sich das Fenster. Auch prüfen, wenn das Programm vorher mit dem Knopf „Starten“ gestartet wurde. Im normalen Browser: Der Knopf „Diese Seite schließen“ schließt den Reiter oder zeigt einen Hinweis.
 822. **Spaltenbreiten bei neuer Fenstergröße (7.22, zu prüfen):** Programm Generator: das Fenster größer und kleiner ziehen, maximieren und Vollbild einschalten (Tablet: drehen). Die Spalten verteilen sich sofort auf die neue Breite, ohne Wechsel des Blatts. Eine Spalte von Hand breiter ziehen und die Fenstergröße wieder ändern: Die Spalte bleibt im Verhältnis breiter. Während einer Eingabe bleibt der Text in der Zelle stehen.
+823. **Farben beim Verschieben (7.23, zu prüfen):** Programm Generator: eine Zeile einfärben und verschieben, danach rückgängig machen. Die Farbe geht mit und kommt zurück.
+824. **Rückgängig im Timeline Editor (7.23, zu prüfen):** Im Programm Generator etwas ändern, zum Timeline Editor wechseln und dort Strg+Z drücken. Die Tabelle im Programm Generator bleibt unverändert.
+825. **Muster wiederherstellen und verwerfen (7.23, zu prüfen):** Ein Muster ändern, das Programm ohne „Beenden“ schließen (Fenster des Programms zu), neu starten und die Zwischensicherung wiederherstellen. Dann „Beenden ohne Speichern“. Nach dem nächsten Start steht das Muster wieder wie vor der Änderung.
+826. **Multiplexer abbrechen (7.23, zu prüfen):** Multiplexer: eine Gruppe ändern und das Fenster ohne „Übernehmen“ schließen. Beim nächsten Öffnen steht der alte Stand da.
+827. **Kabel beim Senden abziehen (7.24, zu prüfen):** Mit Hardware: im Farbtest die Farbe bewegen und dabei das USB-Kabel abziehen. Es erscheint „Verbindung verloren“. Nach dem Einstecken verbindet sich das Programm von selbst.
+828. **Kein Verbinden beim Hochladen (7.24, zu prüfen):** Mit Hardware: „Setup übertragen“ starten und währenddessen im zweiten Browserfenster eine Taste im DCC-Keyboard drücken. Es kommt der Hinweis auf den laufenden Vorgang, und das Hochladen gelingt.
+829. **Servo Test nach WLAN-Pause (7.24, zu prüfen):** Tablet, mit Hardware: Servo Test 1 öffnen, das WLAN kurz aus- und wieder einschalten. Der Servo lässt sich danach ohne Reiterwechsel weiter bewegen.
+830. **Download hinter einem Proxy (7.25, zu prüfen):** Windows-PC, dessen HTTPS-Verkehr geprüft wird (Firmennetz, Cloudflare Gateway, manche Virenscanner), Ordner `.platformio\platforms` vorher umbenennen: „Setup übertragen“ lädt die Plattform beim zweiten Versuch und überträgt.
+831. **Ohne Internet hochladen (7.25, zu prüfen):** Ordner `.platformio\platforms` umbenennen, Internet trennen, „Setup übertragen“: Es kommt die Meldung, dass ein Paket nicht heruntergeladen werden konnte.
+832. **Kachel Uno (7.25, zu prüfen):** Startseite: die Kachel für den Arduino Uno wählen. In den Hardware Optionen ist danach der Uno eingestellt.
+833. **Zeit mit Komma (7.25, zu prüfen):** Timeline Editor, Goto-Aktivierung mit RandomTime: „1,5 Sek“ eingeben. In der Tabelle steht `1.5 Sek`, das Programm lässt sich übertragen.
+834. **LM-Ausgang (7.25, zu prüfen):** Makrodialog einer LED-Zeile: 11 als LM-Ausgang eintippen und Enter drücken. Es wird 9 übernommen, die LED-Nummern werden weiter berechnet.
+835. **Beschädigte Bahnhofsliste (7.25, zu prüfen):** Zugzielanzeiger mit mindestens zwei Steuerungen, Programm beenden, im Datenordner `Zugzielanzeiger/Stations.json` durch Text ersetzen, starten: Der Reiter nennt die Datei, „Letzte Sicherung verwenden“ stellt die Liste wieder her.
+836. **Erstes Hochladen nach dem Update (7.26, zu prüfen):** Mit Internet „Setup übertragen“ auf Nano und Pico: PlatformIO lädt beim ersten Mal die Plattform, danach läuft das Hochladen wie bisher. Beim zweiten Mal wird nichts mehr geladen.
+837. **Installation unter Arch oder Manjaro (7.26, zu prüfen):** `install_linux.sh` ausführen: Der Benutzer kommt in die Gruppe `uucp`, nach dem Ab- und Anmelden verbindet sich die LichtMaschine.
+838. **ESP32 nach dem Ruhezustand (7.27, zu prüfen):** ESP32 über WLAN verbinden, das WLAN am PC ausschalten, eine Minute warten, wieder einschalten und verbinden: Es klappt ohne Neustart des ESP32. Danach fünf Minuten verbunden lassen, ohne etwas zu tun: Die Verbindung bleibt bestehen.
+839. **Pico mit Sound (7.27, zu prüfen):** Pico mit JQ6500 oder MP3-TF-16P: 20 Mal nacheinander einen Sound auslösen. Jedes Mal spielt der richtige Sound.
+840. **Tag/Nacht-Uhr nach dem Farbtest (7.27, zu prüfen):** Programm mit Tag/Nacht-Zeitgeber übertragen, den Farbtest zwei Minuten offen lassen und schließen: Die Beleuchtung schaltet im normalen Tempo weiter.

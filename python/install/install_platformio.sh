@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.01 (2026-10-27) - install_platformio.sh (gilt fuer webMobaLedLib 2.27)
+# Datei-Version: 1.02 (2026-12-30) - install_platformio.sh, gilt für Version 7.26
+# 1.02: Issue 538: PlatformIO mit fester, gepruefter Version (dieselbe wie in install_windows.bat)
 # Installiert PlatformIO fuer webMobaLedLib (Linux, macOS, Raspberry Pi): in eine eigene Python-Umgebung ~/.platformio/penv,
 # genau dort, wo auch der Installer von platformio.org sie anlegt und wo das Programm "pio" von selbst findet.
 # Das geht auch auf Debian, Ubuntu und Raspberry Pi OS, wo "pip install platformio" ausserhalb einer Umgebung nicht erlaubt ist
@@ -59,7 +60,7 @@ if [ -z "${MLL_PIO_PIP_ARGS:-}" ]; then
   "$PENV/bin/python" -m pip install --upgrade pip || { echo "FEHLER: pip konnte nicht aktualisiert werden (kein Internet?)."; exit 1; }
 fi
 # shellcheck disable=SC2086
-if ! "$PENV/bin/python" -m pip install --prefer-binary ${MLL_PIO_PIP_ARGS:-} platformio; then
+if ! "$PENV/bin/python" -m pip install --prefer-binary ${MLL_PIO_PIP_ARGS:-} platformio==6.1.19; then
   echo
   echo "FEHLER beim Installieren von PlatformIO (siehe oben). Ursachen: kein Internet, 32-Bit-System oder Python zu alt oder zu neu fuer ein Paket."
   echo "Diagnose, bitte mitschicken: Prozessor $(uname -m), $("$PENV/bin/python" --version 2>&1), pip $("$PENV/bin/python" -m pip --version 2>&1 | cut -d' ' -f1-2)"

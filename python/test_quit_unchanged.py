@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-30) - test_quit_unchanged.py
+# Datei-Version: 1.07 (2026-12-30) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Version 7.23 (Issue 532): wiederhergestellte Muster, die noch nicht dauerhaft gespeichert sind. Zeilen mit '# v1.07'
 #   1.06  2026-12-30  Version 7.21: Abschlussseite über location.replace. Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Version 7.05 (Issues 423 und 445): close_session ist asynchron, Rückfrage bei laufendem Vorgang. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Version 7.03: Saving.mark_unsaved. Zeilen mit '# v1.04'
@@ -125,6 +126,8 @@ class Env:
         self.page.quit = quit_module.Quit(self.page)  # v1.02
         self.page.saving.workbook_signature = workbook_signature  # v1.02
         self.page.saving.save_now = save_now  # v1.02
+        self.restored = []  # v1.07
+        self.page.saving.side_files = lambda suffix: self.restored  # v1.07
         # self.page.quit.close_session = lambda save: self.closed.append(save) or True  # v1.02  # v1.05 (entfallen)
         async def close_session(save):  # v1.05
             self.closed.append(save)  # v1.05
@@ -193,6 +196,13 @@ class QuitUnchangedTests(unittest.TestCase):
         e.quit()
         self.assertEqual(e.ui.dialogs, 1)
         self.assertEqual(e.closed, [False])
+
+    def test_restored_patterns_ask(self):  # v1.07
+        env = Env()  # v1.07
+        env.AUTOSAVE["sig_clean"] = env.sig  # v1.07
+        self.assertTrue(env.page.saving.nothing_to_save())  # v1.07
+        env.restored.append(("Muster", "x.vor_wiederherstellen.json"))  # v1.07
+        self.assertFalse(env.page.saving.nothing_to_save())  # v1.07
 
     def test_autosave_does_not_count_as_saved(self):
         e = Env()

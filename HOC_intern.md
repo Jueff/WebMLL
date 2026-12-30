@@ -1,5 +1,5 @@
-Datei-Version: 1.331 (2026-12-30) - HOC_intern.md
-Stand: Version 7.22
+Datei-Version: 1.336 (2026-12-30) - HOC_intern.md
+Stand: Version 7.27
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,144 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.27 (2026-12-30): Firmware
+
+**Anlass.** Die Punkte 6.3, 6.8 und 6.9 aus dem Sammel-Issue 535, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **ESP32 im WLAN (6.3):** Verschwindet der PC, ohne die Verbindung zu schließen (Ruhezustand, WLAN weg), blieb Port 2323 bis zum Neustart des ESP32 belegt. Der ESP32 fragt jetzt nach 15 s ohne Daten alle 5 s nach (TCP-Keepalive) und trennt nach drei Fragen ohne Antwort. Der Vorschlag im Issue (nach 30 s ohne Daten trennen) hätte auch gesunde Verbindungen getrennt, auf denen gerade nichts gesendet wird.
+- **Pico, Sound (6.8):** Die Interrupts sind schon beim Startbit gesperrt. Vorher konnte ein Interrupt das Startbit verlängern, der Soundbefehl kam dann falsch an.
+- **Tag/Nacht-Uhr (6.9):** Nach einer Pause von mehr als einer Sekunde und mehr als einer Periode (zum Beispiel nach dem Farbtest) läuft die Uhr normal weiter. Vorher holte sie die Pause im Zeitraffer nach. Kleinere Rückstände holt sie weiter nach, damit sie bei kurzer Periode nicht nachgeht.
+
+**Folge.** Die Änderungen wirken erst, wenn die Firmware einmal neu übertragen ist („Setup übertragen“, nicht nur das schnelle Update).
+
+**Prüfung.** Drei neue Tests in `test_codereview_firmware.py` übersetzen die echten Funktionen mit g++. Gesamtlauf aller Tests: rot nur `test_dyn_config_ext` (schon vorher). Firmware-Build-Test im Container mit PlatformIO 6.1.19 und den festen Ständen aus 7.26: 17 von 17 (Nano, Pico, ESP32, ESP32-S3). **Nicht geprüft:** ESP32 und Pico an der Hardware.
+
+**Neue Punkte für die Checkliste:** 838 bis 840, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.03 | TCP-Keepalive |
+| `LEDs_AutoProg/SoftwareSerialTX.cpp` | 1.01 | Pico: Startbit in der Sperre der Interrupts |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | 1.00 | Tag/Nacht-Uhr nach einer Pause |
+| `test_codereview_firmware.py` | 1.03 | neue Prüfungen |
+| `webmobaledlib.py` | 7.27 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.14 | neue Punkte |
+
+## 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+**Anlass.** Issue 527 (Update-Weg ohne Tests für den Fehlerfall) und aus dem Sammel-Issue 538 die Punkte 9.2 und 9.3, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Tests für das Update (527):** `test_update_sicherheit.py` spielt ein kleines vollständiges Release in ein eigenes Projekt ein. Geprüft sind: der Prozess endet mitten im Schreiben und `recover.py` stellt den alten Stand her, fehlende Sicherung, gesperrte Dateien beim Schreiben und Löschen, falsche Prüfsumme, Syntaxfehler im Release, ältere Version und viele Löschungen nur mit Bestätigung, `repair.py` (auch aus dem Zwischenspeicher und nach einem gescheiterten Zurücksetzen) und `release_tools.verify_zip`. Am Programm war dafür nichts zu ändern.
+- **Feste Versionen (538, 9.2):** Die Plattformen `atmelavr` 5.3.0 und `platform-raspberrypi` (Commit b106a27, Version 1.20.0) und die Bibliothek `EspSoftwareSerial` 8.2.0 stehen oben in `headless/headless_pio.py`. Die Plattform des Pico nennt auch das Framework arduino-pico mit festem Commit. Die Installationsskripte installieren PlatformIO 6.1.19. Ein schon installiertes PlatformIO bleibt, wie es ist.
+- **Arch und Manjaro (538, 9.3):** Die Gruppe der seriellen Anschlüsse heißt dort `uucp`. `install_linux.sh` und `install_pico_udev.sh` nehmen `dialout`, sonst `uucp`. Gibt es keine der beiden, kommt ein Hinweis statt eines Abbruchs.
+
+**Folge für vorhandene Installationen.** PlatformIO lädt die Plattformen für Nano und Pico beim ersten Hochladen einmal neu, wenn dort ein anderer Stand liegt. Das braucht Internet und dauert einige Minuten.
+
+**Prüfung.** Neue Tests und die Tests zu Update, PlatformIO und Hochladen. Der Firmware-Build-Test mit den neuen Ständen läuft zusammen mit 7.27. **Nicht geprüft:** Arch und Manjaro (nur mit einem Ersatz für `getent`), Installation unter Windows.
+
+**Neue Punkte für die Checkliste:** 836 bis 837, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio.py` | 1.02 | feste Stände der Plattformen |
+| `proggen/M08_ARDUINO.py`, `headless/headless_hex_upload.py` | 1.93, 1.05 | benutzen die festen Stände |
+| `install/install_windows.bat`, `install/install_platformio.sh` | 1.20, 1.02 | PlatformIO mit fester Version |
+| `install/install_linux.sh`, `install/install_pico_udev.sh` | 1.15, 1.01 | Gruppe `dialout` oder `uucp` |
+| `test_update_sicherheit.py` | 1.00 | neu |
+| `test_issues_v41.py`, `test_esp32s3.py` | 1.03, 1.10 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.26 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.13 | neue Punkte |
+
+## 7.25 (2026-12-30): Bedienung und Meldungen
+
+**Anlass.** Issue 498 und einzelne Punkte aus den Sammel-Issues 530 (Dezimalkomma, Kachel Uno), 534 (5.5, 5.10) und 537 (8.7), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Download von PlatformIO (498):** `headless/headless_certs.py` erkennt `HTTPClientError` und Zertifikatsfehler. Statt „In der Ausgabe wurde keine einzelne Fehlerzeile erkannt“ kommt eine Meldung zu Internetverbindung, Proxy und Zertifikat. Unter Windows folgt nach so einem Fehler ein zweiter Versuch: `REQUESTS_CA_BUNDLE` zeigt dann auf die Zertifikate aus certifi und die Stammzertifikate von Windows. Die Prüfung der Zertifikate bleibt an, eine eigene Einstellung des Anwenders geht vor. Die Umgebung steht in `headless_process.EXTRA_ENV` und gilt bis zum Beenden für alle Befehle.
+- **Dezimalkomma (530):** „1,5 Sek“ kommt als `1.5 Sek` in das Makro, wie im Makrodialog.
+- **Kachel Uno (530):** stellt den Uno ein statt des Nano.
+- **LM-Ausgang (534, 5.5):** höchstens 9 (`LED_CHANNELS - 1`). Steht ein größerer Wert in der Tabelle, rechnet `Update_Start_LedNr` die übrigen Zeilen weiter, die Meldung kommt beim Hochladen. Kommazahlen in Feldern für ganze Zahlen werden gemeldet statt abzubrechen.
+- **Zugzielanzeiger (534, 5.10):** Lässt sich eine Datei nicht lesen, zeigt der Reiter ihren Pfad und bietet die Sicherung an. `Stations.json` bekommt jetzt auch eine `.bak`. Die beschädigte Datei bleibt erhalten.
+- **Update (537, 8.7):** Scheitert der Neustart, kommen die Knöpfe zurück.
+
+**Prüfung.** `test_issues_v41.py` und die Tests zu Hochladen, Zugzielanzeiger, Update und Dialogen. **Nicht geprüft:** Windows mit einem Proxy, der HTTPS prüft (nur mit Ersatzobjekten). Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 830 bis 835, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_certs.py` | 1.00 | neu: Download-Fehler, Zertifikate von Windows |
+| `headless/headless_process.py` | 1.04 | `EXTRA_ENV` |
+| `headless/headless_upload.py`, `headless/headless_esp32_ota.py` | 1.05, 1.37 | zweiter Versuch nach einem Download-Fehler |
+| `proggen/M08_ARDUINO.py` | 1.92 | `Show_Download_Failed` |
+| `_web/forms/pattern_params.py` | 1.01 | Dezimalkomma |
+| `_web/main/startup.py` | 1.02 | Kachel Uno |
+| `_web/forms/macro_params.py`, `proggen/M20_PageEvents_a_Functions.py` | 1.34, 1.25 | Obergrenze LM-Ausgang, Kommazahlen |
+| `headless/headless_zugziel_stations.py`, `_web/main/tab_pages.py` | 1.01, 1.04 | beschädigte Dateien des Zugzielanzeigers |
+| `_web/main/update.py` | 1.07 | Knöpfe nach gescheitertem Neustart |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py`, `test_build_upload_failure.py` | 1.02, 1.11 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.25 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.12 | neue Punkte |
+
+## 7.24 (2026-12-30): Verbindung
+
+**Anlass.** Punkte 2.3, 2.7 und 2.8 aus Issue 531 (Code-Review), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Abriss beim Senden (2.3):** Bemerkte der Sendethread zuerst, dass das Gerät weg ist, stand nur „Nicht Verbunden“ da und niemand verband neu. Er geht jetzt denselben Weg wie der Empfangsthread (`_connection_lost`). Beim Verbinden und beim Schließen gilt das nicht. Bemerken beide den Abriss, kommt nur eine Meldung.
+- **Hochladen (2.7):** `web_shared_jobs.upload_running` sagt, ob gerade gebaut oder hochgeladen wird. DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor verbinden dann nicht, auch die automatische Neuverbindung wartet. Der Zähler `SHARED_JOBS["n"]` zählt dabei nicht mit, dort steht auch der Befehl, der gerade verbindet.
+- **Testseiten (2.8):** Nach einem kurzen Abriss zum Browser (WLAN, Bildschirm aus) laufen Servo Test 1 und 2 und Sound Test weiter, wenn der Reiter noch offen ist. Beim Abriss geht wie bisher Wert 0 hinaus.
+
+**Prüfung.** `test_issues_v41.py` und alle Tests zu Verbindung, Hochladen und Testseiten. **Nicht geprüft:** Hardware, iPad. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 827 bis 829, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.68 | Abriss beim Senden, kein Verbinden während des Hochladens |
+| `_web/web_shared_jobs.py` | 1.01 | `upload_running` |
+| `headless/headless_process.py` | 1.03 | `any_running` |
+| `_web/web_dcckeyboard.py`, `_web/web_serial_page.py` | 1.08, 1.11 | Hinweis während des Hochladens |
+| `_web/main/tab_pages.py` | 1.03 | Testseiten laufen nach einem Abriss weiter |
+| `test_issues_v41.py` | 1.01 | neue Prüfungen |
+| `webmobaledlib.py` | 7.24 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.11 | neue Punkte |
+
+## 7.23 (2026-12-30): Speichern und Rückgängig
+
+**Anlass.** Harold hat am 2026-12-30 die Auswahl der Issues freigegeben, die neben 560 noch in V4.1.0 kommen. Diese Version enthält die Punkte zum Speichern aus Issue 532 (3.8, 3.9, 3.10, Farben beim Verschieben, `Multiplexer.ini`) und Punkt 8.3 aus Issue 537. Nummern: 7.22 ist Issue 560.
+
+**Umsetzung.**
+- **Verschieben (532):** `move_rows` nimmt Farben, Zeilenhöhen und die Merker für von Hand gesetzte Farben mit.
+- **Einstellungen (3.8):** Lassen sich die Einstellungen beim dauerhaften Speichern nicht schreiben, kommt der Fehler jetzt beim Anwender an. Die Tabellen werden vorher gespeichert und gehen nicht verloren.
+- **Wiederherstellen (3.9, 3.10):** Vor dem Wiederherstellen wird die Musterdatei als `*.vor_wiederherstellen.json` aufgehoben. „Beenden ohne Speichern“ stellt sie zurück, dauerhaftes Speichern löscht sie. Verworfene Stände, die nur Muster enthalten, werden beim Start auch angeboten.
+- **Rückgängig (532, 8.3):** Änderungen, die nach dem letzten Schritt ohne eigenen Schritt entstanden sind, werden vor dem Rückgängig als Schritt aufgenommen. Strg+Z und Strg+Y wirken nur im Reiter Programm Generator.
+- **Multiplexer:** `Multiplexer.ini` wird erst mit „Übernehmen“ geschrieben.
+
+**Nicht geändert (Harold):** Blätter, die in einer geladenen Sicherung fehlen, bleiben stehen (Issue 517).
+
+**Prüfung.** `test_issues_v41.py` und die Tests zum Speichern, Wiederherstellen, Multiplexer und Beenden. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 823 bis 826, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/headless_sheet.py` | 1.06 | `move_rows` nimmt Farben und Höhen mit |
+| `mlpyproggen/configfile.py` | 1.02 | `save(strict)` meldet Fehler |
+| `headless/headless_app_controller.py` | 1.17 | Fehler beim Speichern der Einstellungen weitergeben |
+| `_web/main/saving.py` | 1.09 | Musterdatei vor dem Wiederherstellen aufheben, Strg+Z nur im Programm Generator |
+| `_web/main/quit.py` | 1.07 | aufgehobene Musterdatei nach dem Speichern löschen |
+| `_web/main/editing.py` | 1.02 | Rückgängig behält spätere Änderungen |
+| `headless/headless_multiplexer.py`, `_web/web_multiplexer.py` | 1.01, 1.01 | Datei erst mit „Übernehmen“ schreiben |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py` | 1.00 | neu |
+| `test_quit_unchanged.py` | 1.07 | wiederhergestellte Muster |
+| `webmobaledlib.py` | 7.23 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.10 | neue Punkte |
 
 ## 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße (Issue 560)
 

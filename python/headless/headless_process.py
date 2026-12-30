@@ -1,12 +1,14 @@
-# Datei-Version: 1.02 (2026-12-28) - headless_process.py
+# Datei-Version: 1.04 (2026-12-30) - headless_process.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_process.py
 # Path:           headless/headless_process.py
-# Version:        1.02
-# Last Update:    2026-12-28
+# Version:        1.04
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 498: EXTRA_ENV gilt für alle Befehle (Zertifikate von Windows für PlatformIO). Zeilen mit '# v1.04'
+#   1.03  2026-12-30  Issue 531: any_running meldet jeden laufenden Befehl, auch solche mit eigenem Vorgang. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 65, Schritt 4: ein Abbruch durch den Anwender kommt als Cancelled (ein ValueError). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 65, Schritt 2: run und tool_env nehmen eine eigene Umgebung an (env). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Issue 65, Schritt 1): eine Ausführung für alle Befehle zum Kompilieren und Hochladen. Zusammengelegt aus headless_upload.py 1.02
@@ -37,6 +39,9 @@ class Cancelled(ValueError):  # v1.02
     """Der Anwender hat den Vorgang abgebrochen (keine Fehlermeldung noetig)"""
 
 
+EXTRA_ENV = {}                                                          # zusätzliche Umgebung aller Befehle, eine Einstellung des Anwenders geht vor  # v1.04
+
+
 def tool_env(ansi=True, base=None):  # v1.01
     """Umgebung der Befehle. Die Ausgabe wird als UTF-8 gelesen: ohne die Vorgabe schreibt PlatformIO unter Windows cp1252 (Umlaute in Pfaden).
     ansi: PlatformIO schreibt Farben und Fortschrittsanzeigen auch durch die Pipe, das Log-Fenster wertet sie aus (_web/web_ansi.py).
@@ -45,6 +50,8 @@ def tool_env(ansi=True, base=None):  # v1.01
     if ansi:
         env.setdefault("PLATFORMIO_FORCE_ANSI", "true")
     env["PYTHONIOENCODING"] = "utf-8"
+    for key, value in EXTRA_ENV.items():  # v1.04
+        env.setdefault(key, value)  # v1.04
     return env
 
 
@@ -134,6 +141,14 @@ def cancel_running():
     return True
 
 
+_running = 0                                                            # laufende Befehle aller Vorgänge, auch der eigenen (job)  # v1.03
+
+
+def any_running():  # v1.03
+    """Läuft gerade ein Befehl zum Bauen oder Hochladen? Anders als busy() auch einer mit eigenem Vorgang (execute_shell_cmd)."""  # v1.03
+    return _running > 0  # v1.03
+
+
 def busy():
     """Läuft gerade ein Vorgang?"""
     return bool(_jobs)
@@ -149,9 +164,21 @@ def run(command, report, *, timeout=None, secrets=(), shell=False, ansi=True, wh
     if job is None:
         with operation() as current:
             return run(command, report, timeout=timeout, secrets=secrets, shell=shell, ansi=ansi, whole_lines=whole_lines, job=current, env=env)  # v1.01
+    global _running  # v1.03
     job.wait(0)                                                         # schon abgebrochen: nicht mehr starten
     secrets = sorted((s for s in secrets if s), key=len, reverse=True)  # das längste zuerst: eines kann im anderen stecken
     whole_lines = whole_lines or bool(secrets)
+    with _jobs_lock:  # v1.03
+        _running += 1  # v1.03
+    try:  # v1.03
+        return _run(command, report, timeout, secrets, shell, ansi, whole_lines, job, env)  # v1.03
+    finally:  # v1.03
+        with _jobs_lock:  # v1.03
+            _running -= 1  # v1.03
+
+
+def _run(command, report, timeout, secrets, shell, ansi, whole_lines, job, env):  # v1.03
+    """Rumpf von run: starten, lesen, beenden"""  # v1.03
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, shell=shell,
                             env=tool_env(ansi, env), **spawn_kwargs())
     job.proc = proc

@@ -1,12 +1,13 @@
-# Datei-Version: 1.24 (2026-12-30) - M20_PageEvents_a_Functions.py
+# Datei-Version: 1.25 (2026-12-30) - M20_PageEvents_a_Functions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M20_PageEvents_a_Functions.py
 # Path:           proggen/M20_PageEvents_a_Functions.py
-# Version:        1.24
+# Version:        1.25
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-30  Issue 534: ungültiger LM-Ausgang in einer Zeile stoppt die Berechnung der LED-Nummern nicht mehr. Zeilen mit '# v1.25'
 #   1.24  2026-12-30  Issues 509, 530 (1.10): Erster Klick in eine LED-Spalte schaltet die Ereignisse nicht mehr ab, erster LED-Kanal bei mehreren Zeilen. Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-14  Clear_LED_Nr_Columns: die LED-Nummer einer inaktiven Zeile wird geleert (.Formula = '=""' aendert den Zellwert in der Web-Umsetzung nicht, die alte Nummer blieb stehen)
@@ -329,7 +330,8 @@ def Update_Start_LedNr(FirstRun=True):
         #*HL P01.set_statusmessage(M09.Get_Language_Str("Headerfile wird erstellt. Max LEDs Channel: "+str(r)))
         if r >= M02.FirstDat_Row:
             if Row_is_Achtive(r):
-                if P01.val(P01.Cells(r, M25.LED_Cha_Col)) > Max_LEDs_Channel:
+                # if P01.val(P01.Cells(r, M25.LED_Cha_Col)) > Max_LEDs_Channel:  # v1.25 (entfallen)
+                if Max_LEDs_Channel < P01.val(P01.Cells(r, M25.LED_Cha_Col)) < M02.LED_CHANNELS:  # v1.25
                     Max_LEDs_Channel = P01.val(P01.Cells(r, M25.LED_Cha_Col))
     
     for row in P01.ActiveSheet.UsedRange_Rows():
@@ -340,6 +342,10 @@ def Update_Start_LedNr(FirstRun=True):
         if r >= M02.FirstDat_Row:
             if Row_is_Achtive(r):
                 LEDs_Channel = P01.val(P01.Cells(r, M25.LED_Cha_Col))
+                if not 0 <= LEDs_Channel < M02.LED_CHANNELS:      # die Meldung dazu kommt beim Erzeugen der Kopfdatei  # v1.25
+                    Clear_LED_Nr_Columns(r, M25.LED_Nr__Col)  # v1.25
+                    P01.Cells(r, M25.LED_Nr__Col).Value = ''  # v1.25
+                    continue  # v1.25
                 LEDs = Trim(P01.Cells(r, M25.LEDs____Col))
                 IsSingleChannelCmd = Check_IsSingleChannelCmd(LEDs)
                 # Check if the privious lines adress single channels

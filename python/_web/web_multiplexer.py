@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - web_multiplexer.py
+# Datei-Version: 1.01 (2026-12-30) - web_multiplexer.py
 # Name: web_multiplexer.py
 # Path: _web/web_multiplexer.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: GPL V3
 # History of Change:
+#   1.01  2026-12-30  Issue 532: Eine geladene Multiplexer.ini wird erst mit „Übernehmen“ gespeichert. Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 from __future__ import annotations  # v1.00
 import configparser  # v1.00
@@ -93,7 +94,10 @@ async def parameters(old_macro, old_name, old_address, channel):  # v1.00
                     enabled.set_value(False)  # v1.00
                 address.set_enabled(enabled.value)  # v1.00
 
-            async def imported(e):  # v1.00
+            # async def imported(e):  # v1.00  # v1.01 (entfallen)
+            pending = []                             # geladene Datei, noch nicht gespeichert  # v1.01
+
+            async def imported(e):  # v1.01
                 nonlocal parser  # v1.00
                 try:  # v1.00
                     data = await e.file.read()  # v1.00
@@ -103,13 +107,25 @@ async def parameters(old_macro, old_name, old_address, channel):  # v1.00
                     names = mux.groups(loaded)  # v1.00
                     if not names:  # v1.00
                         raise ValueError()  # v1.00
-                    mux.transfer_ini(data)  # v1.00
+                    # mux.transfer_ini(data)  # v1.00  # v1.01 (entfallen)
+                    mux.transfer_ini(data, write=False)      # nur prüfen  # v1.01
+                    pending[:] = [data]  # v1.01
                     parser = loaded  # v1.00
                     selected.set_options(choices(names), value=names[0])  # v1.00
                     update_group()  # v1.00
                     error.set_text('')  # v1.00
                 except (ValueError, OSError, UnicodeError, configparser.Error):  # v1.00
                     error.set_text(tr('Die Multiplexer-Datei konnte nicht geladen werden.'))  # v1.00
+
+            def store() -> bool:                     # die geladene Datei gilt erst jetzt  # v1.01
+                try:  # v1.01
+                    if pending:  # v1.01
+                        mux.transfer_ini(pending[0])  # v1.01
+                        pending.clear()  # v1.01
+                    return True  # v1.01
+                except (ValueError, OSError):  # v1.01
+                    error.set_text(tr('Die Multiplexer-Datei konnte nicht gespeichert werden.'))  # v1.01
+                    return False  # v1.01
 
             def accept():  # v1.00
                 try:  # v1.00
@@ -118,12 +134,16 @@ async def parameters(old_macro, old_name, old_address, channel):  # v1.00
                         if enabled.value and not address.value.strip():  # v1.00
                             raise ValueError()  # v1.00
                         plan = Layout.load(parser,selected.value)  # v1.00
+                        if not store():  # v1.01
+                            return  # v1.01
                         dialog.submit({'section':selected.value,'macro':plan.macro(int(output.value)),'address':address.value.strip() if enabled.value else '[Multiplexer]'})  # v1.00
                         return  # v1.00
                     mask = sum(1 << i for i, check in enumerate(checks) if check.value)  # v1.00
                     macro = mux.result(parser, selected.value, mask, int(brightness.value), int(repeats.value), int(M30.Convert_TimeStr_to_ms(minimum.value)), int(M30.Convert_TimeStr_to_ms(maximum.value)), random_mode.value, int(output.value))  # v1.00
                     if enabled.value and not address.value.strip():  # v1.00
                         raise ValueError()  # v1.00
+                    if not store():  # v1.01
+                        return  # v1.01
                     dialog.submit({'section': selected.value, 'macro': macro, 'address': address.value.strip() if enabled.value else '[Multiplexer]'})  # v1.00
                 except (ValueError, TypeError, KeyError, configparser.Error):  # v1.00
                     error.set_text(tr('Bitte Gruppe, Muster, Zeiten und Adresse prüfen.'))  # v1.00
