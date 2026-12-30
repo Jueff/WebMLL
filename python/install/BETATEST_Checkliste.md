@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.04 (2026-12-29), gilt für Version 7.13*
+*Datei-Version: 5.05 (2026-12-30), gilt für Version 7.17*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -892,3 +892,32 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 783. **Fehlendes Recht unter Linux (7.13, Issue 330, zu prüfen):** Unter Linux mit einem Benutzer, der nicht in der Gruppe `dialout` ist, die Geräteauswahl öffnen. Erwartung: Sie zeigt „keine Rechte“ und den Befehl.
 784. **Rückmeldungen der LichtMaschine (7.13, Issue 487, zu prüfen, mit Hardware):** Belegtmeldungen an den Z21-Simulator senden lassen, an USB mit Nano, ESP32 und Pico. Erwartung: Sie kommen weiter an, falsche gibt es nicht.
 785. **Firmware über WLAN hochladen (7.13, Issue 480, zu prüfen, mit Hardware):** Menü Werkzeuge, „Firmware installieren …“, dort „ESP32-Firmware über WLAN hochladen“ drücken. Erwartung: Das Fenster öffnet sich, das Hochladen geht.
+786. **LM Pro am Raspberry Pi verbinden (7.14, von einem Tester am Raspberry Pi 400 geprüft, sonst zu prüfen):** Raspberry Pi oder Linux, LM Pro an USB: Verbinden gelingt, auch nach „Setup übertragen“ und beim automatischen Verbinden.
+787. **Geräteauswahl mit LM Pro (7.14, zu prüfen):** Raspberry Pi oder Linux: Die Geräteauswahl zeigt die LM Pro mit Typ und Version.
+788. **Nano und Pico am Raspberry Pi (7.14, zu prüfen):** Raspberry Pi oder Linux: Nano und Pico verbinden sich wie bisher.
+789. **Änderungs-ZIP als Datei (7.15, von Harold am 2026-12-30 unter Windows geprüft, sonst zu prüfen):** Hilfe → Update Testversion, ZIP-Datei auf diesem Rechner: Eine passende Änderungs-ZIP zeigt die Liste der Dateien, lässt sich einspielen, und nach dem Neustart steht oben keine Meldung.
+790. **Änderungs-ZIP als Link (7.15, von Harold am 2026-12-30 unter Windows geprüft, sonst zu prüfen):** Dasselbe mit einem eigenen Link auf eine Änderungs-ZIP.
+791. **Unpassende Änderungs-ZIP (7.15, zu prüfen):** Eine Änderungs-ZIP, die auf einer neueren als der installierten Version aufsetzt: verständliche Meldung, nichts verändert.
+792. **Anderes Gerät am COM Port (7.16, zu prüfen):** Mit Hardware: Sicherungsverteiler PRO an den Anschluss aus dem Blatt stecken, „Setup übertragen“. Die Rückfrage erscheint, „Abbrechen“ lässt sein Programm unverändert, „Anderes Gerät wählen“ öffnet die Geräteauswahl.
+793. **Prüfschritte im Log-Fenster (7.16, zu prüfen):** Unbekannten oder leeren Nano anstecken, „Setup übertragen“. Die Schritte erscheinen nacheinander und bleiben beim Kompilieren stehen.
+794. **Belegter Anschluss (7.16, zu prüfen):** Unter Windows: Anschluss im Seriellen Monitor der ARDUINO IDE öffnen, dann die Geräteauswahl. Er steht weiter als „blockiert“ da.
+795. **Start-Firmware des Pico (7.16, von Harold am 2026-12-30 im Grundsatz geprüft, sonst zu prüfen):** Mit BOOTSEL einstecken und mit Ja antworten, unter Windows mit und ohne WinUSB-Treiber. Das Wartefenster bleibt, bis der Pico als serielles Gerät erscheint.
+796. **Reset des Pico (7.16, zu prüfen):** Im Seriellen Monitor „Reset auslösen“ wählen, danach „Firmware installieren“: keine Fehlermeldung, die Verbindung kommt wieder.
+797. **Schnelles Update ohne Änderung (7.16, von Harold am 2026-12-30 im Grundsatz geprüft, sonst zu prüfen):** Schnelles Update (ESP32, Pico, USB und WLAN): zweimal ohne Änderung übertragen, dazwischen das Programm neu starten oder das Blatt wechseln. Es kommt „Schon übertragen“. Nach einer Änderung wird übertragen.
+798. **Automatisch neu verbinden (7.16, zu prüfen):** Verbindung: USB-Kabel ziehen und wieder anstecken, die Verbindung kommt von selbst wieder.
+799. **Große Datei laden (7.16, zu prüfen):** Große MLL_pgf laden und übertragen: Tabelle und LichtMaschine verhalten sich wie vorher.
+800. **Sound mit include (7.16, zu prüfen):** Sound-Kanal im Hauptblatt, ein Blatt mit include einbinden: Der Ton ist weiter da.
+801. **Board-Update ablehnen (7.16, zu prüfen):** Board-Update in der ARDUINO IDE ablehnen, und einmal ohne Internet ausführen: Das alte Board bleibt installiert.
+802. **USB-Treiber CP2102 (7.16, zu prüfen):** `install_windows.bat` auf einem PC ohne CP210x-Treiber: Windows fragt nach der Erlaubnis, danach hat eine Platine mit CP2102 einen COM Port.
+803. **Ausgeblendete Zeilen (7.17, zu prüfen):** Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
+804. **Kleinere Datei laden (7.17, zu prüfen):** Eine kleine MLL_pgf-Datei laden, während eine größere Tabelle offen ist. Unter den geladenen Zeilen bleiben keine alten Zeilen, Farben oder Symbole stehen.
+805. **Zeiten im Timeline Editor (7.17, zu prüfen):** Timeline Editor: Zeiten wie `2s`, `1,5 min` und `500` eingeben, speichern und neu öffnen. Die Zeiten stimmen in der Tabelle und beim Testen, eine Meldung erscheint nicht.
+806. **Muster exportieren und importieren (7.17, zu prüfen):** Timeline Editor: Ein Muster mit PF_SLOW und lange Zeiten exportieren und wieder importieren. Die Zeiten sind dieselben.
+807. **Multiplexer mit einzelnen LEDs (7.17, zu prüfen):** Multiplexer mit einzelnen LEDs (Single LEDs) und zwei Gruppen, mit Hardware: Die zweite Gruppe schließt direkt an die erste an, beim Ausschalten sind alle LEDs aus.
+808. **Haus (7.17, zu prüfen):** „Haus“ öffnen, Räume hinzufügen: Die Höchstzahl der beleuchteten Räume geht mit. Ein Mindestwert über dem Höchstwert wird gemeldet.
+809. **An LED zeigen (7.17, zu prüfen):** Parameterdialog mit Farbbalken, „An LED zeigen“, mit Hardware: Die LED zeigt die Farbe, nach dem Schließen arbeitet die LichtMaschine normal weiter.
+810. **Einstellungen mit Erweiterungen (7.17, zu prüfen):** Einstellungen sichern und auf einem anderen PC übernehmen: Enthält die ZIP-Datei Erweiterungen, erscheint ein Haken. Ohne Haken bleiben die Erweiterungen dieses PCs unverändert.
+811. **Bahnhof einspielen (7.17, zu prüfen):** Zugzielanzeiger: einen Bahnhof exportieren und wieder einspielen. WLAN-Name und Passwort bleiben eingetragen.
+812. **Board bleibt gleich (7.17, zu prüfen):** Hardware Optionen öffnen, in der Suche nichts wählen und schließen. Das Board des Blatts bleibt gleich.
+813. **Setup übertragen mit 7.17 (7.17, zu prüfen):** „Setup übertragen“ auf Nano, ESP32 und Pico, auch über WLAN, mit Hardware: Übertragen klappt wie bisher. Zähler mit Zeitablauf arbeiten auch nach mehreren Minuten richtig.
+814. **Viele Eingänge (7.17, zu prüfen):** Mehr als 256 Eingänge mit Push-Button-Tastern (ESP32 oder Pico, mit Hardware): Die Taster schalten die richtigen Ausgänge.

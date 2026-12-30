@@ -1,3 +1,14 @@
+# Datei-Version: 1.01 (2026-12-30) - M02_Main.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M02_Main.py
+# Path:           pattgen/M02_Main.py
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-30  Issue 534 (5.3): Fehlermeldungen stürzen nicht mehr ab. Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import ExcelAPI.XLA_Application as X02
@@ -217,7 +228,8 @@ def Calc_DecStr_Normal(Rng, LastRow, MaxColumn, BitLen):
             Bits = ''
     #Debug.Print "Used bytes: " & ByteCnt
     if ByteCnt > MAX_VARARGS:
-        X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + MAX_VARARGS + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + 'The current configuration uses ' + ByteCnt + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))
+        # X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + MAX_VARARGS + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + 'The current configuration uses ' + ByteCnt + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))  # v1.01 (entfallen)
+        X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + str(MAX_VARARGS) + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + 'The current configuration uses ' + str(ByteCnt) + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))  # v1.01
     #Debug.Print DecStr
     # Debug
     FreeBits = ByteCnt * 8 - BitCnt
@@ -255,7 +267,8 @@ def Calc_DecStr_8_Bits(Rng, LastRow, MaxColumn, BitLen):
             DecStr = DecStr + ',' + str(Get_LED_Val_8_Bit(c, MaxVal))
             ByteCnt = ByteCnt + 1
     if ByteCnt > MAX_VARARGS:
-        X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + MAX_VARARGS + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + pattgen.M09_Language.Get_Language_Str('The current configuration uses ') + ByteCnt + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))
+        # X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + MAX_VARARGS + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + pattgen.M09_Language.Get_Language_Str('The current configuration uses ') + ByteCnt + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))  # v1.01 (entfallen)
+        X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Error: Number of used bytes to high !') + str(MAX_VARARGS) + pattgen.M09_Language.Get_Language_Str(' bytes are possible.') + vbCr + pattgen.M09_Language.Get_Language_Str('The current configuration uses ') + str(ByteCnt) + ' bytes ;-(', vbCritical, pattgen.M09_Language.Get_Language_Str('Error to many bytes used'))  # v1.01
     _fn_return_value = '0:' + DecStr
     # 0 Free bits
     return _fn_return_value
@@ -381,7 +394,8 @@ def Calculate_Goto(ChannelsRange, GotoModeRange, GotoTabRange, PatternRange):
             Nr = Nr + POS_M_BIT
         if GotoP:
             if Number <= 0 or Number > MAXGOTONR:
-                WrongNumberFound = WrongNumberFound + ', ' + ColumnNr
+                # WrongNumberFound = WrongNumberFound + ', ' + ColumnNr  # v1.01 (entfallen)
+                WrongNumberFound = WrongNumberFound + ', ' + str(ColumnNr)  # v1.01
             else:
                 Nr = Nr + Number
         elif GoEnd:

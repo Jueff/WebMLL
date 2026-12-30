@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-12-27) - M18_Save_Load.py
+# Datei-Version: 1.17 (2026-12-30) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.16
-# Last Update:    2026-12-27
+# Version:        1.17
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-30  Issue 518: Übernahme zwischen Selectrix und den anderen Protokollen verschiebt die Spalten richtig, Suche der ersten Zeile ist begrenzt. Zeilen mit '# v1.17'
 #   1.16  2026-12-27  Issue 332: Read_PGF stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.15  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.14  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -426,17 +427,20 @@ def __Read_Line(line):
         # Problem "Selectrix" has an additional column "Bitposition"
         if __Import_Page_ID == 'Selectrix':
             parts = __Adapt_Adress_and_Typ_from_Selectrix(parts)
-            M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)
+            # M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)  # v1.17 (entfallen)
+            parts = M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)  # v1.17
             # delete the "Bitposition" column
         if Page_ID == 'Selectrix':
-            M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')
+            # M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')  # v1.17 (entfallen)
+            parts = M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')  # v1.17
             # insert the "Bitposition" column
             parts = __Adapt_Adress_and_Typ_to_Selectrix(parts)
     Row = M30.LastFilledRowIn_ChkAll(P01.ActiveSheet)
     if __First_Line:
         __First_Line = False
         First_Row = M02.FirstDat_Row
-        while P01.Cells(First_Row, 1).EntireRow.Hidden:
+        # while P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.17 (entfallen)
+        while First_Row < Row and P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.17
             First_Row = First_Row + 1
         # Check if the first line in the sheet an in the file is "RGB_Heartbeat(#LED)"
         # The line is skipped

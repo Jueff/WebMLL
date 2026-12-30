@@ -1,12 +1,13 @@
-# Datei-Version: 1.32 (2026-12-28) - macro_params.py
+# Datei-Version: 1.33 (2026-12-30) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.32
-# Last Update:    2026-12-28
+# Version:        1.33
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-30  Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück. Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Nummer der LED (Mainboard_LED): Pin-Alias wie KEY80_P1 und auf ESP32 und Pico GPIO17 sind erlaubt, wenn der Pin auf der eingestellten Plattform ein Ausgang sein kann. Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.30  2026-12-24  Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt (Version 6.65, Issue 241, Schritt C)
@@ -284,6 +285,24 @@ def hue_led_message(hue: int, version: int = 2, offset: int = 0) -> str:  # v1.2
 
 
 
+_HUE_DIRECT = {"on": False}  # v1.33
+
+
+def _hue_direct(on):  # v1.33
+    """Direktmodus für „An LED zeigen“ (Issue 515): ohne ihn überschreibt die laufende Konfiguration die Farbe sofort. Nur bei offener Verbindung"""  # v1.33
+    if on == _HUE_DIRECT["on"]:  # v1.33
+        return  # v1.33
+    ctrl = _main_ctrl()  # v1.33
+    try:  # v1.33
+        if ctrl is None or on and (not ctrl.is_connection_open() or getattr(ctrl, "direct_mode_active", False)):  # v1.33
+            return  # nicht verbunden, oder eine andere Seite hat den Direktmodus schon eingeschaltet  # v1.33
+        _HUE_DIRECT["on"] = on  # v1.33
+        if on:  # v1.33
+            ctrl.ARDUINO_begin_direct_mode()  # v1.33
+        else:  # v1.33
+            ctrl.ARDUINO_end_direct_mode()  # v1.33
+    except Exception:  # noqa: BLE001  # v1.33
+        logger.debug("Direktmodus für den Farbton nicht umgeschaltet", exc_info=True)  # v1.33
 def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
@@ -331,9 +350,13 @@ def _add_hue_row(ui, p, cur):  # v1.08
 
     def led_toggle():  # v1.26
         led_state["on"] = not led_state["on"]  # v1.26
+        if led_state["on"]:  # v1.33
+            _hue_direct(True)  # v1.33
         led_btn.props("color=amber-9" if led_state["on"] else "color=grey-7")  # v1.26
         if led_state["on"]:  # v1.26
             led_send(num.value, force=True)  # v1.26
+        else:  # v1.33
+            _hue_direct(False)  # v1.33
     led_btn.on_click(led_toggle)  # v1.26
 
     def show(v):  # v1.08
@@ -687,7 +710,11 @@ async def _other_async(spec: dict, values: dict):
                         return  # v1.15
                     dlg.submit(("ok", collect()))  # v1.15
                 ui.button("Ok", on_click=try_ok).classes("mll-default")  # v1.15
-        res = await dlg
+        # res = await dlg  # v1.33 (entfallen)
+        try:  # v1.33
+            res = await dlg  # v1.33
+        finally:  # v1.33
+            _hue_direct(False)  # v1.33
         wd.safe_delete(dlg)
     return res
 

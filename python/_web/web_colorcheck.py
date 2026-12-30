@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-12-25) - web_colorcheck.py
+# Datei-Version: 1.18 (2026-12-30) - web_colorcheck.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_colorcheck.py
 # Path:           _web/web_colorcheck.py
-# Version:        1.17
-# Last Update:    2026-12-25
+# Version:        1.18
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-30  Issue 537 (8.9): Keine negativen LED-Nummern. Zeilen mit '# v1.18'
 #   1.17  2026-12-25  Version 6.77: Farbrad wird als Bild ueber eine eigene Adresse geladen (WHEEL_ROUTE) statt mit jeder Mausbewegung neu mitgeschickt, Mausbewegungen hoechstens alle 60 ms (wheel_image): der Farb Test staute sich auf langsamen Rechnern. Zeilen mit '# v1.17'
 #   1.16  2026-12-24  Version 6.66 (Issue 241, Schritt D): Farbumrechnungen stehen nur noch hier, tkcolorpicker entfällt (gleiche Ergebnisse)
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -431,10 +432,12 @@ class ColorCheckModel:
 
     def set_lednum(self, led):
         """_update_led_num"""
-        self.lednum = int(led)
+        # self.lednum = int(led)  # v1.18 (entfallen)
+        self.lednum = max(int(led), 0)  # v1.18
         if self.lednum + self.ledcount > self._max_led():
             logger.info("Farbtest: LED-Nummer %s mit %s LED(s) begrenzt, die LichtMaschine meldet %s LEDs (hoechste Nummer %s)", self.lednum, self.ledcount, self._max_led(), self._max_led() - 1)  # v1.07  # v5.74
-            self.lednum = self._max_led() - self.ledcount
+            # self.lednum = self._max_led() - self.ledcount  # v1.18 (entfallen)
+            self.lednum = max(self._max_led() - self.ledcount, 0)  # v1.18
         self.highlight_led(self.lednum, self.ledcount, self.ledchannel)
 
     def set_ledchannel(self, ch):
@@ -446,7 +449,8 @@ class ColorCheckModel:
         self.ledcount = max(int(count), 1)
         if self.lednum + self.ledcount > self._max_led():
             logger.info("Farbtest: LED-Anzahl %s ab LED %s begrenzt, die LichtMaschine meldet %s LEDs", self.ledcount, self.lednum, self._max_led())  # v1.07  # v5.74
-            self.ledcount = self._max_led() - self.lednum
+            # self.ledcount = self._max_led() - self.lednum  # v1.18 (entfallen)
+            self.ledcount = max(self._max_led() - self.lednum, 1)  # v1.18
         self.highlight_led(self.lednum, self.ledcount, self.ledchannel)
 
     # ---- Seite betreten/verlassen (tabselected/tabunselected/cancel)

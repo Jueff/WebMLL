@@ -1,3 +1,14 @@
+# Datei-Version: 1.01 (2026-12-30) - M06_Goto_Graph.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M06_Goto_Graph.py
+# Path:           pattgen/M06_Goto_Graph.py
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-30  Issue 530: Goto-Pfeile über das letzte Feld hinaus stürzen nicht mehr ab, die Höhe der Pfeile wird unterschieden. Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import ExcelAPI.XLA_Application as X02
@@ -156,7 +167,8 @@ def Draw_GotoArrowTab(GotoArrowTab, LastCol):
         GNr = GNr + 1
         if UBound(Cols) == 2:
             # Three parameters given ?
-            h = MaxH * int(Cols(2))
+            # h = MaxH * int(Cols(2))  # v1.01 (entfallen)
+            h = MaxH * float(Cols(2))  # v1.01
         else:
             h = MaxH * GNr /  ( UBound(ArrTabArr) + 1 )
             # Old format without height
@@ -234,7 +246,8 @@ def Draw_All_Arrows():
                     if InStr(pattgen.M03_Analog_Trend.PosList, ' ' + str(p) + ' ') > 0:
                         GotoArrowTab = GotoArrowTab + str(c.Column) + ',' + str(pattgen.M03_Analog_Trend.PosColArray(p - 1)) + ' '
                     else:
-                        GotoArrowTab = GotoArrowTab + str(c.Column) + ',' + str(LastCol) + 1 + ' '
+                        # GotoArrowTab = GotoArrowTab + str(c.Column) + ',' + str(LastCol) + 1 + ' '  # v1.01 (entfallen)
+                        GotoArrowTab = GotoArrowTab + str(c.Column) + ',' + str(LastCol + 1) + ' '  # v1.01
         # Draw the Goto arrows
         if GotoArrowTab != '':
             List_w_Height = pattgen.M05_Goto_Gr_Calc_Height.Calc_Height_GotoArrow(Left(GotoArrowTab, Len(GotoArrowTab) - 1))

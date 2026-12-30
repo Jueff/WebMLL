@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - M30_Tools.py
+# Datei-Version: 1.07 (2026-12-30) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.06
-# Last Update:    2026-12-28
+# Version:        1.07
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 518: DeleteElementAt und InsertElementAt liefern das geänderte Feld, SplitEx kürzt das Ergebnis und verträgt einen leeren Text. Zeilen mit '# v1.07'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: IsValidVariableName (Muster PAT_LEDVariableName) und VersionStr_is_GreaterEqual (Version K des Excel-Programms)
 #   1.02  2026-10-28  enum_disk_drives: Pico im Bootmodus mit headless_pico.find_boot_drives (Linux: /proc/mounts, /media, /run/media, nicht eingehaengte Laufwerke)
@@ -784,12 +785,14 @@ def DeleteElementAt(Index, prLst):
     # Shrink the array by one, removing the last one
     prLst = vbObjectInitialize((UBound(prLst) - 1,), Variant, prLst)
     #prLst.delete()
+    return prLst  # v1.07
 
 def Test_DeleteElementAt():
     Arr = vbObjectInitialize(objtype=String)
     #UT-------------------------------
     Arr = Split(r'A B C D E', r' ')
-    DeleteElementAt(1, Arr)
+    # DeleteElementAt(1, Arr)  # v1.07 (entfallen)
+    Arr = DeleteElementAt(1, Arr)  # v1.07
     Debug.Print(r'')
     Debug_Print_Arr(Arr, r'arr')
 
@@ -805,6 +808,7 @@ def InsertElementAt(Index, prLst, InsertVal):
     for i in vbForRange(UBound(prLst), Index + 1, - 1):
         prLst[i] = prLst(i - 1)
     prLst[Index] = InsertVal
+    return prLst  # v1.07
 
 def Test_InsertElementAt():
     Arr = vbObjectInitialize(objtype=String)
@@ -814,13 +818,15 @@ def Test_InsertElementAt():
     i = int()
     #UT-------------------------------
     Arr = Split(r'1 2 3 4 5', r' ')
-    InsertElementAt(0, Arr, 0)
+    # InsertElementAt(0, Arr, 0)  # v1.07 (entfallen)
+    Arr = InsertElementAt(0, Arr, 0)  # v1.07
     Debug.Print(r'')
     Debug_Print_Arr(Arr, r'arr')
     iarr = vbObjectInitialize((UBound(Arr),), Variant)
     for i in vbForRange(0, UBound(Arr)):
         iarr[i] = Arr(i)
-    InsertElementAt(3, iarr, - 1)
+    # InsertElementAt(3, iarr, - 1)  # v1.07 (entfallen)
+    iarr = InsertElementAt(3, iarr, - 1)  # v1.07
     Debug_Print_Arr(iarr, r'iarr')
 
 def GetPathOnly(sPath):
@@ -977,7 +983,8 @@ def SplitEx(InString, IgnoreDoubleDelmiters, KeepDelimiters, *Delims):
     #-----------------------------------------------------------------------------------------------------------------------
     # http://www.cpearson.com/excel/splitondelimiters.aspx
     if Len(InString) == 0:
-        fn_return_value = Arr
+        # fn_return_value = Arr  # v1.07 (entfallen)
+        fn_return_value = arr  # v1.07
         return fn_return_value
     if IgnoreDoubleDelmiters == True:
         for Ndx in vbForRange(LBound(Delims), UBound(Delims)):
@@ -1015,6 +1022,7 @@ def SplitEx(InString, IgnoreDoubleDelmiters, KeepDelimiters, *Delims):
           
         
         #ReDim Preserve arr(n - 1)
+        arr = vbObjectInitialize((n - 1,), Variant, arr) if n > 0 else vbObjectInitialize(objtype=String)  # v1.07
       
     fn_return_value = arr
     return fn_return_value

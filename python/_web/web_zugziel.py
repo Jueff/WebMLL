@@ -1,11 +1,12 @@
-# Datei-Version: 1.02 (2026-12-28) - web_zugziel.py
+# Datei-Version: 1.03 (2026-12-30) - web_zugziel.py
 # Name: web_zugziel.py
 # Path: _web/web_zugziel.py
-# Version: 1.02
-# Last Update: 2026-12-28
+# Version: 1.03
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Issue 521: Beim Einspielen eines Bahnhofs bleiben WLAN-Zugang und Verbindungsdaten dieses Rechners erhalten. Zeilen mit '# v1.03'
 #   1.02 2026-12-26 moosbewohner: Im Studio zusätzliche Kartenpolsterung entfernen; Symbolleiste wie im Programm Generator oben und links ausrichten. Eigenständiger Dialog behält seinen Rand.
 #   1.02 2026-12-26 moosbewohner: Gemeinsame Ladeanzeige beim Bahnhofswechsel, Laden, Speichern und Exportieren.
 #   1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
@@ -378,7 +379,8 @@ class Editor(DeviceTools):  # v1.00
 
     async def import_station_project(self, candidate):  # v1.00
         if self.building:return False  # v1.00
-        candidate = data.load_project(candidate)  # v1.00
+        # candidate = data.load_project(candidate)  # v1.00  # v1.03 (entfallen)
+        candidate = data.import_project(candidate, self.project)  # v1.00  # v1.03
         data.validate_text_rows(candidate['table'])  # v1.00
         async with self.station_lock:  # v1.00
             if self.building:return False  # v1.00

@@ -1,12 +1,13 @@
-# Datei-Version: 1.25 (2026-12-29) - M06_Write_Header_SW.py
+# Datei-Version: 1.26 (2026-12-30) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.25
-# Last Update:    2026-12-29
+# Version:        1.26
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-30  Issues 507, 508 (Code-Review): Eingänge ab 256 bei Push-Button-Tastern, Prüfung der Variablennamen und Sound-Pins, Meldungen stürzen nicht mehr ab. Zeilen mit '# v1.26'
 #   1.25  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.25'
 #   1.24  2026-12-28  Issue 422: Meldung, wenn mehr Schalter und Variablen gemeldet werden sollen, als in eine Nachricht passen. Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -1045,12 +1046,14 @@ def Is_in_Nr_String(Name, ExpectedName, MinNr, MaxNr, Nr):
         NrStr = Mid(Name, 1 + Len(ExpectedName) + SkipCnt)
         if IsNumeric(NrStr):
             if Left(NrStr, 1) == '0':
-                return _fn_return_value
+                # return _fn_return_value  # v1.26 (entfallen)
+                return _fn_return_value, Nr  # v1.26
                 # Leading 0 are not allowed because they generate the same number
             WrongChar = '-+.,eE'
             for i in vbForRange(1, Len(WrongChar)):
                 if InStr(NrStr, Mid(WrongChar, i, 1)) > 0:
-                    return _fn_return_value
+                    # return _fn_return_value  # v1.26 (entfallen)
+                    return _fn_return_value, Nr  # v1.26
             Nr = P01.val(NrStr)
             if Nr >= MinNr and Nr <= MaxNr:
                 _fn_return_value = 1
@@ -1108,7 +1111,8 @@ def Valid_Var_Name(Name, row):
             MaxUsed_Loc_InCh_Row = row
         return _fn_return_value
     elif (_select6 == - 1):
-        P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + M30.Get_Current_Platform_Int("MaxInput"), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))
+        # P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + M30.Get_Current_Platform_Int("MaxInput"), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))  # v1.26 (entfallen)
+        P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + str(M30.Get_Current_Platform_Int("MaxInput")), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))  # v1.26
     if USE_ATTiny_CAN_GBM:
         # "#define USE_ATTiny_CAN_GBM" Must be located at the beginning of the configuration
         #  13.02.23: Hardi
@@ -1160,7 +1164,8 @@ def Create_Loc_InCh_Defines(Dest, Channel, LocInChNr):
             Dest = Dest + M30.AddSpaceToLen('#define LOC_INCH' + str(i), 32) + str(Channel) + vbCrLf
             Channel = Channel + 1
     if MaxUsed_Loc_InCh >= LocInChNr:
-        Error_Msg_Varaible_Not_Defined('LOC_INCH' + MaxUsed_Loc_InCh, MaxUsed_Loc_InCh_Row)
+        # Error_Msg_Varaible_Not_Defined('LOC_INCH' + MaxUsed_Loc_InCh, MaxUsed_Loc_InCh_Row)  # v1.26 (entfallen)
+        Error_Msg_Varaible_Not_Defined('LOC_INCH' + str(MaxUsed_Loc_InCh), MaxUsed_Loc_InCh_Row)  # v1.26
     return Dest, Channel
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Nr - ByRef 
@@ -1177,7 +1182,8 @@ def Print_Keyboard_Defines_for_Type(fp, Name, InpCnt, Nr, Min_Channel, Skip_11_1
         VBFiles.writeText(fp, M30.AddSpaceToLen('#define ' + Name + str(i), 32) + M30.AddSpaceToLen(str(Nr), 41) + '// Z21-RM-Rückmelder: Adresse:' + str(int(rm_number/8)+1) + " Eingang:" + str(int(rm_number%8)+1) , '\n')
         # VBFiles.writeText(fp, M30.AddSpaceToLen('#define ' + Name + str(i), 32) + str(Nr), '\n')
         if Skip_11_16:
-            if ( i - 1 % 16 )  == 9:
+            # if ( i - 1 % 16 )  == 9:  # v1.26 (entfallen)
+            if ((i - 1) % 16)  == 9:  # v1.26
                 Nr = Nr + 6
                 rm_number += 6
                 
@@ -1227,7 +1233,8 @@ def Add_Set_Input_Loop_for_Keys(fp, Keys_Array_Nr):
     # Pro/Con
     # + Use the same function "MobaLedLib.Set_Input()" for all inputs
     # - This method uses more cpu time (Not checked how much)
-    Print_MacroLine(fp, MinLen, '  uint8_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')
+    # Print_MacroLine(fp, MinLen, '  uint8_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')  # v1.26 (entfallen)
+    Print_MacroLine(fp, MinLen, '  inch_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')  # v1.26
     # 27.04.23: Juergen fix bug with if both Switch B and C are used
     Print_MacroLine(fp, MinLen, '  for (int j=0;j<KEYS_ARRAY_BYTE_SIZE_' + str(Keys_Array_Nr) + ';j++)')
     Print_MacroLine(fp, MinLen, '    {')
@@ -1746,7 +1753,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('B', SwitchB_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchB_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     if SwitchC_InpCnt > 0:
@@ -1761,7 +1769,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('C', SwitchC_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchC_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     if SwitchD_InpCnt > 0:
@@ -1773,7 +1782,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('D', SwitchD_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchD_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     _fn_return_value = True

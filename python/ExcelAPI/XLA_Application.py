@@ -1,12 +1,13 @@
-# Datei-Version: 1.38 (2026-12-29) - XLA_Application.py
+# Datei-Version: 1.39 (2026-12-30) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.38
-# Last Update:    2026-12-29
+# Version:        1.39
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.39  2026-12-30  Issues 516, 517, 530: Löschen und Verschieben mehrerer Zeilen trotz ausgeblendeter Zeilen, Laden leert die Datenblätter vorher, Selection.Rows und Match zählen ab 1. Zeilen mit '# v1.39'
 #   1.38  2026-12-29  CRange: Vergleiche mit None über 'is' statt '==' (Anlegen und Schleife); '==' las über __eq__ jedes Mal den ganzen Bereich. Laden einer .MLL_pgf und Erzeugen der Kopfdatei deutlich schneller. Zeilen mit '# v1.38'
 #   1.37  2026-12-28  Issues 444 und 446: Zwischensicherung ohne zweite Kopie und ohne Einrückung schneller, saved_text liefert den Inhalt der Datei ohne sie zu schreiben. Zeilen mit '# v1.37'
 #   1.36  2026-12-28  Issues 416 und 417: SaveWorkbook gibt Fehler weiter, LoadWorkbook hebt eine unlesbare Datei auf (load_error). Zeilen mit '# v1.36'
@@ -36,7 +37,6 @@
 #   1.22  2026-11-17  Vom Anwender versteckte Blaetter (user_hidden): mit der Arbeitsmappe sichern (HiddenSheets) und laden
 #   1.23  2026-11-18  ESP-Einstellungen je Blatt sichern und laden (Beitrag von moosbewohner, Pull Request 11)
 #   1.24  2026-11-21  Manuell gesetzte Feldfarben werden mit dem Blatt gesichert und geladen (TKSHEET_manual_cells/rows) und von apply_formatting (Tabelle faerben) nicht geloescht
-#   1.25  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen und Zeilen verschieben (Quelle und Ziel) geschuetzt (_first_data_row0)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -819,6 +819,8 @@ class CWorkbook(object):
                                 #newrow2.append(cellvalue)
                             #tksheet_data[1] = newrow2
                                     
+                    if sheet.Datasheet and data.get("TKSHEET_data"):  # v1.39
+                        sheet.clear_before_load(copyshapes and "shapelist" in data)  # Issue 517  # v1.39
                     sheet.setData(data, copyshapes=copyshapes)
                     #sheet.EventWScalculate(Cells(5,5))
                     Application.Caller="Update"
@@ -1842,8 +1844,10 @@ class CWorksheet(object):
     def deleterows(self):
         try:
             cur_row = self.getSelectedRow()
-            rows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)
-            if cur_row is None or cur_row < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in rows):  # v1.25 (Issue 77): Zeilen 1 und 2 nicht loeschen
+            # rows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)  # v1.39 (entfallen)
+            rows = self.getSelectedRows()  # Datenindizes, die Auswahl zählt nur die angezeigten Zeilen (Issue 516)  # v1.39
+            # if cur_row is None or cur_row < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in rows):  # v1.25 (Issue 77): Zeilen 1 und 2 nicht loeschen  # v1.39 (entfallen)
+            if cur_row is None or cur_row < self._first_data_row0() or any(int(r_) < self._first_data_row0() for r_ in rows):  # Zeilen 1 und 2 nicht löschen (Issue 77)  # v1.39
                 logger.warning("Zeilen loeschen abgelehnt: die Zeilen 1 und 2 sind geschuetzt (aktuelle Zeile %s)", cur_row)  # v1.25
                 return  # v1.25
             if len(rows) == 1:
@@ -1858,11 +1862,14 @@ class CWorksheet(object):
                 maxY1 = scrow2_y2
                 deltaY = scrow2_y2 - scrow_y1
                 self.moveShapesVertical(minY1, y2=maxY1, deltaY=deltaY)
-        except BaseException as e:
-            logger.debug("deleterows:", e, exc_info=True)
+        # except BaseException as e:  # v1.39 (entfallen)
+        except Exception:  # v1.39
+            # logger.debug("deleterows:", e, exc_info=True)  # v1.39 (entfallen)
+            logger.exception("Zeilen löschen fehlgeschlagen")  # v1.39
         
     def int_moveRows(self, sc_rowlist, destrow):
-        if destrow is None or int(destrow) < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in sc_rowlist):  # v1.25 (Issue 77): Zeilen 1 und 2 weder verschieben noch als Ziel
+        # if destrow is None or int(destrow) < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in sc_rowlist):  # v1.25 (Issue 77): Zeilen 1 und 2 weder verschieben noch als Ziel  # v1.39 (entfallen)
+        if destrow is None or int(destrow) < self._first_data_row0() or any(int(r_) < self._first_data_row0() for r_ in sc_rowlist):  # sc_rowlist: Datenindizes; Zeilen 1 und 2 weder verschieben noch als Ziel (Issue 77)  # v1.39
             logger.warning("Zeilen verschieben abgelehnt: die Zeilen 1 und 2 sind geschuetzt (Ziel %s)", destrow)  # v1.25
             return  # v1.25
         self.tksheet.move_rows(move_to=destrow, to_move=sc_rowlist, move_data=True, create_selections=False)
@@ -1878,7 +1885,8 @@ class CWorksheet(object):
         return
     
     def prepare_moveRows(self):
-        self.lastselectedRows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)
+        # self.lastselectedRows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)  # v1.39 (entfallen)
+        self.lastselectedRows = self.getSelectedRows()  # Datenindizes (Issue 516)  # v1.39
         
     def do_moveRows(self):
         self.Flag_move=True
@@ -2559,6 +2567,21 @@ class CWorksheet(object):
         data["Persistent_Controls"]=copy.deepcopy(self.persistent_controls_dict)
         return data
     
+    def clear_before_load(self, shapes=True):  # v1.39
+        """Datenblatt vor dem Laden leeren: setData schreibt ab A1, sonst bleiben überzählige Zeilen, Farben und Symbole stehen (Issue 517)"""  # v1.39
+        if shapes:  # v1.39
+            for shape in list(self.shapelist or []):  # v1.39
+                try:  # v1.39
+                    self.deleteshape(shape)  # v1.39
+                except Exception:  # v1.39
+                    logger.debug("Symbol vor dem Laden nicht entfernt", exc_info=True)  # v1.39
+            self.shapelist = []  # v1.39
+        sheet = self.tksheet  # v1.39
+        sheet.data = []  # v1.39
+        for name in ("_cell_hl", "_row_hl", "_manual_cells", "_manual_rows"):  # v1.39
+            value = getattr(sheet, name, None)  # v1.39
+            if value is not None:  # v1.39
+                value.clear()  # v1.39
     def setData(self,data, copyshapes=True):
         self.view_layout = copy.deepcopy(data.get("view_layout")) if data.get("view_layout") else None       # Anlagenansicht der grafischen Ansicht  # v1.12
         sheet_data = copy.deepcopy(data.get("TKSHEET_data", {}))
@@ -3679,7 +3702,8 @@ class CSelection(object):
         selectedrows = self._selectedRow()
         selectedcrows = []
         for row in selectedrows:
-            selectedcrows.append(CRow(row))
+            # selectedcrows.append(CRow(row))  # v1.39 (entfallen)
+            selectedcrows.append(CRow(row + 1))  # v1.39
         return selectedcrows
 
     def set_RowRange(self, newval):
@@ -4341,7 +4365,8 @@ class CWorksheetFunction(object):
         if res == None:
             return 0
         else:
-            return res.Row
+            # return res.Row  # v1.39 (entfallen)
+            return res.Row - Lookup_array.Row + 1  # v1.39
     
     def Min(self,*args):
         return min(*args)    
