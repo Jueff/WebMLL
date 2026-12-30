@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - test_web_aufteilung.py
+# Datei-Version: 1.03 (2026-12-30) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Suche der installierten Browser-App. Zeilen mit '# v1.03'
 #   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
@@ -116,9 +117,32 @@ class StartTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.02
     def test_default_browser_without_usable_mll_browser(self):  # v1.02
         for value in ("", "gibt_es_nicht.exe", '"offen'):
-            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start.os, "startfile") as start:
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start.os, "startfile") as start, mock.patch.object(web_start, "find_browser_app", return_value=[]):  # v1.03
                 self.assertEqual(web_start.open_browser("http://localhost:8080"), "Standardbrowser (Windows)", value)
             start.assert_called_once_with("http://localhost:8080")
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.03
+    def test_installed_app_is_opened_without_url(self):  # v1.03
+        app = [r"C:\x\chrome_proxy.exe", "--app-id=abc"]
+        with mock.patch.dict(os.environ, {"MLL_BROWSER": "", "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app", return_value=app), mock.patch.object(web_start, "_run_opener", return_value=True) as run, mock.patch.object(web_start.os, "startfile") as start:
+            self.assertEqual(web_start.open_browser("http://localhost:8080"), "installierte App")
+        self.assertEqual(run.call_args[0][0], app)
+        start.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.03
+    def test_app_search_only_for_default_address_without_mll_browser(self):  # v1.03
+        for value, url in (("", "http://localhost:8123"), (sys.executable, "http://localhost:8080")):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app") as find, mock.patch.object(web_start, "_run_opener", return_value=True), mock.patch.object(web_start.os, "startfile"):
+                web_start.open_browser(url)
+            find.assert_not_called()
+
+    def test_find_browser_app(self):  # v1.03
+        line = 'C:\\x\\chrome_proxy.exe\t --profile-directory="Profile 1" --app-id=abc\n'
+        for output, expected in (("C:\\x\\anderes.exe\t--app-id=abc\n" + line, ["C:\\x\\chrome_proxy.exe", "--profile-directory=Profile 1", "--app-id=abc"]), ("", [])):
+            with mock.patch.object(web_start.subprocess, "run", return_value=mock.Mock(stdout=output)), mock.patch.object(web_start.os.path, "isfile", return_value=True):
+                self.assertEqual(web_start.find_browser_app(), expected)
+        with mock.patch.object(web_start.subprocess, "run", side_effect=OSError):
+            self.assertEqual(web_start.find_browser_app(), [])
 
     def test_browser_host(self):
         self.assertEqual([web_start.browser_host(h) for h in ("0.0.0.0", "127.0.0.1", "192.168.1.5", "fe80::1")], ["localhost", "localhost", "192.168.1.5", "[fe80::1]"])

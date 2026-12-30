@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - web_start.py
+# Datei-Version: 1.02 (2026-12-30) - web_start.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_start.py
 # Path:           _web/web_start.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Windows ohne MLL_BROWSER: eine als App installierte Oberflaeche (Chrome/Edge, Name MobaLedLib Studio) wird selbst gesucht und geoeffnet. Zeilen mit '# v1.02'
 #   1.01  2026-12-30  MLL_BROWSER und BROWSER gelten auch unter Windows (vor dem Standardbrowser), auch mit Anfuehrungszeichen oder als ganzer Pfad mit Leerzeichen. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Startparameter, Port, Browser und Neustart aus webmobaledlib.py (main() bleibt dort)
 # ----------------------------------------------------------------------------------------------
@@ -155,9 +156,32 @@ def _browser_command(entry: str) -> list:  # v1.01
     return parts if parts and shutil.which(parts[0]) else []  # v1.01
 
 
+APP_URL = "http://localhost:8080"  # v1.02: nur fuer diese Adresse, eine installierte App gehoert zu genau einer Adresse
+# v1.02: Verknuepfungen "MobaLedLib Studio*.lnk" mit --app-id im Startmenue und auf dem Desktop, die neueste zuerst
+_APP_SEARCH = (  # v1.02
+    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=New-Object -ComObject WScript.Shell; "
+    "Get-ChildItem ([Environment]::GetFolderPath('Programs')),([Environment]::GetFolderPath('Desktop')) -Recurse -Filter 'MobaLedLib Studio*.lnk' "
+    "-ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { $s=$w.CreateShortcut($_.FullName); "
+    "if ($s.Arguments -like '*--app-id=*') { $s.TargetPath + [char]9 + $s.Arguments } }")
+
+
+def find_browser_app() -> list:  # v1.02
+    """Windows: Befehl (Programm und Argumente) der als App installierten Oberflaeche, sonst []. Darf nie scheitern."""  # v1.02
+    try:  # v1.02
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _APP_SEARCH], capture_output=True, encoding="utf-8",  # v1.02
+                             errors="replace", timeout=15, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout  # v1.02
+        for line in out.splitlines():  # v1.02
+            target, _tab, arguments = line.strip().partition("\t")  # v1.02
+            if re.split(r"[\\/]", target)[-1].lower() in ("chrome_proxy.exe", "msedge_proxy.exe") and os.path.isfile(target):  # nur diese Programme starten  # v1.02
+                return [target] + [a.replace('"', "") for a in re.findall(r'(?:[^\s"]|"[^"]*")+', arguments)]  # v1.02
+    except Exception:                                           # noqa: BLE001  # v1.02
+        logger.debug("Suche nach der Browser-App fehlgeschlagen", exc_info=True)  # v1.02
+    return []  # v1.02
+
+
 def open_browser(url: str, timeout: float = 3.0) -> str:
     """Oeffnet die Adresse im Browser des Anwenders und gibt zurueck, auf welchem Weg das gelang (leer: gar nicht).
-    Reihenfolge: Umgebungsvariable MLL_BROWSER (Programm, auch mit Argumenten), BROWSER, dann der Standardbrowser des Systems (Windows: Standard-App,
+    Reihenfolge: Umgebungsvariable MLL_BROWSER (Programm, auch mit Argumenten), BROWSER, unter Windows die installierte App (nur APP_URL), dann der Standardbrowser des Systems (Windows: Standard-App,
     macOS: open, Linux: xdg-open, gio open, sensible-browser, x-www-browser), dann bekannte Browser (Chrome, Chromium, Brave, Edge, Vivaldi, Opera,
     Firefox ...) und zuletzt das Modul webbrowser von Python. Ein Weg, der mit Fehler endet, wird uebersprungen."""
     # import shlex  # v1.01 (entfallen: jetzt in _browser_command)
@@ -170,7 +194,10 @@ def open_browser(url: str, timeout: float = 3.0) -> str:
             if parts:  # v1.01
                 candidates.append((f"{var} ({parts[0]})", [a.replace("%s", url) for a in parts] if any("%s" in a for a in parts) else parts + [url]))
     if os.name == "nt":
-        pass                                                   # Standard-App erst nach MLL_BROWSER/BROWSER (unten)  # v1.01
+        # pass                                                   # Standard-App erst nach MLL_BROWSER/BROWSER (unten)  # v1.01  # v1.02 (entfallen)
+        app = find_browser_app() if url == APP_URL and not candidates else []  # v1.02
+        if app:  # v1.02: ohne Adresse, die App kennt sie selbst
+            candidates.append(("installierte App", app))  # v1.02
     elif sys.platform == "darwin":
         candidates.append(("open (macOS)", ["open", url]))
     else:
