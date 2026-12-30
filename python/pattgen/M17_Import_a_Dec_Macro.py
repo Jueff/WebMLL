@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-10) - M17_Import_a_Dec_Macro.py
+# Datei-Version: 1.04 (2026-12-30) - M17_Import_a_Dec_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M17_Import_a_Dec_Macro.py
 # Path:           pattgen/M17_Import_a_Dec_Macro.py
-# Version:        1.03
-# Last Update:    2026-12-10
+# Version:        1.04
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 511: Zeiten mit /16 (PF_SLOW) kommen beim Import richtig an, Muster mit einem Zustand lassen sich importieren. Zeilen mit '# v1.04'
 #   1.03 2026-12-10 moosbewohner: Optional explizit neues Blatt anlegen, ohne zusätzlichen Ja/Nein-Dialog.
 #   1.01  2026-10-17  Import aus dem Programm Generator: ',#InCh,' wird wie ',InCh,' zu SI_1 (Decoder und Vergleich); davor Original-Port, nicht erfasst
 #   1.02  2026-10-17  Aenderung von 1.01 zurueckgenommen: Die Excel-Version behaelt #InCh im Feld Schalter Nummer; Code wie im Original
@@ -192,7 +193,8 @@ def Decode_Pattern_String_to_Struct(p_str, Pattern_Res):
         BitsPerState = BitsPerState + 8
     # One additional byte for the "Goto table"
     LastState = Int(( BitMaskCnt * 8 - FreeBits )  / BitsPerState) - 1
-    if LastState < 1:
+    # if LastState < 1:  # v1.04 (entfallen)
+    if LastState < 0:  # v1.04
         return _fn_return_value
     # Prevent crash if table is empty
     # 15.07.20:
@@ -288,7 +290,8 @@ def Decode_Pattern_String(p_str):
         X02.Range(M01.Dauer_Rng).ClearContents()
         Dauer_Col = M01.Dauer_Col1
         for D in _with47.Duration:
-            X02.CellDict[M01.Dauer_Row, Dauer_Col] = D
+            # X02.CellDict[M01.Dauer_Row, Dauer_Col] = D  # v1.04 (entfallen)
+            X02.CellDict[M01.Dauer_Row, Dauer_Col] = Replace(D, '/16', '') if D else D  # v1.04: Calc_TimesStr hängt /16 selbst an
             Dauer_Col = Dauer_Col + 1
         # Fill then LEDs table
         X02.Range(M01.LEDsRANGE).ClearContents()

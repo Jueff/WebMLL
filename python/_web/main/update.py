@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-30) - update.py
+# Datei-Version: 1.06 (2026-12-30) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  Issue 531 (2.5): Update anwenden fragt, wenn noch ein Vorgang läuft. Zeilen mit '# v1.06'
 #   1.05  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an: Texte, Name der eigenen Quelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Neustart fragt nach, wenn noch ein Vorgang läuft. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 449: Hinweis zum gescheiterten Neustart in der eingestellten Sprache. Zeilen mit '# v1.03'
@@ -222,6 +223,8 @@ class Update:
             set_buttons(("Schließen", close_update, "color=primary", "mll-default mll-cancel"))
 
         async def do_apply(allow_downgrade=False, allow_many_delete=False):  # v2.65
+            if not await self.page.quit.may_interrupt():  # v1.06
+                return  # v1.06
             release, plan = work["release"], work["plan"]
             set_buttons()
             status.set_text("Die Tabellen werden gesichert und die Dateien ersetzt ...")

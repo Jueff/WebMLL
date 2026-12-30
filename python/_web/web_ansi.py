@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-18) - web_ansi.py
+# Datei-Version: 1.02 (2026-12-30) - web_ansi.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_ansi.py
 # Path:           _web/web_ansi.py
-# Version:        1.01
-# Last Update:    2026-12-18
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 536: Sprünge des Cursors sind begrenzt. Zeilen mit '# v1.02'
 #   1.01  2026-12-18  split_overwrite_tail: unvollstaendige Zeile am Blockende wird bis zu ihrem Zeilenende gehalten (Blockgrenzen mitten in der Zeile oder zwischen CR und LF verhinderten das Ersetzen). Leerzeilen direkt nach einer ersetzbaren Zeile entfallen. Fortschritts- und Compiler-Zeilen (Compiling ..., Archiving ..., Loading into Flash, Verifying Flash, ESP32: Flash will be erased from, Writing at) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
 #   1.00  2026-11-27  Neu: Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen). Farben (SGR, 16, 256 und RGB), Zeilenruecklauf (CR), Cursor (A, B, C, D, G) und Loeschen (K, J) werden ausgewertet, andere Steuerfolgen ignoriert
 # ----------------------------------------------------------------------------------------------
@@ -305,7 +306,8 @@ class AnsiScreen:
         args = [_num(p) for p in params.split(";")] if params else []
         first = args[0] if args else None
         if final in ("A", "B", "C", "D", "G"):
-            n = max(1, first) if first is not None else 1
+            # n = max(1, first) if first is not None else 1  # v1.02 (entfallen)
+            n = min(max(1, first), 1000) if first is not None else 1  # v1.02
             if final == "A":
                 self.row = max(0, self.row - n)
             elif final == "B":

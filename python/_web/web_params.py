@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-24) - web_params.py
+# Datei-Version: 1.23 (2026-12-30) - web_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_params.py
 # Path:           _web/web_params.py
-# Version:        1.22
-# Last Update:    2026-12-24
+# Version:        1.23
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-30  Issue 513: Vorgaben von Schaltern und Auswahllisten werden richtig angezeigt. Zeilen mit '# v1.23'
 #   1.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.21  2026-12-03  Einstellung AskDiscardedOnStart (nach Beenden ohne Speichern beim Start fragen) in den Allgemeinen Einstellungen. Zeile mit '# v1.21'
 #   1.06  2026-11-05  Einstellungsseite Programm Einstellungen in Gruppen mit Ueberschrift (SETTINGS_GROUPS, Plaetze @layout, @table, @network fuer die Zusatzkarten); Beschreibungstext wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
@@ -230,14 +231,16 @@ class ParamPanel:
             return el
         if ptype == "Checkbutton":
             nolabel = d.get("NoLabel", "False") == "True"
-            return ui.checkbox("" if nolabel else title, value=default != "")
+            # return ui.checkbox("" if nolabel else title, value=default != "")  # v1.23 (entfallen)
+            return ui.checkbox("" if nolabel else title, value=str(default).strip().lower() not in ("", "0", "false"))  # v1.23
         if ptype == "Combo":
             values = d.get("KeyValues", d.get("Values", []))
             texts = d.get("ValuesText", [])
             options = list(texts) if texts else list(values)
             allow = d.get("AllowValueEntry", "False") == "True"
             kw = {"new_value_mode": "add-unique"} if allow else {}
-            el = ui.select(options, value=options[0] if options else None, label=label, **kw).props("dense outlined")
+            # el = ui.select(options, value=options[0] if options else None, label=label, **kw).props("dense outlined")  # v1.23 (entfallen)
+            el = ui.select(options, value=self._combo_default(default, list(values), options), label=label, **kw).props("dense outlined")  # v1.23
             el.classes("w-full" if not with_label else "w-44")
             el._mll_values, el._mll_texts = list(values), list(texts)
             return el
@@ -246,6 +249,21 @@ class ParamPanel:
         logger.info("Parametertyp %r (%s) wird in der Web-Oberflaeche nicht unterstuetzt", ptype, key)
         return ui.label(tr('(Typ {ptype!r} wird im Web noch nicht unterstützt)', ptype=ptype)).classes("text-grey-6")  # v1.02
 
+    @staticmethod  # v1.23
+    def _combo_default(default, values, options):  # v1.23
+        """Vorgabe einer Auswahlliste: ihr Text, ihr gespeicherter Wert oder ihre Nummer; sonst der erste Eintrag (Issue 513)"""  # v1.23
+        if not options:  # v1.23
+            return None  # v1.23
+        if default in ("", None):  # v1.23
+            return options[0]  # v1.23
+        if default in options:  # v1.23
+            return default  # v1.23
+        texts = [str(v) for v in values]  # v1.23
+        if str(default) in texts and texts.index(str(default)) < len(options):  # v1.23
+            return options[texts.index(str(default))]  # v1.23
+        if str(default).isdigit() and int(default) < len(options):  # v1.23
+            return options[int(default)]  # v1.23
+        return options[0]  # v1.23
     @staticmethod
     def _num(v):
         try:

@@ -1,12 +1,13 @@
-# Datei-Version: 1.48 (2026-12-30) - M06_Write_Header.py
+# Datei-Version: 1.49 (2026-12-30) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.48
+# Version:        1.49
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.49  2026-12-30  Issues 534 (5.3), 535 (6.5): Fehlermeldungen stürzen nicht mehr ab, CAN-Adressen nur bis 16383. Zeilen mit '# v1.49'
 #   1.48  2026-12-30  Zeitstempel der Startmeldung festhalten: bei unveränderter Konfiguration bleibt die Kopfdatei gleich (_Stable_Start_Stamp). Zeilen mit '# v1.48'
 #   1.47  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.46  2026-12-28  Konfiguration getrennt von der Firmware: USE_EXT_ADDR und die Typen der Adresstabelle stehen immer in der Kopfdatei, ohne Adressen ist Ext_Addr leer (Ausnahme: CAN-Blatt mit ESP32-S3, dort gibt es keinen CAN-Treiber). Die erste Adresse ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.46'
@@ -40,7 +41,6 @@
 #                     LED gibt keine Warnung). Zeilen mit '# v1.17'
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
-#   1.19  2026-11-25  MLL_FW_VERSION: die Kopfdatei enthaelt die webMLL-Version (aus webmobaledlib.py), mit der sie erzeugt wird. Zeilen mit '# v1.19'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -700,7 +700,8 @@ def Generate_Config_Line(LEDNr, ChannelBaseOffset, Channel_or_define, r, Config_
             Cmd = Replace(Cmd, '#InCh', 'SI_1')
         if InStr(Cmd, '#LocInCh') > 0:
             if P01.Cells(r, M25.LocInCh_Col) == 0:
-                P01.MsgBox('Interner Fehler: \'#LocInCh\' wird verwendet aber \'Loc InCh\' ist 0 oder leer in Zeile ' + r, vbCritical, 'Interner Fehler')
+                # P01.MsgBox('Interner Fehler: \'#LocInCh\' wird verwendet aber \'Loc InCh\' ist 0 oder leer in Zeile ' + r, vbCritical, 'Interner Fehler')  # v1.49 (entfallen)
+                P01.MsgBox('Interner Fehler: \'#LocInCh\' wird verwendet aber \'Loc InCh\' ist 0 oder leer in Zeile ' + str(r), vbCritical, 'Interner Fehler')  # v1.49
                 M30.EndProg()
             Cmd = Replace(Cmd, '#LocInCh', 'LOC_INCH' + str(LocInChNr))
             Inc_LocInChNr = True
@@ -835,7 +836,8 @@ def Create_Start_Value_Entry(r):
     if sv == 0:
         return
     if sv < 0:
-        Add_to_Err(P01.Cells(r, M25.Start_V_Col), M09.Get_Language_Str('Negativer Startwert in Zeile ') + r)
+        # Add_to_Err(P01.Cells(r, M25.Start_V_Col), M09.Get_Language_Str('Negativer Startwert in Zeile ') + r)  # v1.49 (entfallen)
+        Add_to_Err(P01.Cells(r, M25.Start_V_Col), M09.Get_Language_Str('Negativer Startwert in Zeile ') + str(r))  # v1.49
     Description = Get_Description(r)
     Mask = 1
     for i in vbForRange(0, P01.val(P01.Cells(r, M25.InCnt___Col)) - 1):
@@ -1399,15 +1401,18 @@ def CheckIncludeSheet(SheetName, row):
     # 10.03.23 Juergen - include feature
     _fn_return_value = M30.WorksheetExists(SheetName)
     if not _fn_return_value:
-        P01.MsgBox(M09.Get_Language_Str('Es wurde versucht, ein Blatt einzubinden, welches nicht existiert. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + row, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))
+        # P01.MsgBox(M09.Get_Language_Str('Es wurde versucht, ein Blatt einzubinden, welches nicht existiert. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + row, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49 (entfallen)
+        P01.MsgBox(M09.Get_Language_Str('Es wurde versucht, ein Blatt einzubinden, welches nicht existiert. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + str(row), vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49
         return _fn_return_value
     for item in IncludeStack:
         if UCase(item) == UCase(SheetName):
-            P01.MsgBox(M09.Get_Language_Str('Beim Einbinden eines Blattes wurde ein Zirkelbezug festgestellt. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + row, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))
+            # P01.MsgBox(M09.Get_Language_Str('Beim Einbinden eines Blattes wurde ein Zirkelbezug festgestellt. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + row, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49 (entfallen)
+            P01.MsgBox(M09.Get_Language_Str('Beim Einbinden eines Blattes wurde ein Zirkelbezug festgestellt. Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + str(row), vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49
             _fn_return_value = False
             return _fn_return_value
     if M25.Page_ID != P01.ThisWorkbook.Worksheets(SheetName).Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL).Value:
-        P01.MsgBox(M09.Get_Language_Str('Das Einbinden eines Blattes mit einem unterschiedlichen Steuerungstyps ist nicht möglich: Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + Row + ' ' + P01.ThisWorkbook.Worksheets(SheetName).Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL).Value, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))
+        # P01.MsgBox(M09.Get_Language_Str('Das Einbinden eines Blattes mit einem unterschiedlichen Steuerungstyps ist nicht möglich: Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + Row + ' ' + P01.ThisWorkbook.Worksheets(SheetName).Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL).Value, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49 (entfallen)
+        P01.MsgBox(M09.Get_Language_Str('Das Einbinden eines Blattes mit einem unterschiedlichen Steuerungstyps ist nicht möglich: Der Blattname lautet: \'') + P01.ActiveSheet.Name + ' -> ' + SheetName + '\'' + M09.Get_Language_Str('\' in Zeile ') + str(row) + ' ' + P01.ThisWorkbook.Worksheets(SheetName).Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL).Value, vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))  # v1.49
         _fn_return_value = False
         return _fn_return_value
     return _fn_return_value
@@ -1535,7 +1540,8 @@ def ProcessLine(r, sx, addressOffset, LEDsOffset, LEDsInUse, MaxLEDNrInSheet):
                     # 24.04.23: Juergen
                     MaxAddr = 2048
                 else:
-                    MaxAddr = 65535
+                    # MaxAddr = 65535  # v1.49 (entfallen)
+                    MaxAddr = 16383  # v1.49
                     # 2048? MS2 only 320 ?
                 Addr = M25.Get_First_Number_of_Range(r, M25.DCC_or_CAN_Add_Col)
                 if Addr == '' or P01.val(P01.Cells(r, M25.InCnt___Col)) <= 0:

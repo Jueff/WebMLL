@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-26) - web_usb_list.py
+# Datei-Version: 1.05 (2026-12-30) - web_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_usb_list.py
 # Path:           _web/web_usb_list.py
-# Version:        1.04
-# Last Update:    2026-12-26
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 537 (8.6): „Als Text kopieren“ geht auch ohne https. Zeilen mit '# v1.05'
 #   1.04  2026-12-26  Issue 328: Anschlussliste und Filter für leere Linux-Schnittstellen aus headless_ports. Zeilen mit '# v1.04'
 #   1.03  2026-12-21  Beschreibung: devices verweisen ueber platform auf die Regeln der Plattform (csv/Lichtmaschinen_prop.json 1.18, vorher devices.detect). Nur Texte der Beschreibung. Zeilen mit '# v1.03'
 #   1.02  2026-12-16  Fix: Umlaute in den Namen der USB-Geraete (Windows) waren kaputt ('Standardm„áige', 'Eingabeger„t'). PowerShell schreibt in der
@@ -248,7 +249,8 @@ async def open_dialog():
 
         def copy_text():
             try:
-                ui.clipboard.write(rows_as_text(state["rows"]))
+                # ui.clipboard.write(rows_as_text(state["rows"]))  # v1.05 (entfallen)
+                ui.run_javascript(f"window.mllClipSet({json.dumps(rows_as_text(state['rows']))})")  # v1.05
                 ui.notify(tr("In die Zwischenablage kopiert"))
             except Exception:                          # noqa: BLE001
                 logger.warning("Liste der USB Geraete: Kopieren fehlgeschlagen", exc_info=True)

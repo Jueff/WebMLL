@@ -1,7 +1,8 @@
-# Datei-Version: 1.04 (2026-12-28)
-# Name: headless_zugziel.py | Version: 1.04 | Author: moosbewohner, Jürgen Winkler
-# Path: headless/headless_zugziel.py | Last Update: 2026-12-28
+# Datei-Version: 1.05 (2026-12-30)
+# Name: headless_zugziel.py | Version: 1.05 | Author: moosbewohner, Jürgen Winkler
+# Path: headless/headless_zugziel.py | Last Update: 2026-12-30
 # Licence: LGPL V2.1
+# History: 1.05 2026-12-30 Issue 521: import_project ergänzt fehlende WLAN- und Verbindungsdaten aus dem vorhandenen Bahnhof. Zeilen mit '# v1.05'
 # History: 1.04 2026-12-28 Issue 65, Schritt 2: pio, espota und Build-Ordner aus headless_pio.py, eigener Arbeitsbereich bei gesetztem PLATFORMIO_WORKSPACE_DIR.
 # History: 1.03 2026-12-28 Issue 65, Schritt 1: Ausgabe von PlatformIO ohne Farben und Fortschrittszeilen (ansi=False), das eigene Fenster ist kein Terminal.
 # History: 1.02 2026-12-26 Issue 328: usb_ports nutzt die gemeinsame Anschlussliste (headless_ports), ohne leere Linux-Schnittstellen /dev/ttyS….
@@ -165,6 +166,15 @@ def export_project(project):  # v1.00
     return json.dumps(exported, ensure_ascii=False, indent=2).encode('utf-8')  # v1.00
 
 
+def import_project(candidate, current):  # v1.05
+    """Bahnhof aus einer Datei laden. Was export_project weglässt (WLAN-Zugang, Verbindungsdaten), kommt aus dem vorhandenen Bahnhof (Issue 521)"""  # v1.05
+    raw = load_project(candidate)  # v1.05
+    given = json.loads(candidate.decode('utf-8-sig') if isinstance(candidate, bytes) else candidate) if isinstance(candidate, (bytes, str)) else candidate  # v1.05
+    given, old = given.get('config', {}), (current or {}).get('config', {})  # v1.05
+    for key in ('ssid', 'password', 'hostname', 'ota_host', 'ota_password', 'current_ota_password', 'last_transport', 'usb_port'):  # v1.05
+        if key not in given and key in old:  # v1.05
+            raw['config'][key] = old[key]  # v1.05
+    return raw  # v1.05
 def save_project(path, project):  # v1.00
     data = dump_project(project)  # v1.00
     path = Path(path)  # v1.00

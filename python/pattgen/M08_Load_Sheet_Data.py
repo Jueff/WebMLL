@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-24) - M08_Load_Sheet_Data.py
+# Datei-Version: 1.04 (2026-12-30) - M08_Load_Sheet_Data.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_Load_Sheet_Data.py
 # Path:           pattgen/M08_Load_Sheet_Data.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.04
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 520: Leere Felder in der Dauer-Zeile brechen das Laden nicht mehr ab, nach einem Fehler sind die Ereignisse wieder eingeschaltet. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.01  2026-10-19  Load_Picture: .jpg nur dann durch .png ersetzen, wenn die PNG-Datei existiert (ein eingefuegtes JPG-Bild wurde beim erneuten Laden nicht gefunden); davor Original-Port, nicht erfasst
 #   1.02  2026-11-14  Load_Picture: Bilder auch in den Ordnern Bilder und images suchen (Beitrag des Fork-Entwicklers)
@@ -281,7 +282,8 @@ def Load_Dauer_Tab(Line):
     i = Long()
     #-----------------------------------------
     for c in Split(Line, Chr(M01.pcfSep)):
-        if c[0]!="=": #*HL no formulas allowed
+        # if c[0]!="=": #*HL no formulas allowed  # v1.04 (entfallen)
+        if c != "" and c[0]!="=": #*HL no formulas allowed  # v1.04
             X02.CellDict[M01.Dauer_Row, M01.Dauer_Col1 + i] = Replace(c, '~', str(M01.Dauer_Row))
         i = i + 1
 
@@ -567,7 +569,22 @@ def Set_RGB_LED_CheckBox(Value):
     # Is enabled when the CheckBox is changed
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Loaded_Sheets - ByRef 
-def Load_Sheets(SourceName, Loaded_Sheets, AfterSheetName=VBMissingArgument):
+# def Load_Sheets(SourceName, Loaded_Sheets, AfterSheetName=VBMissingArgument):  # v1.04 (entfallen)
+def Load_Sheets(SourceName, Loaded_Sheets, AfterSheetName=VBMissingArgument):  # v1.04
+    """Muster aus der Datei laden. Ein Fehler darf Ereignisse und Berechnung nicht abgeschaltet lassen (Issue 520)"""  # v1.04
+    OldUpdating = X02.Application.ScreenUpdating  # v1.04
+    Finished = False  # v1.04
+    try:  # v1.04
+        Result = _Load_Sheets(SourceName, Loaded_Sheets, AfterSheetName)  # v1.04
+        Finished = True  # v1.04
+        return Result  # v1.04
+    finally:  # v1.04
+        if not Finished or X02.Application.EnableEvents is False:  # v1.04
+            X02.Application.Calculation = X01.xlCalculationAutomatic  # v1.04
+            X02.Application.EnableEvents = True  # v1.04
+            X02.Application.ScreenUpdating = OldUpdating  # v1.04
+
+def _Load_Sheets(SourceName, Loaded_Sheets, AfterSheetName=VBMissingArgument):  # v1.04
     global MLL_pcf_Version
     FileNr = Integer()
 
