@@ -385,3 +385,6 @@ python/_web/web_multiplexer.py
 python/headless/headless_multiplexer.py
 python/test_issues_v41.py
 python/_web/web_dcckeyboard.py
+python/_web/forms/pattern_params.py
+python/headless/headless_certs.py
+python/headless/headless_zugziel_stations.py

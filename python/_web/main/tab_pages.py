@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - tab_pages.py
+# Datei-Version: 1.04 (2026-12-30) - tab_pages.py
 # ----------------------------------------------------------------------------------------------
 # Name:           tab_pages.py
 # Path:           _web/main/tab_pages.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 534: Zugzielanzeiger mit beschädigter Datei: Hinweis mit Pfad, Sicherung verwenden. Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Issue 531: Testseiten arbeiten nach einem kurzen Abriss der Verbindung zum Browser weiter. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Die Umschaltung der Registerkarte durch Makros geht an das bediente Fenster (web_active_window). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issues 417 und 419: Bezugsstand der Muster, Meldung bei unlesbaren Mustern. Zeilen mit '# v7.03'
@@ -18,9 +19,12 @@
 Zeilen mit '# vX.YY' nennen die Version von webmobaledlib.py, aus der sie stammen."""
 import asyncio
 import logging
+import os  # v1.04
 import time
 
 from nicegui import context, ui
+
+import userdata  # v1.04
 
 from _web import web_dcckeyboard
 from _web import web_active_window  # v1.02
@@ -169,7 +173,45 @@ class TabPages:
     def build_zugziel(self):  # v6.47
         from _web import web_zugziel  # v6.47
         with self.zugziel_container:  # v6.47
-            self.page.zugziel_state['view'] = web_zugziel.build(self.page.ctrl, job_runner=self.page.commands.run_exclusive_job, on_back=lambda: self.page.tabs.set_value('pg'))  # v6.47
+            # self.page.zugziel_state['view'] = web_zugziel.build(self.page.ctrl, job_runner=self.page.commands.run_exclusive_job, on_back=lambda: self.page.tabs.set_value('pg'))  # v6.47  # v1.04 (entfallen)
+            try:  # v1.04
+                self.page.zugziel_state['view'] = web_zugziel.build(self.page.ctrl, job_runner=self.page.commands.run_exclusive_job, on_back=lambda: self.page.tabs.set_value('pg'))  # v1.04
+            except (OSError, ValueError, TypeError) as error:  # v1.04
+                logger.exception("Der Zugzielanzeiger konnte nicht aufgebaut werden")  # v1.04
+                self.zugziel_damaged(error)  # v1.04
+
+    def zugziel_damaged(self, error):  # v1.04
+        """Statt eines leeren Reiters: sagen, welche Datei nicht lesbar ist, und die Sicherung anbieten (Issue 534, 5.10)"""  # v1.04
+        from headless import headless_zugziel_stations as stations  # v1.04
+        self.built.discard("zugziel")                               # beim nächsten Öffnen des Reiters neu versuchen  # v1.04
+        self.zugziel_container.clear()  # v1.04
+        found = stations.find_damaged(os.path.join(userdata.data_dir(), "Zugzielanzeiger"))  # v1.04
+
+        def again():  # v1.04
+            self.zugziel_container.clear()  # v1.04
+            self.ensure_built("zugziel")  # v1.04
+
+        def restore():  # v1.04
+            try:  # v1.04
+                kept = stations.use_backup(*found)  # v1.04
+            except OSError as ex:  # v1.04
+                ui.notify(str(ex), type="negative")  # v1.04
+                return  # v1.04
+            if kept:  # v1.04
+                ui.notify(tr("Die beschädigte Datei wurde aufgehoben als {datei}", datei=kept), type="info")  # v1.04
+            again()  # v1.04
+
+        with self.zugziel_container, ui.column().classes("p-4 gap-2"):  # v1.04
+            ui.label(tr("Der Zugzielanzeiger konnte nicht geöffnet werden.")).classes("text-negative")  # v1.04
+            if found is None:  # v1.04
+                ui.label(tr(str(error)))  # v1.04
+            else:  # v1.04
+                ui.label(tr("Diese Datei ist beschädigt oder nicht lesbar: {datei}", datei=str(found[0]))).style("word-break: break-all")  # v1.04
+                if found[1] is None:  # v1.04
+                    ui.label(tr("Es gibt keine lesbare Sicherung (.bak) dazu."))  # v1.04
+                else:  # v1.04
+                    ui.button(tr("Letzte Sicherung verwenden"), on_click=restore).classes("mll-default")  # v1.04
+            ui.button(tr("Noch einmal versuchen"), on_click=again).props("outline no-caps")  # v1.04
 
     def build_sicherungsverteiler(self):  # v6.60
         import proggen.M09_Language as M09

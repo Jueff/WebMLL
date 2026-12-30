@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - test_issues_v41.py
+# Datei-Version: 1.02 (2026-12-30) - test_issues_v41.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issues_v41.py
 # Path:           test_issues_v41.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Version 7.25 (Issues 498, 530, 534, 537): Download-Fehler, Kommazahlen, LM-Ausgang, Kachel Uno, Zugzielanzeiger, Neustart nach dem Update
 #   1.01  2026-12-30  Version 7.24 (Issue 531): Abriss beim Senden, Verbinden während des Hochladens, Testseiten nach einem Abriss
 #   1.00  2026-12-30  Neu: Punkte aus dem Code-Review vom 29.12. für V4.1.0 (Issues 498, 530, 531, 532, 534, 537, 538)
 # ----------------------------------------------------------------------------------------------
@@ -14,6 +15,7 @@
 import asyncio
 import copy
 import os
+import pathlib
 import sys
 import tempfile
 import time
@@ -24,9 +26,12 @@ from unittest import mock
 os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_issues_v41_")
 
 from ExcelAPI.headless_sheet import HeadlessSheet
-from _web import web_serial, web_shared_jobs
-from _web.main import saving, tab_pages
-from headless import headless_process
+import proggen.M08_ARDUINO as M08
+from _web import web_serial, web_shared_jobs, web_startpage
+from _web.forms import macro_params, pattern_params
+from _web.main import saving, tab_pages, update
+from headless import headless_certs, headless_esp32_ota, headless_process
+from headless import headless_zugziel_stations as zugziel_stations
 from mlpyproggen.configfile import ConfigFile
 
 
@@ -325,6 +330,123 @@ class TestPagesFollowTheBrowser(unittest.TestCase):
         self.client.has_socket_connection = True
         self.closed[0]()
         self.assertEqual(self.calls, [])
+
+
+class DownloadFailed(unittest.TestCase):
+    """Issue 498"""
+    OUTPUT = "Processing nano\nPlatform Manager: Installing atmelavr\nHTTPClientError:\n"
+
+    def setUp(self):
+        patcher = mock.patch.dict(headless_process.EXTRA_ENV, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.env = {k: v for k, v in os.environ.items() if k not in headless_certs.USER_KEYS}
+
+    def test_own_message(self):
+        with mock.patch.object(M08.P01, "MsgBox") as box, mock.patch.object(M08.M09, "Get_Language_Str", side_effect=lambda text: text):
+            M08.Show_Build_Failed(self.OUTPUT)
+            self.assertIn("herunterladen", box.call_args.args[0])
+            M08.Show_Build_Failed(self.OUTPUT + "src/x.ino:3:1: error: foo\n")
+            self.assertNotIn("herunterladen", box.call_args.args[0])
+
+    def windows(self, env=None):
+        certs = [(b"root", "x509_asn", True), (b"mail", "x509_asn", {"1.3.6.1.5.5.7.3.4"}), (b"pkcs", "pkcs_7_asn", True)]
+        system = types.SimpleNamespace(name="nt", environ=self.env if env is None else env, path=os.path)
+        with mock.patch.object(headless_certs, "os", system), mock.patch.object(headless_certs, "_certifi_file", return_value=None), \
+                mock.patch.object(headless_certs.ssl, "enum_certificates", return_value=certs, create=True):
+            return headless_certs.use_windows_store(self.OUTPUT)
+
+    def test_windows_certificates_once(self):
+        self.assertTrue(self.windows())
+        path = headless_process.tool_env(base={})["REQUESTS_CA_BUNDLE"]
+        with open(path) as fp:
+            self.assertEqual(fp.read().count("BEGIN CERTIFICATE"), 1)
+        self.assertEqual(headless_process.tool_env(base={"REQUESTS_CA_BUNDLE": "eigene"})["REQUESTS_CA_BUNDLE"], "eigene")
+        self.assertFalse(self.windows())
+
+    def test_setting_of_the_user_and_other_systems(self):
+        self.assertFalse(self.windows({"REQUESTS_CA_BUNDLE": "eigene"}))
+        with mock.patch.object(headless_certs, "os", types.SimpleNamespace(name="posix", environ={})):
+            self.assertFalse(headless_certs.use_windows_store(self.OUTPUT))
+
+    def test_second_attempt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            flag = os.path.join(folder, "x")
+            code = "import os,sys\nif os.path.exists(%r): sys.exit(0)\nopen(%r,'w').close(); print('HTTPClientError:'); sys.exit(1)" % (flag, flag)
+            seen = []
+            with mock.patch.object(headless_certs, "use_windows_store", side_effect=headless_certs.download_failed):
+                self.assertEqual(headless_esp32_ota.run_streaming([sys.executable, "-c", code], seen.append, 30), 0)
+        self.assertIn("HTTPClientError", "".join(seen))
+
+
+class Inputs(unittest.TestCase):
+    """Issues 530 und 534"""
+
+    def test_decimal_comma_in_a_time(self):
+        form = pattern_params.UserForm_Other()
+        form.meta = lambda name: {"name": name, "type": "Time" if "Time" in name else "", "min": 1, "max": 100000, "default": "", "label": name, "hint": ""}
+        with mock.patch.object(pattern_params.wd, "call_in_loop", return_value=["1,5 Sek", "3 Sek", "RF_SEQ"]):
+            form.Show_UserForm_Other("MinTime, MaxTime, Mode", "RandomTime", "")
+        self.assertEqual(form.UserForm_Res, "RandomTime(1.5 Sek, 3 Sek, RF_SEQ)")
+
+    def test_uno(self):
+        web_startpage.load_machines(os.path.dirname(os.path.abspath(__file__)))
+        self.assertEqual(web_startpage.board_of("Uno"), "Uno")
+
+    def check(self, value):
+        form = types.SimpleNamespace(MinA=lambda n: "1", MaxA=lambda n: "20", Controls={"LabelPar1": "x"})
+        with mock.patch.object(macro_params.P01, "MsgBox") as box, mock.patch.object(macro_params.M09, "Get_Language_Str", side_effect=lambda text: text):
+            return macro_params.UserForm_Other.Check_Limit_to_MinMax(form, 1, value), box
+
+    def test_whole_numbers_only(self):
+        self.assertTrue(self.check("7")[0])
+        for value in ("1.5", "21", "", "007"):
+            ok, box = self.check(value)
+            self.assertFalse(ok, value)
+            self.assertEqual(box.call_count, 1, value)
+
+
+class DamagedStations(unittest.TestCase):
+    """Issue 534, 5.10"""
+
+    def setUp(self):
+        self.folder = pathlib.Path(tempfile.mkdtemp())
+        self.stations = zugziel_stations.Stations(self.folder)
+        self.stations.add("Bahnhof A")
+        self.stations.add("Bahnhof B")
+
+    def test_list(self):
+        self.assertIsNone(zugziel_stations.find_damaged(self.folder))
+        self.stations.index.write_text("{kaputt")
+        path, backup = zugziel_stations.find_damaged(self.folder)
+        self.assertEqual(path, self.stations.index)
+        kept = zugziel_stations.use_backup(path, backup)
+        self.assertEqual(pathlib.Path(kept).read_text(), "{kaputt")
+        self.assertIsNone(zugziel_stations.find_damaged(self.folder))
+        self.assertIn("Bahnhof A", [e["name"] for e in zugziel_stations.Stations(self.folder).entries])
+
+    def test_without_backup(self):
+        path = self.stations.path(self.stations.active)
+        for file in path.parent.glob("*.bak"):
+            file.unlink()
+        path.write_text("[]")
+        self.assertEqual(zugziel_stations.find_damaged(self.folder), (path, None))
+
+
+class RestartAfterUpdate(unittest.TestCase):
+    """Issue 537, 8.7"""
+
+    def restart(self, saved, spawned=True):
+        async def value(result):
+            return result
+        page = types.SimpleNamespace(quit=types.SimpleNamespace(may_interrupt=lambda: value(True), close_session=lambda _s: value(saved)))
+        with mock.patch.object(update, "ui"), mock.patch.object(update, "spawn_restart", return_value=spawned), mock.patch.dict(os.environ):
+            os.environ.pop("INVOCATION_ID", None)
+            return asyncio.run(update.Update.restart_program(types.SimpleNamespace(page=page)))
+
+    def test_buttons_come_back(self):
+        self.assertIs(self.restart(False), False)
+        self.assertIs(self.restart(True, spawned=False), False)
 
 
 if __name__ == "__main__":

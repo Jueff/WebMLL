@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - startup.py
+# Datei-Version: 1.02 (2026-12-30) - startup.py
 # ----------------------------------------------------------------------------------------------
 # Name:           startup.py
 # Path:           _web/main/startup.py
-# Version:        1.01
-# Last Update:    2026-12-27
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 530: Kachel Uno stellt den Uno ein. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Solange die Frage „Wiederherstellen“ offen ist, warten Verbinden, Prüfungen, Startseite und Erweiterungen: sie liefen bisher mit dem
 #                     alten Stand, bevor der Anwender gewählt hatte; das Zwischenspeichern überschrieb dabei die angebotene Sicherung. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -182,6 +183,8 @@ class Startup:
                 board = M02.BOARD_ESP32  # v5.23
             elif board_kind == "Pico":  # v5.34
                 board = M02.BOARD_PICO  # v5.23
+            elif board_kind == "Uno":  # v1.02
+                board = M02.BOARD_UNO_NORM  # v1.02
             else:  # v5.23: Nano: einen schon eingestellten Nano behalten (Bootloader), sonst Nano mit neuem Bootloader
                 board = None if str(_M28.Get_Old_Board(True)).startswith("--board arduino:avr:nano") else M02.BOARD_NANO_NEW  # v5.23
             if board:  # v5.23

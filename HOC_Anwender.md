@@ -1,9 +1,19 @@
-Datei-Version: 1.323 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.24
+Datei-Version: 1.324 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.25
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.25 (2026-12-30): Bedienung und Meldungen
+
+Korrekturen:
+- Hochladen: Kann PlatformIO etwas nicht herunterladen, sagt die Meldung das jetzt. Unter Windows gelingt der Download auch, wenn ein Virenscanner oder das Firmennetz den Internetverkehr prüft.
+- Startseite: Die Kachel „Uno“ stellt den Arduino Uno ein.
+- Goto-Aktivierung im Timeline Editor: Zeiten mit Komma wie „1,5 Sek“ werden richtig übernommen.
+- Makrodialog: Der LM-Ausgang lässt sich nur noch von 0 bis 9 einstellen. Kommazahlen an der falschen Stelle werden gemeldet.
+- Zugzielanzeiger: Ist eine Datei beschädigt, steht im Reiter, welche, und die letzte Sicherung lässt sich einsetzen.
+- Update: Klappt der Neustart nicht, bleiben die Knöpfe im Fenster bedienbar.
 
 ## Version 7.24 (2026-12-30): Verbindung
 

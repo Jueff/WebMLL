@@ -1,5 +1,5 @@
-Datei-Version: 1.333 (2026-12-30) - HOC_intern.md
-Stand: Version 7.24
+Datei-Version: 1.334 (2026-12-30) - HOC_intern.md
+Stand: Version 7.25
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,38 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.25 (2026-12-30): Bedienung und Meldungen
+
+**Anlass.** Issue 498 und einzelne Punkte aus den Sammel-Issues 530 (Dezimalkomma, Kachel Uno), 534 (5.5, 5.10) und 537 (8.7), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Download von PlatformIO (498):** `headless/headless_certs.py` erkennt `HTTPClientError` und Zertifikatsfehler. Statt „In der Ausgabe wurde keine einzelne Fehlerzeile erkannt“ kommt eine Meldung zu Internetverbindung, Proxy und Zertifikat. Unter Windows folgt nach so einem Fehler ein zweiter Versuch: `REQUESTS_CA_BUNDLE` zeigt dann auf die Zertifikate aus certifi und die Stammzertifikate von Windows. Die Prüfung der Zertifikate bleibt an, eine eigene Einstellung des Anwenders geht vor. Die Umgebung steht in `headless_process.EXTRA_ENV` und gilt bis zum Beenden für alle Befehle.
+- **Dezimalkomma (530):** „1,5 Sek“ kommt als `1.5 Sek` in das Makro, wie im Makrodialog.
+- **Kachel Uno (530):** stellt den Uno ein statt des Nano.
+- **LM-Ausgang (534, 5.5):** höchstens 9 (`LED_CHANNELS - 1`). Steht ein größerer Wert in der Tabelle, rechnet `Update_Start_LedNr` die übrigen Zeilen weiter, die Meldung kommt beim Hochladen. Kommazahlen in Feldern für ganze Zahlen werden gemeldet statt abzubrechen.
+- **Zugzielanzeiger (534, 5.10):** Lässt sich eine Datei nicht lesen, zeigt der Reiter ihren Pfad und bietet die Sicherung an. `Stations.json` bekommt jetzt auch eine `.bak`. Die beschädigte Datei bleibt erhalten.
+- **Update (537, 8.7):** Scheitert der Neustart, kommen die Knöpfe zurück.
+
+**Prüfung.** `test_issues_v41.py` und die Tests zu Hochladen, Zugzielanzeiger, Update und Dialogen. **Nicht geprüft:** Windows mit einem Proxy, der HTTPS prüft (nur mit Ersatzobjekten). Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 830 bis 835, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_certs.py` | 1.00 | neu: Download-Fehler, Zertifikate von Windows |
+| `headless/headless_process.py` | 1.04 | `EXTRA_ENV` |
+| `headless/headless_upload.py`, `headless/headless_esp32_ota.py` | 1.05, 1.37 | zweiter Versuch nach einem Download-Fehler |
+| `proggen/M08_ARDUINO.py` | 1.92 | `Show_Download_Failed` |
+| `_web/forms/pattern_params.py` | 1.01 | Dezimalkomma |
+| `_web/main/startup.py` | 1.02 | Kachel Uno |
+| `_web/forms/macro_params.py`, `proggen/M20_PageEvents_a_Functions.py` | 1.34, 1.25 | Obergrenze LM-Ausgang, Kommazahlen |
+| `headless/headless_zugziel_stations.py`, `_web/main/tab_pages.py` | 1.01, 1.04 | beschädigte Dateien des Zugzielanzeigers |
+| `_web/main/update.py` | 1.07 | Knöpfe nach gescheitertem Neustart |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py`, `test_build_upload_failure.py` | 1.02, 1.11 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.25 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.12 | neue Punkte |
 
 ## 7.24 (2026-12-30): Verbindung
 

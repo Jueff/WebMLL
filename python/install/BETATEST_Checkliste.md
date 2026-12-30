@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.11 (2026-12-30), gilt für Version 7.24*
+*Datei-Version: 5.12 (2026-12-30), gilt für Version 7.25*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -936,3 +936,9 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 827. **Kabel beim Senden abziehen (7.24, zu prüfen):** Mit Hardware: im Farbtest die Farbe bewegen und dabei das USB-Kabel abziehen. Es erscheint „Verbindung verloren“. Nach dem Einstecken verbindet sich das Programm von selbst.
 828. **Kein Verbinden beim Hochladen (7.24, zu prüfen):** Mit Hardware: „Setup übertragen“ starten und währenddessen im zweiten Browserfenster eine Taste im DCC-Keyboard drücken. Es kommt der Hinweis auf den laufenden Vorgang, und das Hochladen gelingt.
 829. **Servo Test nach WLAN-Pause (7.24, zu prüfen):** Tablet, mit Hardware: Servo Test 1 öffnen, das WLAN kurz aus- und wieder einschalten. Der Servo lässt sich danach ohne Reiterwechsel weiter bewegen.
+830. **Download hinter einem Proxy (7.25, zu prüfen):** Windows-PC, dessen HTTPS-Verkehr geprüft wird (Firmennetz, Cloudflare Gateway, manche Virenscanner), Ordner `.platformio\platforms` vorher umbenennen: „Setup übertragen“ lädt die Plattform beim zweiten Versuch und überträgt.
+831. **Ohne Internet hochladen (7.25, zu prüfen):** Ordner `.platformio\platforms` umbenennen, Internet trennen, „Setup übertragen“: Es kommt die Meldung, dass ein Paket nicht heruntergeladen werden konnte.
+832. **Kachel Uno (7.25, zu prüfen):** Startseite: die Kachel für den Arduino Uno wählen. In den Hardware Optionen ist danach der Uno eingestellt.
+833. **Zeit mit Komma (7.25, zu prüfen):** Timeline Editor, Goto-Aktivierung mit RandomTime: „1,5 Sek“ eingeben. In der Tabelle steht `1.5 Sek`, das Programm lässt sich übertragen.
+834. **LM-Ausgang (7.25, zu prüfen):** Makrodialog einer LED-Zeile: 11 als LM-Ausgang eintippen und Enter drücken. Es wird 9 übernommen, die LED-Nummern werden weiter berechnet.
+835. **Beschädigte Bahnhofsliste (7.25, zu prüfen):** Zugzielanzeiger mit mindestens zwei Steuerungen, Programm beenden, im Datenordner `Zugzielanzeiger/Stations.json` durch Text ersetzen, starten: Der Reiter nennt die Datei, „Letzte Sicherung verwenden“ stellt die Liste wieder her.

@@ -1,12 +1,13 @@
-# Datei-Version: 7.24 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.25 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.24
+# Version:        7.25
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
 #   7.24  2026-12-30  Version 7.24: Verbindung (Issue 531). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.24'
 #   7.23  2026-12-30  Version 7.23: Speichern und Rückgängig (Issues 532, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.23'
 #   7.22  2026-12-30  Version 7.22: Issue 560: Spaltenbreiten der Tabelle folgen sofort der Fenstergröße. Zeilen mit '# v7.22'
@@ -128,10 +129,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/exchange_banner.py": "1.10",
     "_web/forms/house.py": "1.16",  # v7.17
     "_web/forms/led_color_anim.py": "1.05",
-    "_web/forms/macro_params.py": "1.33",  # v7.17
+    "_web/forms/macro_params.py": "1.34",  # v7.25
     "_web/forms/macro_tree.py": "1.18",
     "_web/forms/options.py": "1.115",  # v7.17
-    "_web/forms/pattern_params.py": "1.00",
+    "_web/forms/pattern_params.py": "1.01",  # v7.25
     "_web/forms/pattern_select.py": "1.02",
     "_web/forms/select_com_port.py": "1.83",  # v7.16
     "_web/forms/select_dest.py": "1.00",
@@ -157,11 +158,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/selection.py": "1.01",  # v7.22
     "_web/main/settings.py": "1.00",
     "_web/main/sheet_tabs.py": "1.01",
-    "_web/main/startup.py": "1.01",
-    "_web/main/tab_pages.py": "1.03",  # v7.24
+    "_web/main/startup.py": "1.02",  # v7.25
+    "_web/main/tab_pages.py": "1.04",  # v7.25
     "_web/main/table.py": "1.01",  # v7.22
     "_web/main/toolbar.py": "1.00",
-    "_web/main/update.py": "1.06",  # v7.17
+    "_web/main/update.py": "1.07",  # v7.25
     "_web/main/upload.py": "1.07",
     "_web/mll_graph.js": "1.18",
     "_web/mll_js/app_offline.js": "1.00",  # v7.20
@@ -273,9 +274,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "ExcelAPI/XLA_Application.py": "1.39",  # v7.17
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.17",  # v7.23
+    "headless/headless_certs.py": "1.00",  # v7.25
     "headless/headless_controller.py": "1.03",
     "headless/headless_dyn_config.py": "1.23",  # v7.16
-    "headless/headless_esp32_ota.py": "1.36",  # v7.17
+    "headless/headless_esp32_ota.py": "1.37",  # v7.25
     "headless/headless_extensions.py": "1.07",  # v7.17
     "headless/headless_firmware_dl.py": "1.01",
     "headless/headless_firmware_identity.py": "1.05",  # v7.16
@@ -298,7 +300,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_pio_cache.py": "1.04",  # v7.16
     "headless/headless_port_events.py": "1.00",
     "headless/headless_ports.py": "1.05",  # v7.16
-    "headless/headless_process.py": "1.03",  # v7.24
+    "headless/headless_process.py": "1.04",  # v7.25
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
     "headless/headless_right_arduino.py": "1.01",
@@ -313,11 +315,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_startup.py": "1.02",
     "headless/headless_table_sync.py": "1.07",
     "headless/headless_tempdir.py": "1.02",
-    "headless/headless_upload.py": "1.04",  # v7.16
+    "headless/headless_upload.py": "1.05",  # v7.25
     "headless/headless_usb_detect.py": "1.13",
     "headless/headless_zugziel.py": "1.05",  # v7.17
     "headless/headless_zugziel_device.py": "1.00",
-    "headless/headless_zugziel_stations.py": "1.00",
+    "headless/headless_zugziel_stations.py": "1.01",  # v7.25
     "install/install_cp210x.ps1": "1.00",  # v7.16
     "install/install_linux.sh": "1.14",
     "install/install_mac.command": "1.18",
@@ -361,7 +363,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_SW.py": "1.26",  # v7.17
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
-    "proggen/M08_ARDUINO.py": "1.91",  # v7.17
+    "proggen/M08_ARDUINO.py": "1.92",  # v7.25
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -371,7 +373,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M17_Import_old_Data.py": "1.09",
     "proggen/M18_Save_Load.py": "1.17",  # v7.17
     "proggen/M18a_Load_PicoConfig.py": "1.04",  # v7.17
-    "proggen/M20_PageEvents_a_Functions.py": "1.24",  # v7.17
+    "proggen/M20_PageEvents_a_Functions.py": "1.25",  # v7.25
     "proggen/M22_Hide_UnHide.py": "1.00",
     "proggen/M23_Add_Move_Del_Row.py": "1.01",
     "proggen/M24_Mouse_Insert_Pos.py": "1.01",
@@ -1007,7 +1009,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.21 (2026-12-30)"  # v7.21  # v7.22 (entfallen)
 # VERSION = "7.22 (2026-12-30)"  # v7.22  # v7.23 (entfallen)
 # VERSION = "7.23 (2026-12-30)"  # v7.23  # v7.24 (entfallen)
-VERSION = "7.24 (2026-12-30)"  # v7.24
+# VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
+VERSION = "7.25 (2026-12-30)"  # v7.25
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

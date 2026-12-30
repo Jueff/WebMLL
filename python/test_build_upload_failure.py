@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-28) - test_build_upload_failure.py
+# Datei-Version: 1.11 (2026-12-30) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.10
-# Last Update:    2026-12-28
+# Version:        1.11
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-30  Version 7.25 (Issue 498): Show_Download_Failed gehört zu den geprüften Funktionen. Zeilen mit '# v1.11'
 #   1.10  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.09  2026-12-28  Pull Request 407: auf Rechnern mit com0com-Fakes kamen deren Anschlüsse zur ersetzten Liste dazu; ersetzt wird jetzt serial_transport.list_com_ports. Zeilen mit '# v1.09'
 #   1.08  2026-12-28  Der Fehlerzweig steht in Report_Failure (Issue 65, Schritt 4)
@@ -47,7 +48,7 @@ from headless import headless_process  # noqa: E402
 M08_PATH = os.path.join(ROOT, "proggen", "M08_ARDUINO.py")
 PG_PATH = os.path.join(ROOT, "headless", "headless_upload.py")  # v1.04
 NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "Build_Error_Lines", "Upload_Error_Line", "Error_List_Text",
-             "_Clear_Last_Output", "_Last_Output", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",
+             "_Clear_Last_Output", "_Last_Output", "Show_Download_Failed", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",  # v1.11
              # "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")  # v1.02 (entfallen)
              "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync",  # v1.02
              # "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint")  # v1.03 (entfallen)
@@ -536,7 +537,7 @@ class TranslationTests(unittest.TestCase):
         for fn in tree.body:
             # if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic"):  # v1.02 (entfallen)
             # if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint"):  # v1.03 (entfallen)
-            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint", "ESP32_Connect_Hints"):  # v1.03
+            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Download_Failed", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint", "ESP32_Connect_Hints"):  # v1.03  # v1.11
                 for node in ast.walk(fn):
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Get_Language_Str":
                         for sub in ast.walk(node.args[0]):

@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - headless_process.py
+# Datei-Version: 1.04 (2026-12-30) - headless_process.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_process.py
 # Path:           headless/headless_process.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 498: EXTRA_ENV gilt für alle Befehle (Zertifikate von Windows für PlatformIO). Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Issue 531: any_running meldet jeden laufenden Befehl, auch solche mit eigenem Vorgang. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 65, Schritt 4: ein Abbruch durch den Anwender kommt als Cancelled (ein ValueError). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 65, Schritt 2: run und tool_env nehmen eine eigene Umgebung an (env). Zeilen mit '# v1.01'
@@ -38,6 +39,9 @@ class Cancelled(ValueError):  # v1.02
     """Der Anwender hat den Vorgang abgebrochen (keine Fehlermeldung noetig)"""
 
 
+EXTRA_ENV = {}                                                          # zusätzliche Umgebung aller Befehle, eine Einstellung des Anwenders geht vor  # v1.04
+
+
 def tool_env(ansi=True, base=None):  # v1.01
     """Umgebung der Befehle. Die Ausgabe wird als UTF-8 gelesen: ohne die Vorgabe schreibt PlatformIO unter Windows cp1252 (Umlaute in Pfaden).
     ansi: PlatformIO schreibt Farben und Fortschrittsanzeigen auch durch die Pipe, das Log-Fenster wertet sie aus (_web/web_ansi.py).
@@ -46,6 +50,8 @@ def tool_env(ansi=True, base=None):  # v1.01
     if ansi:
         env.setdefault("PLATFORMIO_FORCE_ANSI", "true")
     env["PYTHONIOENCODING"] = "utf-8"
+    for key, value in EXTRA_ENV.items():  # v1.04
+        env.setdefault(key, value)  # v1.04
     return env
 
 

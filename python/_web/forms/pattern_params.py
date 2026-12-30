@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - pattern_params.py
+# Datei-Version: 1.01 (2026-12-30) - pattern_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           pattern_params.py
 # Path:           _web/forms/pattern_params.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Issue 530: Dezimalkomma in einer Zeit wird als Punkt in das Makro geschrieben. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu: aus web_form_select.py (params_dialog) und headless_pattgen.py (HeadlessUserFormOther, check_param_value) (Version 6.65, Issue 241, Schritt C)
 # ----------------------------------------------------------------------------------------------
 """Parameter der Goto Aktivierung im Timeline Editor eingeben (Counter, RandomTime ...; Aufruf aus M14_Select_GotoAct.Proc_General)."""
@@ -106,4 +107,5 @@ class UserForm_Other:
         values = wd.call_in_loop(params_dialog, request, default=None)
         if values is None:
             return
+        values = [str(v).replace(",", ".") if m["type"] == "Time" else v for m, v in zip(metas, values)]      # sonst wird aus „1,5 Sek“ ein weiterer Parameter  # v1.01
         self.UserForm_Res = str(Name) + "(" + ", ".join(str(v).strip() for v in values) + ")"

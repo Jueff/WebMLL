@@ -1,12 +1,13 @@
-# Datei-Version: 1.91 (2026-12-30) - M08_ARDUINO.py
+# Datei-Version: 1.92 (2026-12-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.91
+# Version:        1.92
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.92  2026-12-30  Issue 498: eigene Meldung, wenn PlatformIO nichts herunterladen kann. Zeilen mit '# v1.92'
 #   1.91  2026-12-30  Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen. Zeilen mit '# v1.91'
 #   1.90  2026-12-29  Vor dem Hochladen stehen die Prüfschritte (Gerätetyp, Bootloader) im Log-Fenster (_Check_Step) und bleiben beim Kompilieren stehen: geleert wird schon vor der Prüfung (Begin_Upload_Log). Zeilen mit '# v1.90'
 #   1.89  2026-12-29  Issue 501: Vor dem Hochladen der LichtMaschine auf einen Nano oder Pico fragt das Programm nach, wenn dort ein anderes MobaLedLib-Gerät angeschlossen ist (Ask_Overwrite_Foreign_Device). Zeilen mit '# v1.89'
@@ -2379,8 +2380,26 @@ class Build_Watch:  # v1.54
         return Output_Lines(''.join(self.parts))
 
 
+def Show_Download_Failed(Output, Device=''):  # v1.92
+    """Meldung, wenn PlatformIO eine Plattform oder ein Werkzeug nicht herunterladen konnte. Rückgabe True, wenn das der Fehler war"""  # v1.92
+    from headless import headless_certs  # v1.92
+    Lines = [Line for Line in _As_Lines(Output) if headless_certs.download_failed(Line)]  # v1.92
+    if not Lines or any(not headless_certs.download_failed(Line) for Line in Build_Error_Lines(Output)):      # der Compiler hat selbst Fehler gemeldet  # v1.92
+        return False  # v1.92
+    upload_logger.warning('PlatformIO konnte etwas nicht herunterladen: %s', Lines[0])  # v1.92
+    Tail = M09.Get_Language_Str('Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.')  # v1.92
+    if Device != '':  # v1.92
+        Tail = Replace(Tail, 'die LichtMaschine', Device)  # v1.92
+    P01.MsgBox(M09.Get_Language_Str('PlatformIO konnte ein Paket nicht herunterladen.') + vbCr + vbCr +  # v1.92
+               M09.Get_Language_Str('Bitte die Internetverbindung prüfen und es noch einmal versuchen. In einem Firmennetz oder mit einem Virenscanner, der den Internetverkehr prüft, kann auch der Proxy oder ein Zertifikat die Ursache sein.') + vbCr + vbCr +  # v1.92
+               Tail, vbCritical, M09.Get_Language_Str('Herunterladen fehlgeschlagen'))  # v1.92
+    return True  # v1.92
+
+
 # def Show_Build_Failed(Output):  # v1.50  # v1.62 (entfallen)
 def Show_Build_Failed(Output, Device=''):  # v1.62: Device: Gerät mit Artikel (zum Beispiel 'der Sicherungsverteiler PRO') statt 'die LichtMaschine'
+    if Show_Download_Failed(Output, Device):  # v1.92
+        return  # v1.92
     # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
     Errors = Build_Error_Lines(Output)  # v1.50
     Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
@@ -2527,6 +2546,8 @@ def Report_Failure(_lines, HexOnly=False, Right=False, Device=''):  # v1.79: ein
     if Upload_Cancelled():
         upload_logger.info('Kompilieren oder Hochladen vom Anwender abgebrochen')
         return
+    if Show_Download_Failed(_lines, Device):  # v1.92
+        return  # v1.92
     if Device == '' and Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
         upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
         P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
