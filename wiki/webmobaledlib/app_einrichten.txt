@@ -1,6 +1,6 @@
 ====== MobaLedLib Studio als App einrichten ======
 
-//Seitenstand 1.04 (2026-12-30), gilt für Version 7.20//\\
+//Seitenstand 1.05 (2026-12-30), gilt für Version 7.21//\\
 //Author: Jürgen Winkler//
 
 MobaLedLib Studio läuft im Browser. Du kannst die Oberfläche als **App** einrichten: Sie bekommt dann ein eigenes Fenster ohne Adresszeile und ein eigenes Symbol. Das Programm selbst bleibt dabei dasselbe.
@@ -169,7 +169,7 @@ Soll unter Windows beim Anmelden kein Fenster aufgehen, hänge in den Eigenschaf
 
 ===== Beenden =====
 
-Das Fenster der App zu schließen beendet das Programm **nicht**. Dafür gibt es in der Oberfläche den Knopf **Beenden**. Solange das Programm mit der LichtMaschine verbunden ist, können andere Programme (Excel, ARDUINO IDE) den Anschluss nicht benutzen.
+Das Fenster der App zu schließen beendet das Programm **nicht**. Dafür gibt es in der Oberfläche den Knopf **Beenden**. Ab Version 7.21 schließt sich das Fenster der App danach von selbst. Im normalen Browser erscheint auf der Seite „Programm beendet“ der Knopf **Diese Seite schließen**. Manche Browser erlauben das Schließen nicht, dann schließt du den Reiter selbst. Solange das Programm mit der LichtMaschine verbunden ist, können andere Programme (Excel, ARDUINO IDE) den Anschluss nicht benutzen.
 
 ===== Wie geht es weiter? =====
 

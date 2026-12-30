@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-30) - test_web_aufteilung.py
+# Datei-Version: 1.05 (2026-12-30) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  JS_APP_OFFLINE und JS_CLOSE_PAGE prüfen
 #   1.04  2026-12-30  Die Suche der Windows-App läuft auch unter Linux und macOS im Test, Reihenfolge App vor Standardbrowser. Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Suche der installierten Browser-App (Windows, Mac, Linux). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
@@ -39,7 +40,7 @@ from _web import web_js, web_logic, web_start  # noqa: E402
 NODE = shutil.which("node")
 PARTS = {"_web.web_logic": web_logic, "_web.web_js": web_js, "_web.web_start": web_start}
 EXPRESSIONS = ("JS_CELL_STYLE", "JS_CELL_CONTEXT", "EDIT_CELL_JS", "JS_CELL_KEYDOWN", "JS_EDITABLE", "JS_TOOLTIP", "JS_ROW_HEIGHT")
-SCRIPTS = ("JS_FIND", "JS_MENU_FIT", "JS_HOTKEYS", "JS_INCR_SAVE", "JS_COPY_HELPER", "JS_ROW_DRAG", "SCROLL_JS", "CLIP_JS", "DROP_JS", "JS_DBLCLICK", "JS_SPACE_KEY", "JS_DIALOG_KEYS")
+SCRIPTS = ("JS_FIND", "JS_MENU_FIT", "JS_HOTKEYS", "JS_INCR_SAVE", "JS_COPY_HELPER", "JS_ROW_DRAG", "SCROLL_JS", "CLIP_JS", "DROP_JS", "JS_DBLCLICK", "JS_SPACE_KEY", "JS_DIALOG_KEYS", "JS_APP_OFFLINE", "JS_CLOSE_PAGE")
 
 
 class NameTests(unittest.TestCase):

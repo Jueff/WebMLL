@@ -1,9 +1,14 @@
-Datei-Version: 1.319 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.20
+Datei-Version: 1.320 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.21
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.21 (2026-12-30): Fenster nach dem Beenden schließen
+
+Neue Funktionen:
+- Nach „Beenden“ schließt sich das Fenster der Browser-App von selbst. Im normalen Browser gibt es den Knopf „Diese Seite schließen“.
 
 ## Version 7.20 (2026-12-30): Start über das angeheftete Symbol
 

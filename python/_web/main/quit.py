@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-30) - quit.py
+# Datei-Version: 1.06 (2026-12-30) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  Nach dem Beenden schließt sich das Fenster der App, im Browser gibt es den Knopf „Diese Seite schließen“. Zeilen mit '# v1.06'
 #   1.05  2026-12-30  Issue 531 (2.9): Herunterfahren und Neustart des Raspberry Pi erkennen auch Vorgänge in anderen Browserfenstern. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Rückfrage, wenn beim Beenden noch ein Vorgang läuft. Trennen und Speichern laufen neben der Oberfläche. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 452: Text im Dialog „Programm beenden?“ ohne „Tk-Version“. Zeilen mit '# v1.03'
@@ -233,7 +234,9 @@ class Quit:
             return
         logger.info("Programm wird beendet (%s)", "mit Speichern" if choice == "save" else "ohne Speichern")
         try:
-            ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}")     # Abschlussseite statt Abfrage-Fenster  # v2.46
+            # ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}")     # Abschlussseite statt Abfrage-Fenster  # v2.46  # v1.06 (entfallen)
+            # Abschlussseite an die Stelle der Oberfläche setzen: Ein Fenster ohne Vorgeschichte darf sich selbst schließen (mll_js/close_page.js)  # v1.06
+            ui.run_javascript(f"location.replace('/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}')")  # v1.06
             self.notify_other_clients("quit", choice == "save", _close_lang)                                      # v5.66: die anderen Browser: Meldung mit Knopf Neu verbinden
             await asyncio.sleep(2.0)                                              # Zeit, die Seite auszuliefern
         except Exception:                                  # noqa: BLE001  (Seite nicht mehr da: trotzdem beenden)

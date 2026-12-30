@@ -1,12 +1,13 @@
-# Datei-Version: 7.20 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.21 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.20
+# Version:        7.21
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.21  2026-12-30  Version 7.21: Abschlussseite nach dem Beenden: Fenster der App schließt sich selbst, sonst Knopf „Diese Seite schließen“. Zeilen mit '# v7.21'
 #   7.20  2026-12-30  Version 7.20: Seite „MobaLedLib Studio läuft nicht“ mit Knopf Starten für die installierte Browser-App; Issue 519 (Kanalzahl beim Speichern). Zeilen mit '# v7.20'
 #   7.19  2026-12-30  Version 7.19: Windows: eine als App installierte Oberfläche wird selbst gefunden und geöffnet. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.19'
 #   7.18  2026-12-30  Version 7.18: MLL_BROWSER wirkt auch unter Windows (zum Beispiel für eine Edge-App). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.18'
@@ -36,7 +37,6 @@
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
 #   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
-#   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -149,7 +149,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
-    "_web/main/quit.py": "1.05",  # v7.17
+    "_web/main/quit.py": "1.06",  # v7.21
     "_web/main/saving.py": "1.08",  # v7.17
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.00",
@@ -168,6 +168,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/mll_js/cell_renderer.js": "1.00",
     "_web/mll_js/cell_style.js": "1.00",
     "_web/mll_js/clipboard.js": "1.00",
+    "_web/mll_js/close_page.js": "1.00",  # v7.21
     "_web/mll_js/copy_helper.js": "1.00",
     "_web/mll_js/dblclick.js": "1.00",
     "_web/mll_js/dialog_keys.js": "1.00",
@@ -223,7 +224,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
     "_web/web_instance.py": "1.01",
-    "_web/web_js.py": "1.01",  # v7.20
+    "_web/web_js.py": "1.02",  # v7.21
     "_web/web_layout.py": "1.24",
     "_web/web_log.py": "1.30",  # v7.17
     "_web/web_logging.py": "1.09",
@@ -531,7 +532,7 @@ from _web import web_dialogs                                    # noqa: E402
 from _web.web_logic import theme_choice, theme_value             # noqa: E402  # v6.67  # v6.75
 from _web.web_js import (  # noqa: E402,F401  # v6.67
     JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
-    JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73
+    JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CLOSE_PAGE, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73  # v7.21
     cell_renderer_js, font_scales, font_css,  # v6.67  # v6.75
 )  # v6.67
 from _web.main import MainPage                                  # noqa: E402  # v6.68
@@ -599,13 +600,17 @@ def beendet_seite(saved: int = 1, lang: int = -1):  # v2.46
     with web_i18n.use_language(lang) as number:  # v2.46
         hint = web_i18n.tr("Die Daten wurden gespeichert.") if saved else web_i18n.tr("Es wurde nicht gespeichert.")  # v2.46
         title, head, text = (_html.escape(web_i18n.tr(s)) for s in ("MobaLedLib Studio beendet", "Programm beendet", "Das Fenster kann geschlossen werden."))  # v2.46  # v5.09
+        close, manual = (_html.escape(web_i18n.tr(s)) for s in ("Diese Seite schließen", "Der Browser erlaubt das hier nicht. Bitte schließe das Fenster selbst."))  # v7.21
         html_lang = ("de", "en", "nl", "fr", "it", "es", "da")[number] if isinstance(number, int) and 0 <= number < 7 else "de"  # v2.46
     style = ("body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f4f4f4;color:#222}"  # v2.46
-             ".box{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}h1{margin:0 0 .4em}p{margin:.3em 0;color:#555}")  # v2.46
+             ".box{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}h1{margin:0 0 .4em}p{margin:.3em 0;color:#555}"  # v2.46
+             "button{margin-top:1em;padding:.6em 1.6em;font-size:1em;border:0;border-radius:4px;background:#1976d2;color:#fff;cursor:pointer}")  # v7.21
     return HTMLResponse("".join([  # v2.46
         f'<!doctype html><html lang="{html_lang}"><head><meta charset="utf-8">',  # v2.46
         f"<title>{title}</title><style>{style}</style></head>",  # v2.46
-        f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p></div></body></html>']))  # v2.46
+        # f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p></div></body></html>']))  # v2.46  # v7.21 (entfallen)
+        f'<body><div class="box"><h1>{head}</h1><p>{text}</p><p>{_html.escape(hint)}</p>',  # v7.21
+        f'<button id="close" hidden>{close}</button><p id="info" hidden>{manual}</p></div>{JS_CLOSE_PAGE}</body></html>']))  # v7.21
 
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Der Browser schickt den Inhalt per POST an /mll_drop, der Server legt ihn in
@@ -995,7 +1000,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.17 (2026-12-30)"  # v7.17  # v7.18 (entfallen)
 # VERSION = "7.18 (2026-12-30)"  # v7.18  # v7.19 (entfallen)
 # VERSION = "7.19 (2026-12-30)"  # v7.19  # v7.20 (entfallen)
-VERSION = "7.20 (2026-12-30)"  # v7.20
+# VERSION = "7.20 (2026-12-30)"  # v7.20  # v7.21 (entfallen)
+VERSION = "7.21 (2026-12-30)"  # v7.21
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

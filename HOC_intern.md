@@ -1,5 +1,5 @@
-Datei-Version: 1.329 (2026-12-30) - HOC_intern.md
-Stand: Version 7.20
+Datei-Version: 1.330 (2026-12-30) - HOC_intern.md
+Stand: Version 7.21
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,29 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.21 (2026-12-30): Fenster nach dem Beenden schließen
+
+**Anlass.** Harold hat den Knopf „Starten“ aus 7.20 unter Windows geprüft („Funktioniert“) und wünscht sich, dass die Seite „Programm beendet“ in der App verschwindet oder einen Knopf „Diese Seite schließen“ hat.
+
+**Umsetzung.** Im Fenster der App schließt sich die Seite nach 1,5 s, sonst erscheint der Knopf. Browser schließen nur Fenster ohne Vorgeschichte, deshalb ersetzt `quit.py` die Oberfläche mit `location.replace` statt weiterzublättern. Erlaubt der Browser das Schließen nicht (Reiter, in dem vorher eine andere Seite offen war), steht statt des Knopfs ein Hinweis da.
+
+**Prüfung.** Gesamtlauf ohne Firmware-Build, rot nur `test_dyn_config_ext` (wie vorher). Chromium unter Linux: Das App-Fenster schließt sich, ein Reiter mit Vorgeschichte zeigt den Hinweis. **Nicht geprüft:** Windows, Edge, Safari.
+
+**Neuer Punkt für die Checkliste:** 821, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/mll_js/close_page.js` | 1.00 | neu: Fenster schließen oder Knopf zeigen |
+| `_web/web_js.py` | 1.02 | lädt `close_page.js` |
+| `_web/main/quit.py` | 1.06 | Abschlussseite über `location.replace` |
+| `webmobaledlib.py` | 7.21 | Seite `/beendet` mit Knopf, VERSION, REQUIRED_FILES |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_quit_unchanged.py`, `test_web_aufteilung.py` | 1.06, 1.05 | angepasst |
+| `install/ANLEITUNG_Installation.md` | 7.21 | Beenden |
+| `install/BETATEST_Checkliste.md` | 5.08 | Punkt 821, Prüfung zu 818 |
+| `../wiki/webmobaledlib/app_einrichten.txt` | 1.05 | Beenden |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.59 | Stand 7.21 |
 
 ## 7.20 (2026-12-30): Angeheftetes Symbol der Browser-App, Kanalzahl beim Speichern (Issue 519)
 

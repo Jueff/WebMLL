@@ -375,3 +375,4 @@ python/_web/web_js.py
 python/test_app_offline.py
 wiki/LIESMICH_Wiki_Gesamt.md
 wiki/webmobaledlib/app_einrichten.txt
+python/_web/mll_js/close_page.js

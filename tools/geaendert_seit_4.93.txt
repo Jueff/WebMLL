@@ -739,3 +739,4 @@ python/_web/mll_js/app_offline.js
 python/_web/web_app_offline.py
 python/test_app_offline.py
 wiki/webmobaledlib/app_einrichten.txt
+python/_web/mll_js/close_page.js

@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-28) - test_quit_unchanged.py
+# Datei-Version: 1.06 (2026-12-30) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.05
-# Last Update:    2026-12-28
+# Version:        1.06
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  Version 7.21: Abschlussseite über location.replace. Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Version 7.05 (Issues 423 und 445): close_session ist asynchron, Rückfrage bei laufendem Vorgang. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Version 7.03: Saving.mark_unsaved. Zeilen mit '# v1.04'
 #   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
@@ -67,6 +68,9 @@ class FakeUi:
         self.urls = []
         self.labels, self.buttons, self.notes = [], [], []
         self.navigate = types.SimpleNamespace(to=lambda url: self.urls.append(url))
+
+    def run_javascript(self, code):  # v1.06: die Abschlussseite ersetzt die Oberfläche
+        self.urls.append(code.removeprefix("location.replace('").removesuffix("')"))  # v1.06
 
     def dialog(self):
         self.dialogs += 1
