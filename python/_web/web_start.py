@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - web_start.py
+# Datei-Version: 1.01 (2026-12-30) - web_start.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_start.py
 # Path:           _web/web_start.py
-# Version:        1.00
-# Last Update:    2026-12-24
-# Author:         Harold Linke
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  MLL_BROWSER und BROWSER gelten auch unter Windows (vor dem Standardbrowser), auch mit Anfuehrungszeichen oder als ganzer Pfad mit Leerzeichen. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Startparameter, Port, Browser und Neustart aus webmobaledlib.py (main() bleibt dort)
 # ----------------------------------------------------------------------------------------------
 """Start des Programms: Startparameter, Port pruefen, Browser oeffnen, Neustart nach einem Update.
@@ -140,24 +141,36 @@ def _run_opener(cmd: list, timeout: float = 3.0) -> bool:
         return True
 
 
+def _browser_command(entry: str) -> list:  # v1.01
+    """Eintrag aus MLL_BROWSER/BROWSER in Programm und Argumente zerlegen. Leer: Programm nicht gefunden."""  # v1.01
+    import shlex  # v1.01
+    if shutil.which(entry.strip().strip('"')):                        # nur ein Programm, auch ein Pfad mit Leerzeichen ohne Anfuehrungszeichen  # v1.01
+        return [entry.strip().strip('"')]  # v1.01
+    try:  # v1.01
+        parts = shlex.split(entry, posix=(os.name != "nt"))  # v1.01
+    except ValueError:                                                # Anfuehrungszeichen nicht geschlossen  # v1.01
+        return []  # v1.01
+    if os.name == "nt":                                               # ohne posix bleiben die Anfuehrungszeichen stehen  # v1.01
+        parts = [p.replace('"', "") for p in parts]  # v1.01
+    return parts if parts and shutil.which(parts[0]) else []  # v1.01
+
+
 def open_browser(url: str, timeout: float = 3.0) -> str:
     """Oeffnet die Adresse im Browser des Anwenders und gibt zurueck, auf welchem Weg das gelang (leer: gar nicht).
     Reihenfolge: Umgebungsvariable MLL_BROWSER (Programm, auch mit Argumenten), BROWSER, dann der Standardbrowser des Systems (Windows: Standard-App,
     macOS: open, Linux: xdg-open, gio open, sensible-browser, x-www-browser), dann bekannte Browser (Chrome, Chromium, Brave, Edge, Vivaldi, Opera,
     Firefox ...) und zuletzt das Modul webbrowser von Python. Ein Weg, der mit Fehler endet, wird uebersprungen."""
-    import shlex
+    # import shlex  # v1.01 (entfallen: jetzt in _browser_command)
     candidates = []
     for var in ("MLL_BROWSER", "BROWSER"):
         for entry in filter(None, os.environ.get(var, "").split(os.pathsep)):
-            parts = shlex.split(entry, posix=(os.name != "nt"))
-            if parts and shutil.which(parts[0]):
+            # parts = shlex.split(entry, posix=(os.name != "nt"))  # v1.01 (entfallen)
+            # if parts and shutil.which(parts[0]):  # v1.01 (entfallen)
+            parts = _browser_command(entry)  # v1.01
+            if parts:  # v1.01
                 candidates.append((f"{var} ({parts[0]})", [a.replace("%s", url) for a in parts] if any("%s" in a for a in parts) else parts + [url]))
     if os.name == "nt":
-        try:
-            os.startfile(url)                                  # noqa: S606  Standard-App fuer Webadressen
-            return "Standardbrowser (Windows)"
-        except OSError:
-            pass
+        pass                                                   # Standard-App erst nach MLL_BROWSER/BROWSER (unten)  # v1.01
     elif sys.platform == "darwin":
         candidates.append(("open (macOS)", ["open", url]))
     else:
@@ -170,6 +183,12 @@ def open_browser(url: str, timeout: float = 3.0) -> str:
         if _run_opener(cmd, timeout):
             return name
         logger.info("Browser-Aufruf ueber %s hat nicht geklappt", name)
+    if os.name == "nt":  # v1.01
+        try:  # v1.01
+            os.startfile(url)                                  # noqa: S606  Standard-App fuer Webadressen  # v1.01
+            return "Standardbrowser (Windows)"  # v1.01
+        except OSError:  # v1.01
+            pass  # v1.01
     try:
         import webbrowser
         if webbrowser.open(url):

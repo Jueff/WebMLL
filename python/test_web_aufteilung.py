@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - test_web_aufteilung.py
+# Datei-Version: 1.02 (2026-12-30) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.01
-# Last Update:    2026-12-27
-# Author:         Harold Linke
+# Version:        1.02
+# Last Update:    2026-12-30
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
 # ----------------------------------------------------------------------------------------------
@@ -101,6 +102,23 @@ class StartTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"MLL_PORT": "8123"}), mock.patch.object(sys, "argv", ["webmobaledlib.py", "--no-browser", "--unbekannt"]):
             args = web_start.parse_arguments()
         self.assertEqual((args.host, args.port, args.no_browser, args.restart, args.open_if_running), (None, 8123, True, False, False))
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.02
+    def test_mll_browser_before_default_browser(self):  # v1.02
+        app = sys.executable
+        for value in (app, f'"{app}"', f'"{app}" --app-id=abc'):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start, "_run_opener", return_value=True) as run, mock.patch.object(web_start.os, "startfile") as start:
+                self.assertTrue(web_start.open_browser("http://localhost:8080").startswith("MLL_BROWSER"), value)
+            self.assertEqual(run.call_args[0][0][0], app)
+            self.assertEqual(run.call_args[0][0][-1], "http://localhost:8080")
+            start.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.02
+    def test_default_browser_without_usable_mll_browser(self):  # v1.02
+        for value in ("", "gibt_es_nicht.exe", '"offen'):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start.os, "startfile") as start:
+                self.assertEqual(web_start.open_browser("http://localhost:8080"), "Standardbrowser (Windows)", value)
+            start.assert_called_once_with("http://localhost:8080")
 
     def test_browser_host(self):
         self.assertEqual([web_start.browser_host(h) for h in ("0.0.0.0", "127.0.0.1", "192.168.1.5", "fe80::1")], ["localhost", "localhost", "192.168.1.5", "[fe80::1]"])

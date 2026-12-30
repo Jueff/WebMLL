@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 7.16 (2026-12-30), gilt für Version 7.16*
+*Datei-Version: 7.18 (2026-12-30), gilt für Version 7.18*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -203,6 +203,11 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 Endet ein Weg mit einem Fehler (zum Beispiel `xdg-open`, weil kein Standardbrowser eingetragen ist), geht es mit dem nächsten weiter. Der benutzte Weg steht im Protokoll
 (`Browser geöffnet (xdg-open): http://localhost:8080`). Findet sich gar kein Browser, nennt das Programm die Adresse auf dem Bildschirm und im Protokoll, dann von Hand eingeben.
+
+**Als App öffnen (Windows, seit 7.18):** Hast du die Oberfläche in Edge oder Chrome als App installiert, kann das Programm beim Start diese App öffnen. Lege in `edge://apps` (Chrome: `chrome://apps`) eine Desktopverknüpfung an und kopiere aus ihren Eigenschaften das Feld **Ziel** in die Umgebungsvariable `MLL_BROWSER` (Windows-Suche „Umgebungsvariablen für dieses Konto bearbeiten“), zum Beispiel `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge_proxy.exe" --profile-directory=Default --app-id=…`. Das Programm danach beenden und neu starten; wurde die Variable eben erst angelegt, gegebenenfalls vorher bei Windows ab- und wieder anmelden.
+
+**Beim Anmelden starten (Windows):** Kopiere die Verknüpfung „MobaLedLib Studio“ in den Autostart-Ordner (`Win+R`, `shell:startup`). Soll dabei kein Browser aufgehen, hänge in ihren Eigenschaften an das Ziel ` --no-browser` an.
+
 Unter Linux zeigt `xdg-settings get default-web-browser`, welcher Browser als Standard eingetragen ist, und `xdg-settings set default-web-browser google-chrome.desktop`
 (oder `brave-browser.desktop`) stellt ihn ein.
 
