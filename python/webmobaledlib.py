@@ -37,8 +37,6 @@
 #   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
 #   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
 #   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
-#   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
-#   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 

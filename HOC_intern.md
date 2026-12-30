@@ -1,5 +1,5 @@
-Datei-Version: 1.326 (2026-12-30) - HOC_intern.md
-Stand: Version 7.17
+Datei-Version: 1.327 (2026-12-30) - HOC_intern.md
+Stand: Version 7.19
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.18 und 7.19 (2026-12-30): Pull Requests 557 und 559 (Jueff), Start als Browser-App
+
+**Anlass.** Harold: „Diese PR bitte noch in den Test-Release einbauen.“ Beide sind übernommen, 559 baut auf 557 auf. Geändert ist nur der Test: `test_find_browser_app` lief nur unter Windows, jetzt auch unter Linux und macOS.
+
+**Umsetzung.**
+- **557 (7.18):** `MLL_BROWSER` und `BROWSER` gelten auch unter Windows, vor dem Standardbrowser. `_browser_command` liest Anführungszeichen und Pfade mit Leerzeichen.
+- **559 (7.19):** Ohne diese Variablen sucht `find_browser_app` die als App installierte Oberfläche „MobaLedLib Studio“ (Windows: Verknüpfungen mit `--app-id`, macOS: App-Paket, Linux: `.desktop`-Datei). Nur für die Adresse `http://localhost:8080`. Ohne Fund bleibt es beim Standardbrowser.
+
+**Prüfung.** Gesamtlauf, rot ist nur `test_dyn_config_ext` (wie vorher). Jürgen hat die Chrome-App unter Windows 11 geprüft. **Nicht geprüft:** Edge, macOS, Linux und Raspberry Pi. Kein Firmware-Code geändert, der Firmware-Build-Test von 7.17 gilt weiter.
+
+**Neue Punkte für die Checkliste:**
+- Windows, Chrome oder Edge: die Oberfläche als App mit dem Namen „MobaLedLib Studio“ installieren, das Programm beenden und neu starten. Es öffnet sich die App, kein normales Browserfenster.
+- Raspberry Pi, Linux und Mac: dasselbe mit einer installierten App. Ohne installierte App öffnet sich wie bisher der Standardbrowser.
+- Windows: in der Umgebungsvariable `MLL_BROWSER` einen anderen Browser oder eine andere App eintragen. Das Programm benutzt diesen Eintrag.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_start.py` | 1.02 | `MLL_BROWSER` unter Windows, Suche der installierten App |
+| `test_web_aufteilung.py` | 1.04 | Tests dazu |
+| `webmobaledlib.py` | 7.19 | VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md` | 7.19 | Als App öffnen, `MLL_BROWSER`, Start beim Anmelden |
+| `install/BETATEST_Checkliste.md` | 5.06 | Punkte 815 bis 817, Prüfungen zu 7.17 eingetragen |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.56 | Stand 7.19 |
 
 ## 7.17 (2026-12-30): Leicht zu behebende Issues aus dem Code-Review vom 29.12.
 

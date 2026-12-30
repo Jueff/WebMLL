@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - test_web_aufteilung.py
+# Datei-Version: 1.04 (2026-12-30) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Die Suche der Windows-App läuft auch unter Linux und macOS im Test, Reihenfolge App vor Standardbrowser. Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Suche der installierten Browser-App (Windows, Mac, Linux). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
@@ -136,6 +137,18 @@ class StartTests(unittest.TestCase):
                 web_start.open_browser(url)
             find.assert_not_called()
 
+    @unittest.skipIf(os.name == "nt", "nur Linux und macOS")  # v1.04
+    def test_installed_app_first_then_default_browser(self):  # v1.04
+        app, url = ["chrome", "--app-id=abc"], "http://localhost:8080"
+        for works in (True, False):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": "", "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app", return_value=app), mock.patch.object(web_start.shutil, "which", return_value="/usr/bin/x"), mock.patch.object(web_start, "_run_opener", side_effect=lambda cmd, *_a: cmd != app or works) as run:
+                name = web_start.open_browser(url)
+            self.assertEqual(name == "installierte App", works, name)
+            self.assertEqual(run.call_args_list[0][0][0], app)
+            self.assertEqual(run.call_count, 1 if works else 2)
+
+    @mock.patch.object(web_start.os, "name", "nt")  # v1.04
+    @mock.patch.object(web_start.sys, "platform", "win32")  # v1.04
     def test_find_browser_app(self):  # v1.03
         line = 'C:\\x\\chrome_proxy.exe\t --profile-directory="Profile 1" --app-id=abc\n'
         for output, expected in (("C:\\x\\anderes.exe\t--app-id=abc\n" + line, ["C:\\x\\chrome_proxy.exe", "--profile-directory=Profile 1", "--app-id=abc"]), ("", [])):

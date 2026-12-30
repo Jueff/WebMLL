@@ -1,21 +1,21 @@
-Datei-Version: 1.53 (2026-12-30) - RELEASE_Hinweise_7.17.md
-Gilt für MobaLedLib Studio 7.17 (Test-Release V4.1.0)
+Datei-Version: 1.53 (2026-12-30) - RELEASE_Hinweise_7.19.md
+Gilt für MobaLedLib Studio 7.19 (Test-Release V4.1.0)
 
-# MobaLedLib Studio 7.17 (Test-Release V4.1.0)
+# MobaLedLib Studio 7.19 (Test-Release V4.1.0)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.17) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.05).
-Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.17` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.19) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.06).
+Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.19` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
 
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 6.61 (bis 7.17)
+## Neu seit Version 6.61 (bis 7.19)
 
-**Neu seit 7.13 (7.14 bis 7.17), sechstes Test-Release V4.1.0:**
+**Neu seit 7.13 (7.14 bis 7.19), sechstes Test-Release V4.1.0:**
 - **Firmware neu übertragen (7.17):** Nach dem Update bitte einmal „Setup übertragen“. Zähler mit Zeitablauf arbeiten dann auf ESP32 und Pico dauerhaft richtig. Wer von 7.02 oder früher kommt, beachtet auch die Hinweise unter „Neu seit 7.02“.
-- **Umfang:** Gegenüber dem fünften Test-Release (7.13) sind im Programmordner 16 Dateien neu und 88 geändert, gelöscht wurde keine. Von V4.0.1 aus löscht das Update weiter über 200 Dateien des alten Programms und fragt vorher nach (siehe „Neu seit 7.02“).
+- **Umfang:** Gegenüber dem fünften Test-Release (7.13) sind im Programmordner 16 Dateien neu und 90 geändert, gelöscht wurde keine. Von V4.0.1 aus löscht das Update weiter über 200 Dateien des alten Programms und fragt vorher nach (siehe „Neu seit 7.02“).
 - **LichtMaschine Pro unter Linux (7.14):** Das Verbinden über USB klappt jetzt auch am Raspberry Pi und unter Linux.
 - **Änderungs-ZIP einspielen (7.15):** „Hilfe → Update Testversion“ nimmt als eigenen Link oder Datei auch eine Änderungs-ZIP an und prüft, ob sie zur installierten Version passt.
 - **Sicherer hochladen (7.16, Issues 500 und 501):** „Setup übertragen“ fragt auch bei Nano und Pico nach, bevor es ein anderes MobaLedLib-Gerät überschreibt. Das Log-Fenster zeigt die Prüfschritte, ein Gerätefehler wird als solcher gemeldet.
@@ -25,9 +25,11 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Tabelle (7.17, Issues 506, 516 und 517):** Sind Zeilen ausgeblendet, bleiben neue Zeilen sichtbar, und Löschen und Verschieben betreffen genau die markierten Zeilen. Nach dem Laden einer kleineren Datei bleiben keine alten Zeilen stehen.
 - **Timeline Editor und Multiplexer (7.17, Issues 510, 511 und 528):** Zeiten wie „2s“ gelten auch in der Tabelle, beim Import stimmen lange Zeiten. Beim Multiplexer mit einzelnen LEDs liegen weitere Gruppen an der richtigen Stelle.
 - **Dialoge (7.17, Issues 513 bis 515, 521 und 522):** Vorgaben werden richtig angezeigt, „Haus“ rechnet die Höchstzahl wieder mit, „An LED zeigen“ schaltet danach zurück, und das Board ändert sich beim Schließen der Hardware Optionen nicht mehr. Beim Einspielen eines Bahnhofs bleiben die WLAN-Daten erhalten.
+- **Start als App (7.18 und 7.19):** Ist die Oberfläche in Chrome, Edge oder Safari als App „MobaLedLib Studio“ installiert, öffnet das Programm beim Start diese App. Unter Windows gilt jetzt auch die Umgebungsvariable `MLL_BROWSER`.
 - **Sicherheit (7.17, Issues 523 bis 525):** „Einstellungen übernehmen“ übernimmt Erweiterungen aus der ZIP-Datei nur noch mit einem Haken. Einstellungen und Updates können keine Dateien außerhalb des Programms mehr ändern oder löschen.
 - **Geprüft:** Von Harold unter Windows: Änderungs-ZIP über das Menü, Firmware auf den Pico und das schnelle Update beim Wechsel zwischen zwei Blättern (7.16). Ein Tester hat das Verbinden der LM Pro am Raspberry Pi 400 bestätigt. Die Firmware lässt sich für Nano, Pico, ESP32 und ESP32-S3 übersetzen (17 von 17 Varianten). Harold hat 7.17 mit Nano, ESP32 und Pico geprüft (Setup übertragen), dazu das Bearbeiten bei ausgeblendeten Zeilen und die Zeiteingabe im Timeline Editor. Die übrigen Korrekturen aus 7.17 sind nur mit automatischen Tests geprüft.
-- Die Änderungen in 7.16 stammen von Jürgen (Jueff), 7.17 geht auf seine Durchsicht des Programmcodes zurück.
+- Die App-Suche (7.19) ist mit Chrome unter Windows 11 geprüft, noch nicht mit Edge, unter Linux und auf dem Mac.
+- Die Änderungen in 7.16, 7.18 und 7.19 stammen von Jürgen (Jueff), 7.17 geht auf seine Durchsicht des Programmcodes zurück.
 
 **Neu seit 7.02 (7.03 bis 7.13), fünftes Test-Release V4.1.0:**
 - **Firmware neu übertragen (7.07 bis 7.13):** Nach dem Update bitte auf alle Geräte einmal „Setup übertragen“. ESP32 und Pico übertragen dabei einmal die ganze Firmware, auch mit dem schnellen Update. Das erste Übertragen braucht Internet und dauert länger, weil PlatformIO die Bibliotheken einmal neu lädt. Wer von V4.0.1, 6.77 oder 6.81 kommt, überträgt auch auf den Sicherungsverteiler PRO neu; gespeicherte Schaltzustände können danach einmal falsch sein, dann bitte einmal neu schalten. Wer zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr ebenfalls noch einmal.
