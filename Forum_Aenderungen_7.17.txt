@@ -46,7 +46,7 @@ Gegenüber dem fünften Test-Release (7.13) sind im Programmordner 16 Dateien ne
 [*]Rechter Arduino mit DCC, Selectrix oder LNet, ESP32-S3, ESP32 mit CH340 oder FTDI, Zugzielanzeiger und Sicherungsverteiler PRO.
 [*]Zugriff vom iPad, und die Neuinstallation unter Windows, Linux und auf dem Mac.[/list]
 
-Selbst geprüft habe ich bis 7.16 das Einspielen einer Änderungs-ZIP, die Firmware auf dem Pico und das schnelle Update beim Blattwechsel. Die Korrekturen aus 7.17 sind bisher nur mit automatischen Tests geprüft.
+Selbst geprüft habe ich bis 7.16 das Einspielen einer Änderungs-ZIP, die Firmware auf dem Pico und das schnelle Update beim Blattwechsel. Bei 7.17 habe ich "Setup übertragen" mit Nano, ESP32 und Pico geprüft, dazu das Bearbeiten bei ausgeblendeten Zeilen und die Zeiteingabe im Timeline Editor. Die übrigen Korrekturen sind bisher nur mit automatischen Tests geprüft.
 
 Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 7.14 bis 7.17).
 
