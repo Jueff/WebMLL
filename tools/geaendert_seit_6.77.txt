@@ -68,7 +68,6 @@ wiki/webmobaledlib/einfuehrung.txt
 wiki/webmobaledlib/aktualisieren.txt
 wiki/webmobaledlib/patterngenerator.txt
 wiki/webmobaledlib/programmgenerator.txt
-python/LEDs_AutoConfig/include_dir/MobaLedLib.h
 python/_web/main/graphics.py
 python/_web/main/update.py
 python/headless/headless_tempdir.py

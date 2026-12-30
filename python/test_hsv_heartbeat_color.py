@@ -1,25 +1,26 @@
-# Datei-Version: 1.00 (2026-11-30) - test_hsv_heartbeat_color.py
+# Datei-Version: 1.01 (2026-12-30) - test_hsv_heartbeat_color.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hsv_heartbeat_color.py
 # Path:           test_hsv_heartbeat_color.py
-# Version:        1.00
-# Last Update:    2026-11-30
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-11-30  Neu (Version 5.72, Issue 94): RGB_Heartbeat_Color und RGB_Heartbeat_Color_Switch dürfen Val0 und Val1 des Farbton-Musters nicht gleich setzen
+#   1.01  2026-12-30  Ordner LEDs_AutoConfig entfernt (nichts benutzt ihn). Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_hsv_heartbeat_color.py
 
 AnalogPattern.cpp ersetzt Val1 durch ~Val0, wenn Val0 == Val1. Beim Farbton-Muster von RGB_Heartbeat_Color
 (Val0 = Val1 = Color) zeigte die LED deshalb 255 - Color statt Color (95 = Grün wurde 160 = Blau).
-Der Test liest die Makros aus den drei Dateien und rechnet die Regel der Bibliothek nach."""
+Der Test liest die Makros aus beiden Dateien und rechnet die Regel der Bibliothek nach."""
 import os
 import re
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-FILES = ["libraries/MobaLedLib/src/MobaLedLib.h", "LEDs_AutoConfig/include_dir/MobaLedLib.h", "Define_substitutes.txt"]
+FILES = ["libraries/MobaLedLib/src/MobaLedLib.h", "Define_substitutes.txt"]  # v1.01
 PAT = re.compile(r"APatternT1\(LED,224,(?:SI_1|InCh),1,([^,]+),([^,]+),0,PM_HSV")
 
 

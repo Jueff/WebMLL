@@ -184,7 +184,6 @@ python/_web/web_esp32_ota.py
 python/_web/web_colorcheck.py
 python/mlpyproggen/Prog_Generator.py
 python/mlpyproggen/named_ranges.csv
-python/LEDs_AutoConfig/include_dir/MobaLedLib.h
 python/test_dblclick_setting.py
 DATENUEBERTRAGUNG.md
 HOC_Anwender.md
