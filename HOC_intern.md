@@ -1,5 +1,5 @@
-Datei-Version: 1.334 (2026-12-30) - HOC_intern.md
-Stand: Version 7.25
+Datei-Version: 1.335 (2026-12-30) - HOC_intern.md
+Stand: Version 7.26
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,32 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+**Anlass.** Issue 527 (Update-Weg ohne Tests für den Fehlerfall) und aus dem Sammel-Issue 538 die Punkte 9.2 und 9.3, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Tests für das Update (527):** `test_update_sicherheit.py` spielt ein kleines vollständiges Release in ein eigenes Projekt ein. Geprüft sind: der Prozess endet mitten im Schreiben und `recover.py` stellt den alten Stand her, fehlende Sicherung, gesperrte Dateien beim Schreiben und Löschen, falsche Prüfsumme, Syntaxfehler im Release, ältere Version und viele Löschungen nur mit Bestätigung, `repair.py` (auch aus dem Zwischenspeicher und nach einem gescheiterten Zurücksetzen) und `release_tools.verify_zip`. Am Programm war dafür nichts zu ändern.
+- **Feste Versionen (538, 9.2):** Die Plattformen `atmelavr` 5.3.0 und `platform-raspberrypi` (Commit b106a27, Version 1.20.0) und die Bibliothek `EspSoftwareSerial` 8.2.0 stehen oben in `headless/headless_pio.py`. Die Plattform des Pico nennt auch das Framework arduino-pico mit festem Commit. Die Installationsskripte installieren PlatformIO 6.1.19. Ein schon installiertes PlatformIO bleibt, wie es ist.
+- **Arch und Manjaro (538, 9.3):** Die Gruppe der seriellen Anschlüsse heißt dort `uucp`. `install_linux.sh` und `install_pico_udev.sh` nehmen `dialout`, sonst `uucp`. Gibt es keine der beiden, kommt ein Hinweis statt eines Abbruchs.
+
+**Folge für vorhandene Installationen.** PlatformIO lädt die Plattformen für Nano und Pico beim ersten Hochladen einmal neu, wenn dort ein anderer Stand liegt. Das braucht Internet und dauert einige Minuten.
+
+**Prüfung.** Neue Tests und die Tests zu Update, PlatformIO und Hochladen. Der Firmware-Build-Test mit den neuen Ständen läuft zusammen mit 7.27. **Nicht geprüft:** Arch und Manjaro (nur mit einem Ersatz für `getent`), Installation unter Windows.
+
+**Neue Punkte für die Checkliste:** 836 bis 837, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio.py` | 1.02 | feste Stände der Plattformen |
+| `proggen/M08_ARDUINO.py`, `headless/headless_hex_upload.py` | 1.93, 1.05 | benutzen die festen Stände |
+| `install/install_windows.bat`, `install/install_platformio.sh` | 1.20, 1.02 | PlatformIO mit fester Version |
+| `install/install_linux.sh`, `install/install_pico_udev.sh` | 1.15, 1.01 | Gruppe `dialout` oder `uucp` |
+| `test_update_sicherheit.py` | 1.00 | neu |
+| `test_issues_v41.py`, `test_esp32s3.py` | 1.03, 1.10 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.26 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.13 | neue Punkte |
 
 ## 7.25 (2026-12-30): Bedienung und Meldungen
 

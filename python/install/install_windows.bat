@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.19 (2026-12-29) - install_windows.bat
+REM Datei-Version: 1.20 (2026-12-30) - install_windows.bat
+REM 1.20: Issue 538: PlatformIO mit fester, gepruefter Version (dieselbe wie in install_platformio.sh)
 REM 1.19: USB-Treiber CP210x (CP2102, viele ESP32-Platinen) wird mit installiert (install_cp210x.ps1), wenn er fehlt; /nodriver ueberspringt das
 REM 1.18: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 REM 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
@@ -226,7 +227,7 @@ if errorlevel 1 goto :pio_fehler
 :pio_pip
 echo PlatformIO installieren (das dauert einige Minuten) ...
 if not defined MLL_PIO_PIP_ARGS "%PIOHOME%\penv\Scripts\python.exe" -m pip install --upgrade pip
-"%PIOHOME%\penv\Scripts\python.exe" -m pip install --prefer-binary %MLL_PIO_PIP_ARGS% platformio
+"%PIOHOME%\penv\Scripts\python.exe" -m pip install --prefer-binary %MLL_PIO_PIP_ARGS% platformio==6.1.19
 if errorlevel 1 goto :pio_fehler
 REM v1.16 (entfallen): if not exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_fehler
 REM v1.16 (entfallen): echo PlatformIO ist installiert: %PIOHOME%\penv\Scripts\pio.exe

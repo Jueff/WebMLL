@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-29) - headless_hex_upload.py
+# Datei-Version: 1.05 (2026-12-30) - headless_hex_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_hex_upload.py
 # Path:           headless/headless_hex_upload.py
-# Version:        1.04
-# Last Update:    2026-12-29
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 538: Plattform atmelavr mit fester Version. Zeilen mit '# v1.05'
 #   1.00  2026-11-03  Neu: fertige .hex-Datei der Programme fuer den rechten Arduino (DCC, Selectrix, LNet) mit PlatformIO hochladen, ohne die Quelldateien zu uebersetzen
 #   1.01  2026-11-03  Die Datei wird von einem Vorab-Skript (extra_scripts) in den Build-Ordner kopiert: PlatformIO leerte den Ordner und die vorher kopierte firmware.hex fehlte (Source firmware.hex not found, needed by target nobuild)
 #   1.02  2026-12-21  Eigene Programme für einen Nano (Reiter Sicherungsverteiler PRO): ini_text nimmt lib_deps, prepare_source_project legt ein Projekt aus Quelldateien an, build_command übersetzt und lädt hoch (dieselbe platformio.ini, dieselben Platinen wie beim Hochladen der fertigen Dateien). Zeilen mit '# v1.02'
@@ -29,6 +30,8 @@ import logging
 import os
 import shutil
 import tempfile
+
+from headless import headless_pio  # v1.05
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +143,8 @@ def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -
     lines = [MARK, "[platformio]", "src_dir = src", BUILD_DIR_LINE]  # v1.04
     if boards_dir:
         lines.append("boards_dir = " + str(boards_dir).replace("\\", "/"))
-    lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag
+    # lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag  # v1.05 (entfallen)
+    lines += ["", "[env:%s]" % env_name(environment, tag), "platform = " + headless_pio.PLATFORM_AVR, "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.05
     if hex_path:                                                                                    # die Datei kopiert das Vorab-Skript (PRE_SCRIPT) nach dem Aufraeumen des Build-Ordners  # v1.01
         lines += ["extra_scripts = pre:" + PRE_SCRIPT_NAME, "custom_hex_file = " + str(hex_path).replace("\\", "/")]  # v1.01
     if lib_deps:  # v1.02: Bibliotheken des Programms (PlatformIO lädt sie beim ersten Übersetzen)

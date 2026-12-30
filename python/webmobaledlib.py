@@ -1,12 +1,13 @@
-# Datei-Version: 7.25 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.26 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.25
+# Version:        7.26
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
 #   7.24  2026-12-30  Version 7.24: Verbindung (Issue 531). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.24'
 #   7.23  2026-12-30  Version 7.23: Speichern und Rückgängig (Issues 532, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.23'
@@ -286,7 +287,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_graph_layout.py": "1.08",  # v7.17
     "headless/headless_graph_ops.py": "1.09",
     "headless/headless_gridmodel.py": "1.08",
-    "headless/headless_hex_upload.py": "1.04",
+    "headless/headless_hex_upload.py": "1.05",  # v7.26
     "headless/headless_isp.py": "1.00",
     "headless/headless_ledcoloranim.py": "1.01",
     "headless/headless_macro_edit.py": "1.03",
@@ -296,7 +297,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_pattgen.py": "1.29",  # v7.20
     "headless/headless_pico.py": "1.14",  # v7.16
     "headless/headless_pico_reset.py": "1.01",  # v7.16
-    "headless/headless_pio.py": "1.01",  # v7.17
+    "headless/headless_pio.py": "1.02",  # v7.26
     "headless/headless_pio_cache.py": "1.04",  # v7.16
     "headless/headless_port_events.py": "1.00",
     "headless/headless_ports.py": "1.05",  # v7.16
@@ -363,7 +364,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_SW.py": "1.26",  # v7.17
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
-    "proggen/M08_ARDUINO.py": "1.92",  # v7.25
+    "proggen/M08_ARDUINO.py": "1.93",  # v7.26
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -1010,7 +1011,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.22 (2026-12-30)"  # v7.22  # v7.23 (entfallen)
 # VERSION = "7.23 (2026-12-30)"  # v7.23  # v7.24 (entfallen)
 # VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
-VERSION = "7.25 (2026-12-30)"  # v7.25
+# VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
+VERSION = "7.26 (2026-12-30)"  # v7.26
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.12 (2026-12-30), gilt für Version 7.25*
+*Datei-Version: 5.13 (2026-12-30), gilt für Version 7.26*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -942,3 +942,5 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 833. **Zeit mit Komma (7.25, zu prüfen):** Timeline Editor, Goto-Aktivierung mit RandomTime: „1,5 Sek“ eingeben. In der Tabelle steht `1.5 Sek`, das Programm lässt sich übertragen.
 834. **LM-Ausgang (7.25, zu prüfen):** Makrodialog einer LED-Zeile: 11 als LM-Ausgang eintippen und Enter drücken. Es wird 9 übernommen, die LED-Nummern werden weiter berechnet.
 835. **Beschädigte Bahnhofsliste (7.25, zu prüfen):** Zugzielanzeiger mit mindestens zwei Steuerungen, Programm beenden, im Datenordner `Zugzielanzeiger/Stations.json` durch Text ersetzen, starten: Der Reiter nennt die Datei, „Letzte Sicherung verwenden“ stellt die Liste wieder her.
+836. **Erstes Hochladen nach dem Update (7.26, zu prüfen):** Mit Internet „Setup übertragen“ auf Nano und Pico: PlatformIO lädt beim ersten Mal die Plattform, danach läuft das Hochladen wie bisher. Beim zweiten Mal wird nichts mehr geladen.
+837. **Installation unter Arch oder Manjaro (7.26, zu prüfen):** `install_linux.sh` ausführen: Der Benutzer kommt in die Gruppe `uucp`, nach dem Ab- und Anmelden verbindet sich die LichtMaschine.

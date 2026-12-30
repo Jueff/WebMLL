@@ -388,3 +388,7 @@ python/_web/web_dcckeyboard.py
 python/_web/forms/pattern_params.py
 python/headless/headless_certs.py
 python/headless/headless_zugziel_stations.py
+python/install/install_linux.sh
+python/install/install_pico_udev.sh
+python/install/install_platformio.sh
+python/test_update_sicherheit.py

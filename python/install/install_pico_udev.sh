@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.00 (2026-10-27) - install_pico_udev.sh (gilt fuer webMobaLedLib 2.21)
+# Datei-Version: 1.01 (2026-12-30) - install_pico_udev.sh, gilt für Version 7.26
+# 1.01: Issue 538: Arch und Manjaro: die Gruppe fuer serielle Anschluesse heisst dort uucp statt dialout
 # Linux: gibt dem angemeldeten Benutzer Zugriff auf den Raspberry Pi Pico (RP2040, RP2350) im BOOTSEL-Modus und als serielle Schnittstelle.
 # Ohne diese Regel meldet PlatformIO beim Hochladen: "picotool was unable to connect. Maybe try 'sudo' or check your permissions."
 # Aufruf (einmalig):   sudo bash install/install_pico_udev.sh [Benutzername]
@@ -21,12 +22,20 @@ if [ -z "$TARGET" ] && [ -n "${PKEXEC_UID:-}" ]; then
   TARGET="$(getent passwd "$PKEXEC_UID" | cut -d: -f1)"
 fi
 
+# Gruppe fuer serielle Anschluesse: dialout (Debian, Ubuntu, Fedora), sonst uucp (Arch, Manjaro)
+SERIAL_GROUP=""
+for g in dialout uucp; do
+  if getent group "$g" > /dev/null; then SERIAL_GROUP="$g"; break; fi
+done
+[ -z "$SERIAL_GROUP" ] && echo "HINWEIS: weder die Gruppe dialout noch uucp gefunden, der serielle Anschluss gilt nur fuer den angemeldeten Benutzer."
+SERIAL_RULE="${SERIAL_GROUP:+, GROUP=\"$SERIAL_GROUP\"}"
+
 mkdir -p "$RULE_DIR"
-cat > "$RULE" << 'RULES'
+cat > "$RULE" << RULES
 # webMobaLedLib: Zugriff auf den Raspberry Pi Pico (RP2040, RP2350) fuer den angemeldeten Benutzer
 # BOOTSEL-Modus (picotool, PlatformIO) und serielle Schnittstelle (ttyACM)
 SUBSYSTEM=="usb", ATTRS{idVendor}=="2e8a", MODE="0660", TAG+="uaccess", GROUP="plugdev"
-KERNEL=="ttyACM[0-9]*", SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", MODE="0660", TAG+="uaccess", GROUP="dialout"
+KERNEL=="ttyACM[0-9]*", SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", MODE="0660", TAG+="uaccess"$SERIAL_RULE
 RULES
 chmod 644 "$RULE"
 echo "Regel geschrieben: $RULE"
@@ -34,8 +43,8 @@ echo "Regel geschrieben: $RULE"
 if [ -z "$TEST_DIR" ]; then
   if [ -n "$TARGET" ] && id "$TARGET" > /dev/null 2>&1; then
     getent group plugdev > /dev/null || groupadd plugdev
-    usermod -a -G plugdev,dialout "$TARGET"
-    echo "Benutzer $TARGET ist jetzt in den Gruppen plugdev und dialout (gilt nach dem naechsten An- und Abmelden)."
+    usermod -a -G "plugdev${SERIAL_GROUP:+,$SERIAL_GROUP}" "$TARGET"
+    echo "Benutzer $TARGET ist jetzt in den Gruppen plugdev${SERIAL_GROUP:+ und $SERIAL_GROUP} (gilt nach dem naechsten An- und Abmelden)."
   fi
   udevadm control --reload-rules
   udevadm trigger

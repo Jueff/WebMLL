@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - test_issues_v41.py
+# Datei-Version: 1.03 (2026-12-30) - test_issues_v41.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issues_v41.py
 # Path:           test_issues_v41.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Version 7.26 (Issue 538): feste Stände und Gruppe der seriellen Anschlüsse. Zeilen mit '# v1.03'
 #   1.02  2026-12-30  Version 7.25 (Issues 498, 530, 534, 537): Download-Fehler, Kommazahlen, LM-Ausgang, Kachel Uno, Zugzielanzeiger, Neustart nach dem Update
 #   1.01  2026-12-30  Version 7.24 (Issue 531): Abriss beim Senden, Verbinden während des Hochladens, Testseiten nach einem Abriss
 #   1.00  2026-12-30  Neu: Punkte aus dem Code-Review vom 29.12. für V4.1.0 (Issues 498, 530, 531, 532, 534, 537, 538)
@@ -16,6 +17,8 @@ import asyncio
 import copy
 import os
 import pathlib
+import re  # v1.03
+import subprocess  # v1.03
 import sys
 import tempfile
 import time
@@ -31,6 +34,7 @@ from _web import web_serial, web_shared_jobs, web_startpage
 from _web.forms import macro_params, pattern_params
 from _web.main import saving, tab_pages, update
 from headless import headless_certs, headless_esp32_ota, headless_process
+from headless import headless_pio  # v1.03
 from headless import headless_zugziel_stations as zugziel_stations
 from mlpyproggen.configfile import ConfigFile
 
@@ -447,6 +451,41 @@ class RestartAfterUpdate(unittest.TestCase):
     def test_buttons_come_back(self):
         self.assertIs(self.restart(False), False)
         self.assertIs(self.restart(True, spawned=False), False)
+
+
+class FixedVersions(unittest.TestCase):  # v1.03
+    """Issue 538, 9.2 und 9.3"""  # v1.03
+
+    def text(self, rel):  # v1.03
+        return (pathlib.Path(__file__).parent / rel).read_text(encoding="utf-8")  # v1.03
+
+    def test_platforms(self):  # v1.03
+        self.assertRegex(headless_pio.PLATFORM_AVR, r"^atmelavr@\d+\.\d+\.\d+$")  # v1.03
+        self.assertRegex(headless_pio.PLATFORM_PICO, r"\.git#[0-9a-f]{40}$")  # v1.03
+        for rel in ("proggen/M08_ARDUINO.py", "headless/headless_hex_upload.py"):  # v1.03
+            lines = [line for line in self.text(rel).splitlines() if re.search(r"platform = ", line, re.I) and not line.lstrip().startswith("#")]  # v1.03
+            self.assertTrue(lines, rel)  # v1.03
+            for line in lines:  # v1.03
+                self.assertNotRegex(line, r"(?i)platform = atmelavr['\"]|platform-raspberrypi\.git['\"]", rel)  # v1.03
+
+    def test_platformio(self):  # v1.03
+        """Beide Installationsskripte nennen dieselbe feste Version"""  # v1.03
+        found = {re.search(r"PIP_ARGS\S* platformio==(\d+\.\d+\.\d+)", self.text(rel)).group(1) for rel in ("install/install_windows.bat", "install/install_platformio.sh")}  # v1.03
+        self.assertEqual(len(found), 1)  # v1.03
+
+    @unittest.skipIf(os.name == "nt", "nur Linux")  # v1.03
+    def test_serial_group(self):  # v1.03
+        script = pathlib.Path(__file__).parent / "install" / "install_pico_udev.sh"  # v1.03
+        for groups, expected in (("dialout uucp", ', GROUP="dialout"'), ("uucp", ', GROUP="uucp"'), ("", "")):  # v1.03
+            with self.subTest(groups), tempfile.TemporaryDirectory() as folder:  # v1.03
+                getent = pathlib.Path(folder) / "getent"  # v1.03
+                getent.write_text('#!/bin/sh\ncase " %s " in *" $2 "*) exit 0;; esac\nexit 2\n' % groups)  # v1.03
+                getent.chmod(0o755)  # v1.03
+                env = {**os.environ, "MLL_UDEV_DIR": folder, "PATH": folder + os.pathsep + os.environ["PATH"]}  # v1.03
+                done = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=30)  # v1.03
+                self.assertEqual(done.returncode, 0, done.stderr)  # v1.03
+                rule = (pathlib.Path(folder) / "99-mobaledlib-pico.rules").read_text().splitlines()[-1]  # v1.03
+                self.assertTrue(rule.endswith('TAG+="uaccess"' + expected), rule)  # v1.03
 
 
 if __name__ == "__main__":

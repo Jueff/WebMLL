@@ -1,12 +1,13 @@
-# Datei-Version: 1.92 (2026-12-30) - M08_ARDUINO.py
+# Datei-Version: 1.93 (2026-12-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.92
+# Version:        1.93
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.93  2026-12-30  Issue 538: Plattformen für Nano und Pico und EspSoftwareSerial mit fester Version. Zeilen mit '# v1.93'
 #   1.92  2026-12-30  Issue 498: eigene Meldung, wenn PlatformIO nichts herunterladen kann. Zeilen mit '# v1.92'
 #   1.91  2026-12-30  Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen. Zeilen mit '# v1.91'
 #   1.90  2026-12-29  Vor dem Hochladen stehen die Prüfschritte (Gerätetyp, Bootloader) im Log-Fenster (_Check_Step) und bleiben beim Kompilieren stehen: geleert wird schon vor der Prüfung (Begin_Upload_Log). Zeilen mit '# v1.90'
@@ -942,6 +943,7 @@ def Write_PIO_Project(environment, sketch_dir):
 
 
 def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_project=True):
+    from headless import headless_pio  # v1.93
     fn_return_value = False
     fp2 = Integer()
     #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1013,7 +1015,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.82 (entfallen)
     VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.82
-    VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')
+    # VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, '    ' + headless_pio.SOFTWARESERIAL_LIB, '\n')  # v1.93
     # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.82 (entfallen)
     VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
@@ -1033,7 +1036,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
             return fn_return_value  # v1.52
         # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]  # v1.82 (entfallen)
         VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.52: wie [env:esp32]  # v1.82
-        VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52
+        # VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52  # v1.93 (entfallen)
+        VBFiles.writeText(fp2, '    ' + headless_pio.SOFTWARESERIAL_LIB, '\n')  # v1.93
         # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52  # v1.82 (entfallen)
         VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.52  # v1.82
         VBFiles.writeText(fp2, 'build_flags =', '\n')  # v1.52
@@ -1047,7 +1051,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=1', '\n')  # v1.52
         VBFiles.writeText(fp2, '', '\n')  # v1.52
     VBFiles.writeText(fp2, "[env:pico]", '\n') # 
-    VBFiles.writeText(fp2, "platform = https://github.com/maxgerhardt/platform-raspberrypi.git", '\n')
+    # VBFiles.writeText(fp2, "platform = https://github.com/maxgerhardt/platform-raspberrypi.git", '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'platform = ' + headless_pio.PLATFORM_PICO, '\n')  # v1.93
     VBFiles.writeText(fp2, "Board = pico", '\n')
     VBFiles.writeText(fp2, "framework = arduino", '\n')
     VBFiles.writeText(fp2, "board_build.core = earlephilhower", '\n')
@@ -1065,7 +1070,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, "", '\n') # )
     
     VBFiles.writeText(fp2, '[env:nano_new]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328new', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
@@ -1081,7 +1087,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '    -V', '\n')
     
     VBFiles.writeText(fp2, '[env:nano_old]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
@@ -1098,7 +1105,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     # 15.02.22: Hardi
     
     VBFiles.writeText(fp2, '[env:nano_full]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328full', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')

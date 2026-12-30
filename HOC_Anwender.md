@@ -1,9 +1,15 @@
-Datei-Version: 1.324 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.25
+Datei-Version: 1.325 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.26
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+Korrekturen:
+- Hochladen: Die Software zum Übersetzen hat jetzt überall denselben geprüften Stand. Beim ersten Hochladen auf Nano oder Pico wird sie einmal neu geladen, dafür ist Internet nötig.
+- Installation unter Arch und Manjaro: Der Zugriff auf die USB-Anschlüsse wird richtig eingerichtet.
 
 ## Version 7.25 (2026-12-30): Bedienung und Meldungen
 

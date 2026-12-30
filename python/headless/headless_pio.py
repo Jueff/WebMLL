@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - headless_pio.py
+# Datei-Version: 1.02 (2026-12-30) - headless_pio.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pio.py
 # Path:           headless/headless_pio.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 538: Stände der Plattformen und der Bibliothek EspSoftwareSerial an einer Stelle. Zeilen mit '# v1.02'
 #   1.01  2026-12-30  Issue 512: refresh_library_copy vergleicht die kopierte Bibliothek MobaLedLib mit allen Unterordnern (aus M08_ARDUINO.py 1.90), auch für das Projekt der WLAN-Firmware. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Issue 65, Schritt 2): eine Stelle für pio, Umgebung, Arbeitsbereich, Build-Ordner und Werkzeuge. Zusammengelegt aus M08_ARDUINO.py 1.76
 #                     (Find_PIO), headless_esp32_ota.py 1.28 (platformio_packages, Build-Ordner, esptool) und headless_zugziel.py 1.03 (pio_command, ota_tools)
@@ -30,6 +31,10 @@ from pathlib import Path
 from headless import headless_pio_cache
 
 FRAMEWORK_ESP32 = "framework-arduinoespressif32"
+# Geprüfte Stände (Issue 538). Nach dem Anheben test_firmware_build.py laufen lassen. Die Version von PlatformIO selbst steht in install/install_windows.bat und install/install_platformio.sh.  # v1.02
+PLATFORM_AVR = "atmelavr@5.3.0"  # v1.02
+PLATFORM_PICO = "https://github.com/maxgerhardt/platform-raspberrypi.git#b106a2793bfc7d17ad6914f17bc8c8e2ddafb723"      # Version 1.20.0, nennt auch das Framework arduino-pico mit festem Commit  # v1.02
+SOFTWARESERIAL_LIB = "EspSoftwareSerial@8.2.0"  # v1.02
 WORKSPACE_KEYS = ("PLATFORMIO_WORKSPACE_DIR", "PLATFORMIO_BUILD_DIR", "PLATFORMIO_LIBDEPS_DIR")
 
 
