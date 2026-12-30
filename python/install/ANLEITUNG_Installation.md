@@ -1175,6 +1175,7 @@ Das Programm beruht auf dem Excel-Programm **3.5.0-K-long** der MobaLedLib. Es e
 | `/libs` | Bibliotheken FastLED (3.9.12) und MobaLedLib mit `arduino_debug.exe` installieren |
 | `/platformio` | PlatformIO in eine eigene Python-Umgebung `%USERPROFILE%\.platformio\penv` installieren (siehe 2.16); **seit 2.92 der Standard**, die Option bleibt gültig |
 | `/nogit` | `git` (Git for Windows, wird sonst mit winget installiert, siehe 2.16) NICHT installieren (seit 4.98) |
+| `/nodriver` | den USB-Treiber CP210x (für ESP32-Platinen mit CP2102) NICHT installieren. Sonst lädt das Skript ihn von Microsoft, wenn er fehlt; Windows fragt dabei nach der Erlaubnis (Benutzerkontensteuerung) |
 | `/nopio` | PlatformIO **nicht** installieren (wer nur die ARDUINO IDE benutzt) |
 | `/nocheck` | ohne den Test der Installation am Ende |
 
