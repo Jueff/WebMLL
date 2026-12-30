@@ -26,7 +26,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Nicht umgesetzt:** 519 (widerspricht einem bewusst eingebauten Verhalten des Timeline Editors und `test_timeline_v37`, Entscheidung offen), 527 (Tests des Updaters), 532, 538, 539 und die übrigen Punkte der Sammel-Issues.
 
-**Prüfung.** `test_codereview_717.py` prüft die meisten Korrekturen. Rot ist im Gesamtlauf nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule). **Nicht geprüft:** Hardware, Browser, Windows. Firmware geändert (`Counter.cpp`, `AnalogPattern.cpp`, `mcp_can_nd.cpp`): einmal „Setup übertragen“.
+**Prüfung.** `test_codereview_717.py` prüft die meisten Korrekturen. Rot ist im Gesamtlauf nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule). Firmware-Build-Test: 17 von 17 Varianten. **Nicht geprüft:** Hardware, Browser, Windows. Firmware geändert (`Counter.cpp`, `AnalogPattern.cpp`, `mcp_can_nd.cpp`): einmal „Setup übertragen“.
 
 **Neue Punkte für die Checkliste:**
 - Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
