@@ -1,5 +1,5 @@
-Datei-Version: 1.330 (2026-12-30) - HOC_intern.md
-Stand: Version 7.21
+Datei-Version: 1.331 (2026-12-30) - HOC_intern.md
+Stand: Version 7.22
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße (Issue 560)
+
+**Anlass.** Issue 560 (Jueff), von Harold für V4.1.0 gewünscht: Nach dem Ändern der Fenstergröße passten sich die Spalten erst beim Wechsel des Blatts an.
+
+**Umsetzung.**
+- `column_fit.js` ruft 120 ms nach der letzten Änderung der Breite `sizeColumnsToFit` auf. Eine Änderung nur der Höhe und das Aus- und Einblenden des Reiters lösen nichts aus.
+- `sizeColumnsToFit` geht von den Breiten der Spaltendefinition aus und hätte von Hand gezogene Breiten verworfen. Nach dem Ziehen trägt das Skript die Breiten deshalb dort ein.
+- Die verteilten Breiten werden nicht mehr am Blatt gespeichert, nur noch gezogene und vom Programm gesetzte. Vorher standen nach einem Blattwechsel im schmalen Fenster alle Spalten auf der Mindestbreite, auch wieder im breiten Fenster. Setzt ein Makro Breiten, verteilt `table.py` danach neu.
+
+**Prüfung.** Ganze Oberfläche in Chromium unter Linux mit NiceGUI 4.1.0 und 3.19.0: 1500, 1900, 600 und zurück, Spalte ziehen, laufende Eingabe, Bildlauf, Vergleich mit dem Blattwechsel. Gesamtlauf ohne Firmware-Build, rot nur `test_dyn_config_ext` (wie vorher). **Nicht geprüft:** Windows, Safari, iPad, Vollbild und Maximieren (gleicher Weg über die Breite). Kein Firmware-Code geändert.
+
+**Neuer Punkt für die Checkliste:** 822, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/mll_js/column_fit.js` | 1.00 | neu: Spalten bei neuer Fensterbreite verteilen |
+| `_web/web_js.py` | 1.03 | lädt `column_fit.js` |
+| `_web/main/selection.py` | 1.01 | verteilte Breiten nicht am Blatt speichern |
+| `_web/main/table.py` | 1.01 | nach neuen Breiten verteilen |
+| `webmobaledlib.py` | 7.22 | Einbau, VERSION, REQUIRED_FILES |
+| `test_spaltenbreiten.py` | 1.00 | neu |
+| `test_web_aufteilung.py` | 1.06 | prüft `JS_COLUMN_FIT` |
+| `install/BETATEST_Checkliste.md` | 5.09 | Punkt 822 |
 
 ## 7.21 (2026-12-30): Fenster nach dem Beenden schließen
 

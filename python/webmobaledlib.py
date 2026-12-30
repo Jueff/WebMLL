@@ -1,12 +1,13 @@
-# Datei-Version: 7.21 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.22 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.21
+# Version:        7.22
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.22  2026-12-30  Version 7.22: Issue 560: Spaltenbreiten der Tabelle folgen sofort der Fenstergröße. Zeilen mit '# v7.22'
 #   7.21  2026-12-30  Version 7.21: Abschlussseite nach dem Beenden: Fenster der App schließt sich selbst, sonst Knopf „Diese Seite schließen“. Zeilen mit '# v7.21'
 #   7.20  2026-12-30  Version 7.20: Seite „MobaLedLib Studio läuft nicht“ mit Knopf Starten für die installierte Browser-App; Issue 519 (Kanalzahl beim Speichern). Zeilen mit '# v7.20'
 #   7.19  2026-12-30  Version 7.19: Windows: eine als App installierte Oberfläche wird selbst gefunden und geöffnet. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.19'
@@ -36,7 +37,6 @@
 #   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
-#   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -152,12 +152,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/quit.py": "1.06",  # v7.21
     "_web/main/saving.py": "1.08",  # v7.17
     "_web/main/search.py": "1.01",
-    "_web/main/selection.py": "1.00",
+    "_web/main/selection.py": "1.01",  # v7.22
     "_web/main/settings.py": "1.00",
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.01",
     "_web/main/tab_pages.py": "1.02",
-    "_web/main/table.py": "1.00",
+    "_web/main/table.py": "1.01",  # v7.22
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.06",  # v7.17
     "_web/main/upload.py": "1.07",
@@ -169,6 +169,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/mll_js/cell_style.js": "1.00",
     "_web/mll_js/clipboard.js": "1.00",
     "_web/mll_js/close_page.js": "1.00",  # v7.21
+    "_web/mll_js/column_fit.js": "1.00",  # v7.22
     "_web/mll_js/copy_helper.js": "1.00",
     "_web/mll_js/dblclick.js": "1.00",
     "_web/mll_js/dialog_keys.js": "1.00",
@@ -224,7 +225,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
     "_web/web_instance.py": "1.01",
-    "_web/web_js.py": "1.02",  # v7.21
+    "_web/web_js.py": "1.03",  # v7.22
     "_web/web_layout.py": "1.24",
     "_web/web_log.py": "1.30",  # v7.17
     "_web/web_logging.py": "1.09",
@@ -531,7 +532,7 @@ from headless.headless_app_controller import HeadlessAppController     # noqa: E
 from _web import web_dialogs                                    # noqa: E402
 from _web.web_logic import theme_choice, theme_value             # noqa: E402  # v6.67  # v6.75
 from _web.web_js import (  # noqa: E402,F401  # v6.67
-    JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
+    JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, JS_COLUMN_FIT, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67  # v7.22
     JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CLOSE_PAGE, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73  # v7.21
     cell_renderer_js, font_scales, font_css,  # v6.67  # v6.75
 )  # v6.67
@@ -1001,7 +1002,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.18 (2026-12-30)"  # v7.18  # v7.19 (entfallen)
 # VERSION = "7.19 (2026-12-30)"  # v7.19  # v7.20 (entfallen)
 # VERSION = "7.20 (2026-12-30)"  # v7.20  # v7.21 (entfallen)
-VERSION = "7.21 (2026-12-30)"  # v7.21
+# VERSION = "7.21 (2026-12-30)"  # v7.21  # v7.22 (entfallen)
+VERSION = "7.22 (2026-12-30)"  # v7.22
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1078,6 +1080,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html("<script>document.documentElement.classList.%s('mll-contrast'); document.documentElement.classList.%s('mll-grid-dark');</script>" % ("remove" if theme_choice(ctrl) == "hell" else "add", "add" if theme_choice(ctrl) == "dunkeltabelle" else "remove"))  # v4.47: Stil mit Kontrast (Hell mit Kontrast, Dunkel, Wie System)  # v4.48: Tabelle dunkel
     dark_mode_el = ui.dark_mode(theme_value(ctrl))  # v4.45: Element merken, Wert beim Speichern der Einstellungen setzen (Issue 51)
     ui.add_head_html(SCROLL_JS)
+    ui.add_head_html(JS_COLUMN_FIT)  # v7.22
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
     from _web import web_sim_ui  # v6.28
@@ -1291,6 +1294,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ":onCellFocused": "e => window.mllCellFocused(e)",  # v5.27
         ":onCellEditingStopped": "e => { window.mllTypedStart = false; }",  # v5.27
         ":onCellDoubleClicked": "e => { window.mllTypedStart = false; }",  # v5.27
+        ":onGridSizeChanged": "e => window.mllGridSized(e)",  # v7.22: Issue 560
+        ":onColumnResized": "e => window.mllColumnSized(e)",  # v7.22
         "preventDefaultOnContextMenu": True,
         "stopEditingWhenCellsLoseFocus": True,
         "suppressMovableColumns": True,
