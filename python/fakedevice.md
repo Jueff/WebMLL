@@ -1,4 +1,4 @@
-*Datei-Version: 1.02 (2026-12-29), gilt für Version 7.02*
+*Datei-Version: 1.03 (2026-12-30), gilt für Version 7.13*
 
 # Fake-Gerät (Testwerkzeug für webMLL)
 
@@ -87,6 +87,8 @@ python fake_start.py --device lm_esp32 --port COM44 --bootmessage=V1 --learn
 
 ### Geräte und Firmwarestände
 
+Regel für Entwickler: Alle Argumente von `fake_start.py` (Namen, Werte, Platzhalter) sind englisch.
+
 - `--device` wählt das Gerät.
 - `--bootmessage=V0` bis `V2` legt die Form von Bootmeldung und `~MLLINFO` fest. Ab `V2` meldet das Gerät seine Hardware (`hw=`). Jedes Gerät hat alle drei, ohne Angabe gilt `V2` (*).
 - `--bootloader old|new|full` gibt es bei allen Geräten mit ATmega: alter (57600), neuer (115200, Standard) oder Full-Bootloader (108.1). Beim Uno gibt es nur `full`. Die Kennung in V2 (`AM328(DA:O)`, `AM328(DA:N)`, `AM328(DE)`) folgt immer dem Bootloader.
@@ -163,6 +165,19 @@ Upload: das Fake meldet sich jetzt mit 'LEDs_AutoProg Ver 3: AM328(DA:O) 3.6.0 2
 Upload: das Fake meldet sich jetzt mit 'LEDs_AutoProg: no configuration', type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.87, Signatur f849bfc8f4e392c7
 Konfiguration: das Fake meldet sich jetzt mit 'LEDs_AutoProg Ver 3: ESP32 3.6.0 27.12.26 23:59'
 ```
+
+### Laufender Betrieb der LichtMaschine
+
+Nach dem Verbinden bildet das Fake nach, was webMLL an die LichtMaschine sendet:
+
+| Befehl | Verhalten |
+|---|---|
+| `#?`, `#L ...`, `#X` | Farbtest: `#?` meldet die Startmeldung, `#L` setzt Farben, `#X` beendet ihn. Wie die Firmware kennt das Fake dazwischen keine `~`-Befehle (`#Unknown cmd:`) |
+| `@...` | DCC-Befehl; das Fake gibt Adresse, Richtung und Ausgang aus |
+| `?*` | Rückmeldung der Eingänge (`0xD0`), wenn `--inputs` angegeben ist, zum Beispiel `--inputs 10000011` |
+| `!...` und Break | Nano und Uno ab V2 geben die Version des rechten Arduino weiter |
+
+`--commversion` legt die Meldung des rechten Arduino fest. Ohne Angabe ist es `!DCCA1.62` (DCC 1.62, Taste loslassen „Automatisch“). Weitere Beispiele: `--commversion !DCCO1.61`, `--commversion "!SX  1.60"`, `--commversion "!LN  1.30"`, `--commversion none` (keiner meldet sich). In PowerShell braucht die Meldung mit Leerzeichen Anführungszeichen. Den Break erkennt `fake_start.py` unter Windows; com0com überträgt ihn (geprüft über COM58/COM59 mit `break_condition`).
 
 ### Tiny-UniProg
 
@@ -248,6 +263,14 @@ Jedes Fake braucht ein eigenes COM-Paar und einen eigenen Prozess.
 - webMLL zeigt alle Ports, die es findet. Die Geräte sind dann über ihre Nummer unterscheidbar.
 - Es gibt kein eingebautes „Gerät an Port X ändern“. Für einen anderen Gerätetyp das Fake-Fenster neu starten.
 
+**Zustand und Fehler in den Tests** (`FakeDevice`):
+- Mitschnitt: `zeilen()` (alles an die Anwendung), `farben`, `farbmodus`, `dcc`; `setze_eingaenge([...])` meldet eine Änderung wie die Firmware von selbst.
+- `belegt = True`: ein fremdes Programm hat den Anschluss. Auch ein zweites Öffnen in `FakePort` wird abgelehnt, wie unter Windows.
+- `abziehen()` und `anstecken()`: offene Anschlüsse werden ungültig. `FakeBus.anschluesse()` liefert die vorhandenen Namen für eine gefälschte Portliste.
+- `schreibt_nicht = True`: `write` läuft in die Zeitgrenze (ohne `write_timeout` hängt es), `flush` hängt, bis der Anschluss geschlossen wird.
+- ESP32: ein RTS-Puls (`pulse_esp32_reset`) startet das Gerät neu.
+- Pico: nach `~MLLRESET` und `~MLLCFG END` fehlt der Anschluss kurz (0,3 s nach der Antwort, für 1,0 s; die 1,0 s sind geschätzt).
+
 **In den automatischen Tests** braucht es keine COM-Paare. `FakeBus` hält mehrere Geräte in einem Prozess:
 ```python
 bus = FG.FakeBus()
@@ -292,17 +315,17 @@ Die Tests prüfen:
 
 - Die Texte stammen aus den Quellen der Firmware (Firmware in `python/`, Projekte `Pico/*`, die Interface-Sketche der MobaLedLib), nicht aus Mitschnitten echter Geräte. Zahlenwerte wie Datum und Kalibrierung sind Beispiele.
 - Die Module und das S88 Gateway antworten nur auf `~`-Befehle (S88 dazu `0` bis `3`, `i`, `?`). Einstellungen und Statuszeilen fehlen, ebenso die weiteren Befehle des Zugzielanzeigers und die Schaltbefehle des rechten Arduino.
-- `~MLLRESET`: Beim echten Pico verschwindet der USB-Anschluss kurz, im Fake bleibt er bestehen.
+- Über com0com verschwindet der Anschluss nie: Abziehen und der Neustart des Pico gibt es nur in `FakePort`.
 - Keine echte Hardware. Zeitverhalten, Stromversorgung und Fehler auf der Leitung fehlen.
 - Der Nano-Upload mit dem echten avrdude (6.3.0, alter Bootloader, mit Kontrolllesen) ist über COM54/COM55 geprüft, aus webMLL heraus noch nicht. Der avrdude-Test über TCP (`net:`) scheitert unter Windows.
 - Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen. Der Anlauf von 1,5 s bei ESP32/S3 und Pico ist ebenfalls nicht gemessen.
 - Flash-Größe und Fuses sind vereinfacht: Fuses und Locks liefert das Fake als 0.
-- Der Pico-Upload über das Laufwerk `RPI-RP2` fehlt. Ebenso der Neustart des Pico, bei dem sein USB-Anschluss kurz verschwindet (nach `~MLLCFG END` bleibt der Anschluss im Fake bestehen).
-- Zeitverhalten der Firmware fehlt: die Zeilenzeitgrenze (1 s ohne Zeilenende ergibt `~MLLERR line`) und die Neustartverzögerung nach `~MLLCFG OK` (ESP32 750 ms, Pico 300 ms). Der Anlauf nach dem Reset (1,5 s) ist eine Schätzung.
+- Der Pico-Upload über das Laufwerk `RPI-RP2` fehlt. Der Pico-Neustart mit verschwindendem USB-Anschluss fehlt über com0com.
+- Zeitverhalten der Firmware fehlt: die Zeilenzeitgrenze (1 s ohne Zeilenende ergibt `~MLLERR line`) und die Neustartverzögerung des ESP32 nach `~MLLCFG OK` (750 ms). Der Anlauf nach dem Reset (1,5 s) ist eine Schätzung.
 - Boot-Meldungen sind vereinfacht (ESP32 `rst:0x1 (POWERON)` und `rst:0xc (SW_CPU_RESET)`, auch beim S3; nicht mit echter Hardware verglichen).
 - Die Konfigurationsübertragung prüft nur Länge, CRC32 und Signatur. Die Prüfung der Kopffelder in der Firmware (`MllCfgParseHeader`) fehlt. Ein Kopf mit richtiger Signatur, aber falschen Feldern wird angenommen.
 - Speicher: Die Konfiguration bleibt beim Reset erhalten. Freier Platz im Dateisystem ist mit 1310720 Bytes angenommen, nicht gemessen.
 - Der Stub von esptool ist nur so weit nachgebildet, wie es Chip-Erkennung und `write_flash` brauchen; andere Befehle wie `erase_flash` fehlen.
-- Mit `--learn` liest das Fake nur die Meldungen. Es führt weder das Programm noch die Konfiguration aus: keine LEDs, keine Antwort auf Schaltbefehle (`@`).
+- Mit `--learn` liest das Fake nur die Meldungen. Es führt weder das Programm noch die Konfiguration aus: DCC-Befehle (`@`) werden nur vermerkt und schalten nichts.
 - Die Angaben zur Quelle und zur Signatur von com0com (Abschnitt 1) habe ich nicht nachgeprüft.
 - Linux und macOS sind nicht geprüft.
