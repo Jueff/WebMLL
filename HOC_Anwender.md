@@ -1,9 +1,17 @@
-Datei-Version: 1.320 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.21
+Datei-Version: 1.321 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.22
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße
+
+Neue Funktionen:
+- Die Spalten im Programm Generator passen sich sofort an, wenn du die Größe des Fensters änderst.
+
+Korrekturen:
+- Von Hand gezogene Spaltenbreiten gehen in einem schmalen Fenster nicht mehr verloren.
 
 ## Version 7.21 (2026-12-30): Fenster nach dem Beenden schließen
 

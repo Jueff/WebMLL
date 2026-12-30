@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - web_js.py
+# Datei-Version: 1.03 (2026-12-30) - web_js.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_js.py
 # Path:           _web/web_js.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Issue 560: Spaltenbreiten folgen der Fenstergröße (column_fit.js). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  Abschlussseite close_page.js. Zeilen mit '# v1.02'
 #   1.01  2026-12-30  Service Worker app_offline.js für die installierte Browser-App. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): JavaScript und CSS der Hauptseite aus webmobaledlib.py, Texte in _web/mll_js/
@@ -34,6 +35,7 @@ JS_COPY_HELPER = "\n" + load("copy_helper.js")                            # Kopi
 JS_ROW_DRAG = "\n" + load("row_drag.js")                                  # mehrere Zeilen mit der Maus auf der Zeilennummer markieren
 CSS_GRID = "\n" + load("grid.css")                                        # Aussehen der Hauptseite und der Tabelle
 SCROLL_JS = "<script>\n" + load("scroll.js") + "</script>"                # Bildlaufposition der Tabelle, Fehler im Browser melden
+JS_COLUMN_FIT = "<script>\n" + load("column_fit.js") + "</script>"      # Spaltenbreiten an die Fensterbreite anpassen  # v1.03
 CLIP_JS = "<script>\n" + load("clipboard.js") + "</script>"               # Zwischenablage
 DROP_JS = "<script>\n" + load("drop.js") + "</script>"                    # MLL_PGF-Datei auf die Tabelle ziehen
 JS_DBLCLICK = "\n<script>\n" + load("dblclick.js") + "</script>\n"        # Doppelklick auf Name, Beleuchtung, Typ und Symbol
