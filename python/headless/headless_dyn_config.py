@@ -1,12 +1,14 @@
-# Datei-Version: 1.21 (2026-12-28) - headless_dyn_config.py
+# Datei-Version: 1.23 (2026-12-30) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.21
-# Last Update:    2026-12-28
+# Version:        1.23
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-30  Zeitstempel der Startmeldung: apply_start_stamp merkt sich zu jeder Kopfdatei (ohne Zeitstempel) ihren Zeitstempel (startmeldung.json im Ordner dyn, die letzten 50) und setzt ihn auch in '// File creation'. Solange die Kopfdatei sonst gleich ist, bleibt sie byte-gleich, auch nach einem Blattwechsel. Aufruf in M06 beim Speichern jeder Kopfdatei. stable_blob_crc entfällt. Zeilen mit '# v1.23'
+#   1.22  2026-12-30  Arduino15-Ordner aus headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.22'
 #   1.21  2026-12-28  Mainboard_LED mit Pin-Alias: die Tabelle .mllmb enthält zusätzlich die GPIOs aus MLL_MB_PINS (LED-Nummer 1, ohne Bedeutung), zu viele Einträge haben eine eigene Meldung. Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 65, Schritt 4: LoginError, wenn der ESP32 das OTA-Passwort ablehnt. Zeilen mit '# v1.20'
 #   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
@@ -53,6 +55,7 @@ Es braucht kein Programm der Oberflaeche und kann deshalb einzeln getestet werde
 """
 import glob
 import hashlib
+import json  # v1.23
 import logging
 import os
 import re
@@ -147,7 +150,7 @@ def find_avr_tools(extra_bin_dirs=(), extra_plat_dirs=()):
     import headless.headless_pio_cache as HC  # v1.10
     core = HC.core_dir(home=home)  # v1.10: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
     packages = os.path.join(core, "packages")
-    arduino15 = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Arduino15"), os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]
+    arduino15 = HC.arduino15_dirs(home=home)  # v1.22: gemeinsame Ordnerliste
     bins = [os.environ.get("MLL_AVR_BIN", "")] + list(extra_bin_dirs) + [os.path.join(packages, "toolchain-atmelavr", "bin")]
     plats = [os.environ.get("MLL_AVR_PLATFORM", "")] + list(extra_plat_dirs) + [os.path.join(packages, "framework-arduino-avr")]
     for a in arduino15:
@@ -342,17 +345,40 @@ def blob_crc(blob):
     return zlib.crc32(blob) & 0xFFFFFFFF
 
 
-def stable_blob_crc(blob):  # v1.14
-    """CRC32 der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung ('... 3.6.0 21.12.26 23:20', letztes Feld der Parameter) und ohne die Pruefsumme der Nutzdaten im Kopf (sie
-    haengt davon ab). Zwei Dateien mit gleichem stable_blob_crc unterscheiden sich nur im Zeitstempel."""
-    data = bytearray(blob)
-    m = re.search(rb"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}\x00\Z", bytes(data))
-    if m:
-        data[m.start():m.end() - 1] = b"0" * (m.end() - 1 - m.start())
-    crc_at = BLOB_HEADER.size - SIG_LEN - 4  # die Pruefsumme steht vor der Signatur
-    if len(data) >= BLOB_HEADER.size:
-        data[crc_at:crc_at + 4] = b"\0\0\0\0"
-    return zlib.crc32(bytes(data)) & 0xFFFFFFFF
+START_STAMP_RE = re.compile(rb'(LEDs_AutoProg Ver 3: [^"\r\n]*? )\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}')  # v1.23: Startmeldung mit TT.MM.JJ hh:mm
+FILE_CREATION_RE = re.compile(rb'^// File creation:[^\r\n]*', re.M)  # v1.23
+STAMPS_KEPT = 50  # v1.23
+
+
+def apply_start_stamp(raw, stamp_file):  # v1.23
+    """Kopfdatei (Bytes) mit dem Zeitstempel der Startmeldung, den die Konfiguration schon hatte.
+
+    Der Zeitstempel steht in der Konfigurationsdatei. Ohne diese Funktion waere jede Minute eine neue Konfiguration.
+    stamp_file merkt sich zu den letzten STAMPS_KEPT Kopfdateien die Pruefsumme ohne Zeitstempel und den dazu gehoerenden Zeitstempel (mehrere Blaetter im Wechsel).
+    Ist die Kopfdatei bekannt, bleibt ihr Zeitstempel; sonst gilt der neue (Zeit des Erzeugens) und wird gemerkt. Laesst sich stamp_file nicht schreiben, gilt der neue."""
+    m = START_STAMP_RE.search(raw)
+    if not m:
+        return raw
+    body = FILE_CREATION_RE.sub(b"", START_STAMP_RE.sub(rb"\g<1>@", raw))
+    key = hashlib.sha256(body).hexdigest()
+    stamp = raw[m.end(1):m.end()]
+    try:
+        with open(stamp_file, "r", encoding="utf-8") as fh:
+            known = json.load(fh)
+        known = {str(k): str(v) for k, v in known.items() if re.fullmatch(r"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}", str(v))}
+    except (OSError, ValueError, AttributeError):                          # fehlt oder unlesbar: neu anfangen, es geht nur ein Zeitstempel verloren
+        known = {}
+    if key in known:
+        stamp = known.pop(key).encode("ascii")
+    known[key] = stamp.decode("ascii")                                     # zuletzt benutzt steht hinten
+    try:
+        from headless.headless_safe_file import write_json
+        os.makedirs(os.path.dirname(stamp_file), exist_ok=True)
+        write_json(stamp_file, dict(list(known.items())[-STAMPS_KEPT:]))
+    except OSError:                                                        # die Kopfdatei selbst ist in Ordnung: das Hochladen geht weiter
+        logging.getLogger(__name__).warning("Zeitstempel der Startmeldung nicht gemerkt: %s", stamp_file, exc_info=True)
+    raw = START_STAMP_RE.sub(lambda mm: mm.group(1) + stamp, raw)
+    return FILE_CREATION_RE.sub(lambda mm: b"// File creation: " + stamp, raw)  # v1.23: auch der Kommentar mit der Erzeugungszeit bleibt gleich
 
 
 # ----------------------------------------------------------------------------------------------

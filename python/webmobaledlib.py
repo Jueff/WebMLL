@@ -1,12 +1,13 @@
-# Datei-Version: 7.15 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.16 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.15
+# Version:        7.16
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.16  2026-12-30  Version 7.16: Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.16'
 #   7.15  2026-12-30  Version 7.15: Update Testversion nimmt auch Änderungs-ZIPs an. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.15'
 #   7.14  2026-12-29  Version 7.14: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
 #   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
@@ -36,7 +37,6 @@
 #   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
 #   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
 #   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
-#   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -126,10 +126,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/led_color_anim.py": "1.05",
     "_web/forms/macro_params.py": "1.32",
     "_web/forms/macro_tree.py": "1.18",
-    "_web/forms/options.py": "1.113",
+    "_web/forms/options.py": "1.114",  # v7.16
     "_web/forms/pattern_params.py": "1.00",
     "_web/forms/pattern_select.py": "1.02",
-    "_web/forms/select_com_port.py": "1.82",
+    "_web/forms/select_com_port.py": "1.83",  # v7.16
     "_web/forms/select_dest.py": "1.00",
     "_web/forms/select_row.py": "1.00",
     "_web/forms/select_src.py": "1.00",
@@ -232,7 +232,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.61",
+    "_web/web_serial.py": "1.67",  # v7.16
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -262,15 +262,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "arduino_prefs.py": "1.02",
     "ExcelAPI/headless_sheet.py": "1.04",
     "ExcelAPI/P01_Worksheetcalc.py": "1.01",
-    "ExcelAPI/XLA_Application.py": "1.37",
+    "ExcelAPI/XLA_Application.py": "1.38",  # v7.16
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
-    "headless/headless_dyn_config.py": "1.21",
-    "headless/headless_esp32_ota.py": "1.34",
+    "headless/headless_dyn_config.py": "1.23",  # v7.16
+    "headless/headless_esp32_ota.py": "1.35",  # v7.16
     "headless/headless_extensions.py": "1.06",
     "headless/headless_firmware_dl.py": "1.01",
-    "headless/headless_firmware_identity.py": "1.03",
+    "headless/headless_firmware_identity.py": "1.05",  # v7.16
     "headless/headless_git.py": "1.02",
     "headless/headless_graph.py": "1.08",
     "headless/headless_graph_layout.py": "1.07",
@@ -284,12 +284,12 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_page.py": "1.00",
     "headless/headless_pattern_test.py": "1.01",
     "headless/headless_pattgen.py": "1.28",
-    "headless/headless_pico.py": "1.09",
-    "headless/headless_pico_reset.py": "1.00",
+    "headless/headless_pico.py": "1.14",  # v7.16
+    "headless/headless_pico_reset.py": "1.01",  # v7.16
     "headless/headless_pio.py": "1.00",
-    "headless/headless_pio_cache.py": "1.03",
+    "headless/headless_pio_cache.py": "1.04",  # v7.16
     "headless/headless_port_events.py": "1.00",
-    "headless/headless_ports.py": "1.04",
+    "headless/headless_ports.py": "1.05",  # v7.16
     "headless/headless_process.py": "1.02",
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
@@ -305,14 +305,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_startup.py": "1.02",
     "headless/headless_table_sync.py": "1.07",
     "headless/headless_tempdir.py": "1.02",
-    "headless/headless_upload.py": "1.03",
+    "headless/headless_upload.py": "1.04",  # v7.16
     "headless/headless_usb_detect.py": "1.13",
     "headless/headless_zugziel.py": "1.04",
     "headless/headless_zugziel_device.py": "1.00",
     "headless/headless_zugziel_stations.py": "1.00",
+    "install/install_cp210x.ps1": "1.00",  # v7.16
     "install/install_linux.sh": "1.14",
     "install/install_mac.command": "1.18",
-    "install/install_windows.bat": "1.18",
+    "install/install_windows.bat": "1.19",  # v7.16
     "install/start_windows.bat": "1.06",
     "mlpyproggen/__init__.py": "1.00",
     "mlpyproggen/configfile.py": "1.01",
@@ -342,16 +343,17 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.47",
+    "proggen/M06_Write_Header.py": "1.48",  # v7.16
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
+    "proggen/M06_Write_Header_Sound.py": "1.01",  # v7.16
     "proggen/M06_Write_Header_SW.py": "1.25",
-    "proggen/M07_COM_Port.py": "1.36",
-    "proggen/M07_COM_Port_New.py": "1.57",
-    "proggen/M08_ARDUINO.py": "1.88",
+    "proggen/M07_COM_Port.py": "1.37",  # v7.16
+    "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
+    "proggen/M08_ARDUINO.py": "1.90",  # v7.16
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
-    "proggen/M09_Select_Macro.py": "1.06",
+    "proggen/M09_Select_Macro.py": "1.07",  # v7.16
     "proggen/M10_Par_Description.py": "1.04",
     "proggen/M12_Copy_Prog.py": "1.02",
     "proggen/M17_Import_old_Data.py": "1.09",
@@ -365,10 +367,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M30_Tools.py": "1.06",
     "proggen/M32_DCC.py": "1.07",
     "proggen/M33_WebApi.py": "1.01",
-    "proggen/M37_Inst_Libraries.py": "1.10",
+    "proggen/M37_Inst_Libraries.py": "1.11",  # v7.16
     "proggen/M38_Extensions.py": "1.13",
-    "proggen/M39_Simulator.py": "1.20",
-    "proggen/M42_Dyn_Config.py": "1.24",
+    "proggen/M39_Simulator.py": "1.21",  # v7.16
+    "proggen/M42_Dyn_Config.py": "1.25",  # v7.16
     "proggen/M43_ESP32_OTA.py": "1.03",
     "proggen/M50_Exchange.py": "1.03",
     "proggen/M60_CheckColors.py": "1.04",
@@ -378,7 +380,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "recover.py": "1.00",
     "release_tools.py": "1.11",  # v7.15
     "repair.py": "1.06",
-    "serial_transport.py": "1.09",
+    "serial_transport.py": "1.10",  # v7.16
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
@@ -980,7 +982,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
 # VERSION = "7.13 (2026-12-29)"  # v7.13  # v7.14 (entfallen)
 # VERSION = "7.14 (2026-12-29)"  # v7.14  # v7.15 (entfallen)
-VERSION = "7.15 (2026-12-30)"  # v7.15
+# VERSION = "7.15 (2026-12-30)"  # v7.15  # v7.16 (entfallen)
+VERSION = "7.16 (2026-12-30)"  # v7.16
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

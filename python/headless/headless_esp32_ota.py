@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-29) - headless_esp32_ota.py
+# Datei-Version: 1.35 (2026-12-30) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.34
-# Last Update:    2026-12-29
+# Version:        1.35
+# Last Update:    2026-12-30
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-30  build_platformio_project: Die Kopfdatei hat jetzt einen festen Zeitstempel (headless_dyn_config.apply_start_stamp, M06), der Vergleich ohne Datum entfällt
 #   1.34  2026-12-29  Issue 490: Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, überträgt flash_usb auch Bootloader und Partitionstabelle, statt abzubrechen. Issue 479: wifi_usb liest das gespeicherte WLAN (current_wifi). Zeilen mit '# v1.34'
 #   1.33  2026-12-28  Issue 65, Schritt 6: Wahl USB oder WLAN je Blatt (transport, transport_of). Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Issue 288: eindeutiger Name für neue Blätter (new_hostname, name_new_sheet), das Blatt merkt sich die Kennung der LichtMaschine (known_device, remember_device). Zeilen mit '# v1.32'
@@ -36,8 +37,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
-#   1.05  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 (-P), Debug-Ausgabe (-d), Hinweis auf die Firewall bei "No response from device"
 #   1.06  2026-11-14  Firewall-Hinweis wandert in die Oberflaeche (uebersetzbar); NO_RESPONSE und HOST_PORT dort verwendbar
 #   1.07  2026-11-14  minimal_header(): minimale Konfiguration (DCC-Adresse 100 und Heartbeat-LED) fuer die Erst-Firmware per USB
 #   1.08  2026-11-14  WLAN-Einstellungen je Blatt (sheet_provider, Blatt-Attribut esp32_wlan), Passwoerter lokal je Geraet (Hostname), alte Einstellungen als Vorgabe
@@ -365,17 +364,6 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
             raise ValueError("Die PlatformIO-Konfiguration konnte nicht erzeugt werden.")
         secret = prepare_ota_sketch(sketch, password, hostname, ota, network)  # v1.12
         project = platformio_ota_project()
-        # A fresh generator timestamp alone does not change the project configuration.
-        generated = sketch / "LEDs_AutoProg.h"
-        cached = project / sketch.name / generated.name
-        if generated.is_file() and cached.is_file():
-            def without_timestamp(data):
-                data = re.sub(rb"(?m)^// File creation: [^\r\n]*", b"", data)
-                return re.sub(rb'(?m)^(#define (?:MLL_P_)?START_MSG "[^\r\n"]*) \d{2}\.\d{2}\.\d{2} \d{2}:\d{2}"', rb'\1"', data)  # v1.11 (dynamische Konfiguration: MLL_P_START_MSG)
-
-            previous = cached.read_bytes()
-            if without_timestamp(previous) == without_timestamp(generated.read_bytes()):
-                generated.write_bytes(previous)
         sync_build_tree(sketch, project / sketch.name)
         config = (staged / "platformio.ini").read_bytes()
         ini = project / "platformio.ini"

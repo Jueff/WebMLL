@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_com0com_ports.py
+# Datei-Version: 1.01 (2026-12-29) - test_com0com_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_com0com_ports.py
 # Path:           test_com0com_ports.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-29  Die Tests in NanoFakeArt fragen kein echtes Gerät mehr (COM6, COM41). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu: com0com-Anschlüsse der Fakes in der Anschlussliste (serial_transport.list_com_ports); echte Geräte bleiben unverändert
 # ----------------------------------------------------------------------------------------------
 """pyserial zählt die com0com-Anschlüsse nicht auf, sie kommen aus der Registry (SERIALCOMM) und nur mit com0com_test_namen.json. Der Test mit der echten Registry läuft nur
@@ -108,6 +109,13 @@ class Com0comRegistry(DatenordnerTest):
 
 class NanoFakeArt(DatenordnerTest):
     """com0com_test_arten.json: die Art eines Nano-Fake bestimmt die Baudrate, ohne den Bootloader abzufragen."""
+
+    def setUp(self):  # v1.01
+        """Get_Arduino_Baudrate fragt vor DetectArduino die Startmeldung ab und öffnet dafür den Anschluss: ein Nano, der wirklich dort steckt, würde antworten."""  # v1.01
+        super().setUp()  # v1.01
+        startmeldung = mock.patch.object(M07.M07New, "Bootloader_From_Startmessage", return_value=None)  # v1.01
+        startmeldung.start()  # v1.01
+        self.addCleanup(startmeldung.stop)  # v1.01
 
     def _arten(self, arten, serialcomm=SERIALCOMM_BEISPIEL):
         self.schreibe(ST.TEST_ARTEN, arten)

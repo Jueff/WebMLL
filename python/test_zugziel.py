@@ -1,8 +1,9 @@
-# Datei-Version: 1.01 (2026-12-25)
-# Name: test_zugziel.py | Version: 1.01 | Author: moosbewohner
-# Path: test_zugziel.py | Last Update: 2026-12-25
+# Datei-Version: 1.02 (2026-12-29)
+# Name: test_zugziel.py | Version: 1.02 | Author: moosbewohner, Jürgen Winkler
+# Path: test_zugziel.py | Last Update: 2026-12-29
 # Licence: LGPL V2.1
-# History: 1.01 2026-12-25 Harold Linke: on_dblmacro kommt aus _web/main/editing.py (Version 6.73, Issue 234).
+# History: 1.02 2026-12-29 Der Pfad zu pio bleibt auch unter Windows unverändert (headless_pio.command).
+#          1.01 2026-12-25 Harold Linke: on_dblmacro kommt aus _web/main/editing.py (Version 6.73, Issue 234).
 #          1.00 2026-12-16 JSON, C++-Export, Zuordnung und PlatformIO-Projekt prüfen.
 import copy  # v1.00
 import io  # v1.00
@@ -265,7 +266,8 @@ class ProjectTests(unittest.TestCase):  # v1.00
 
     def test_studio_pio_selection_has_priority_over_standalone(self):  # v1.00
         with patch.dict('os.environ', {'MLL_ZUGZIEL_PIO_PYTHON':'unused'}):  # v1.00
-            self.assertEqual(data.pio_command('/usr/bin/pio'), [str(Path('/usr/bin/pio'))])  # v1.00
+            # self.assertEqual(data.pio_command('/usr/bin/pio'), [str(Path('/usr/bin/pio'))])  # v1.02 (entfallen)
+            self.assertEqual(data.pio_command('/usr/bin/pio'), ['/usr/bin/pio'])  # der Pfad bleibt unverändert, auch unter Windows (headless_pio.command)  # v1.02
             self.assertEqual(data.pio_command(['python','-m','platformio']), ['python','-m','platformio'])  # v1.00
             with self.assertRaises(ValueError):  # v1.00
                 data.pio_command('')  # v1.00

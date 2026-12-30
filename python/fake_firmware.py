@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - fake_firmware.py
+# Datei-Version: 1.02 (2026-12-30) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  LichtMaschine auf Nano und Uno (V2): gibt die Version des rechten Arduino weiter ('WEITERGABE'), auch nach einem Upload mit --learn
 #   1.01  2026-12-28  Kennung id= in ~MLLINFO der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Katalog der Firmware für die Fake-Geräte: alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2), USB-Kennungen, benannte Störungen und das Lesen der Meldungen aus einem hochgeladenen Programm oder einer Konfiguration
 # ----------------------------------------------------------------------------------------------
@@ -33,6 +34,7 @@ BOOTLOADER = ("old", "new", "full")
 NANO = tuple(AVR_BOARDS["nano"].values())
 AVR = NANO + tuple(AVR_BOARDS["uno"].values())
 ESP = ("esp32", "esp32s3", "esp32_no_cfg")
+RECHTS_STANDARD = "!DCCA1.62"    # Versionsmeldung des rechten Arduino ohne Angabe: DCC 1.62, Taste loslassen 'Automatisch'  # v1.02
 GERAETE_ID = "240AC4000001"      # MAC-Adresse in ~MLLINFO (id=, ab MLLAdminCommunication.h 1.09)  # v1.01
 LIB_VERSION = "3.6.0"             # MobaLedLib-Version in der Startmeldung
 DATUM = "16.12.26 10:00"          # Zeitpunkt der Erzeugung in der Startmeldung (M06_Write_Header: TT.MM.JJ hh:mm)
@@ -46,7 +48,7 @@ class Stand:
     start: str = ""               # Antwort auf '#?'; leer: keine
     boot: str = ""                # Bootmeldung samt Zeilenenden; leer: das Gerät startet still
     debug: str = ""               # Bootmeldung nur im Debug-Modus (Pico-Module: Taster beim Einschalten gedrückt, S88 Gateway: Debug-Level ab 1)
-    befehle: tuple = ()           # Zusätze: 'MLLRESET' (Pico), 'S88' (Befehle 0..3, i, ?)
+    befehle: tuple = ()           # Zusätze: 'MLLRESET' (Pico), 'S88' (Befehle 0..3, i, ?), 'WEITERGABE' ('!'-Zeilen des rechten Arduino gehen an den PC)  # v1.02
 
 
 @dataclasses.dataclass(frozen=True)
@@ -100,7 +102,7 @@ KATALOG = (
     Firmware(LM, "LichtMaschine Classic", AVR, "lm", {
         "V0": Stand("3.1.0", boot="LEDs_AutoProg Ver 1: Ver_{ver} {datum}\r\n"),          # Sketch ohne LEDS_PER_CHANNEL: '#?' bleibt ohne Antwort
         "V1": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
-        "V2": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
+        "V2": Stand(LIB_VERSION, befehle=("WEITERGABE",), **_lm("{chip_hw}", "{ver}")),     # v1.02 # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
     }),
     # LichtMaschine Pro (MLLAdminCommunication.h)
     Firmware(LM, "LichtMaschine Pro", ESP, "lm", {
@@ -196,7 +198,8 @@ def _lm_programm(programm, art):
     schnell = _SCHNELL in programm and sig
     leds = b",0" if schnell else _naechster(_LM_LEDS, programm, stellen)                            # mllLedsPerChannelTxt ohne Konfiguration
     info_text = _vorlage(info[1].replace(b"id=%s", b"id=" + GERAETE_ID.encode()).replace(b"%s", _naechster(_VERSION, programm, [info.start()]) or b"unknown")) if info else ""
-    return Programm(finde(LM, art), Stand("", info=info_text, **_lm_stand(text, _vorlage(leds))), sig[0].decode("ascii") if schnell else "")
+    weiter = ("WEITERGABE",) if art in AVR and re.search(rb"\{chip_hw\}", text.encode()) else ()  # v1.02: AM328(...) und Weitergabe gibt es beide seit den neuen Ständen
+    return Programm(finde(LM, art), Stand("", info=info_text, befehle=weiter, **_lm_stand(text, _vorlage(leds))), sig[0].decode("ascii") if schnell else "")
 
 
 def _rechtes_programm(programm, art):

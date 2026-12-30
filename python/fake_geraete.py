@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-29) - fake_geraete.py
+# Datei-Version: 1.02 (2026-12-30) - fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_geraete.py
 # Path:           fake_geraete.py
-# Version:        1.01
-# Last Update:    2026-12-29
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  LichtMaschine: Farbtest ('#?', '#L', '#X'), DCC-Befehle ('@'), Eingänge (Rückmeldung 0xD0), Weitergabe der Version des rechten Arduino (Break) und Protokoll der empfangenen Zeilen. FakePort: nur einmal zu öffnen, Abziehen, hängendes Schreiben, Reset des ESP32 über RTS. Der Pico verschwindet beim Neustart kurz vom USB
 #   1.01  2026-12-29  ESP32/S3: Flash enthält die Partitionstabelle des Standardschemas (partitions=False: leerer Flash); esptool kann das Flash lesen (READ_FLASH)
 #   1.00  2026-12-28  Neu: Fake-Geräte (Nano, Uno, ESP32, ESP32-S3, Pico) an einem nachgebildeten seriellen Anschluss, mit Bootloader (STK500, ROM und Stub des ESP32), Anwendung, schnellem Update und Lernen aus dem Upload
 # ----------------------------------------------------------------------------------------------
@@ -17,7 +18,7 @@ Nachgebildet werden die Antworten, die webMLL beim Verbinden, bei der Identifika
   Tiny-UniProg:  Uno als Programmiergerät (STK500, 19200 Baud) mit einem ATtiny85 (TinyTarget).
   ESP32/S3:      ROM-Bootloader und Stub von esptool (SLIP), '~MLLINFO', '~MLLCFG'; nach einem Reset 'rst:...'.
   Pico:          '~MLLINFO', '~MLLCFG', '~MLLRESET'; Öffnen und Schließen mit 1200 Baud = Bootmodus.
-Vorlage sind MLLAdminCommunication.h, MLLDynConfig.h und MLLIdentify.h (Reihenfolge der Prüfungen, Zeilenpuffer). Nicht nachgebildet: LEDs, WLAN, OTA und MllCfgParseHeader
+Vorlage sind MLLAdminCommunication.h, MLLDynConfig.h und MLLIdentify.h (Reihenfolge der Prüfungen, Zeilenpuffer). Von den LEDs gibt es nur die Werte aus '#L' (FakeDevice.farben). Nicht nachgebildet: WLAN, OTA und MllCfgParseHeader
 (Summen und Felder im Kopf der Konfiguration).
 
 FakePort bildet die Schnittstelle von pyserial nach und wird in den Tests mit mock.patch("serial.Serial") eingesetzt. TcpBruecke ersetzt ein COM-Paar für Programme, die 'socket://'
@@ -64,6 +65,9 @@ def esp_partitionstabelle():
     return bytes(tabelle)
 
 
+PICO_NEUSTART = 0.3  # Sekunden von der Antwort bis zum Neustart des Pico (~MLLRESET, ~MLLCFG END), danach ist der USB-Anschluss weg  # v1.02
+PICO_USB_PAUSE = 1.0  # Sekunden, die der Anschluss fehlt (Schätzwert)  # v1.02
+DCC_LAENGE, INPUT_LAENGE, VERSION_LAENGE, STATE_LAENGE = 11, 2, 9, 8  # Zeichen der Zeilen '@', '?', '!', '$' (ExpLen in Proc_Received_Char)  # v1.02
 CFG_FREE = 1310720  # Bytes frei im Dateisystem (Annahme, nicht gemessen)
 # Zeilenpuffer der Firmware: MLL_CFG_LINE_MAX 260 (inklusive Endezeichen), davon 1 Zeichen '~' schon gelesen -> hoechstens 259 Zeichen dahinter
 MLL_ZEILE_MAX = 259
@@ -181,11 +185,13 @@ class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw=FF.LM, stand=None, stoerungen=(),
-                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False, partitions=True):
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False, partitions=True, commversion=FF.RECHTS_STANDARD, eingaenge=()):  # v1.02
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
         partitions: ESP32/S3 with the default partition table (OTA layout); False: flash stays empty (0xFF), like a new chip.
+        commversion: Versionsmeldung des rechten Arduino ('!DCC 1.62'), die die LichtMaschine nach einem Break weitergibt (ohne Angabe DCC 1.62, 'Automatisch'); None oder 'none': keiner meldet sich.
+        eingaenge: Zustände der Eingänge für die Rückmeldung an den PC (SEND_INPUTS); leer: die Firmware sendet keine.
         learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration."""
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
@@ -203,6 +209,19 @@ class FakeDevice:
         if bootmeldung == "debug" and not self.fws.debug:
             raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand V2)")
         self.leds = leds
+        self.commversion = None if commversion == "none" else commversion  # v1.02
+        self.eingaenge = [bool(e) for e in eingaenge]  # v1.02
+        self.farben = {}                          # LED-Nummer -> (r, g, b) aus '#L'; schwarze LEDs fehlen  # v1.02
+        self.farbmodus = False                    # Farbtest: nach '#' bis '#X'  # v1.02
+        self.dcc = []                             # empfangene DCC-Befehle (Adresse, Richtung, Ausgang)  # v1.02
+        self.eingang = bytearray()                # alles, was der PC an die Anwendung gesendet hat  # v1.02
+        self.abgezogen = False                    # v1.02
+        self.belegt = False                       # ein fremdes Programm hat den Anschluss offen  # v1.02
+        self.schreibt_nicht = False               # der Treiber nimmt keine Daten an: write() und flush() hängen  # v1.02
+        self.anschluss_nr = 0                     # zählt bei jedem Verschwinden; ältere FakePort sind damit ungültig  # v1.02
+        self.offen_von = None                     # der FakePort, der den Anschluss offen hat  # v1.02
+        self.usb_weg_ab = None                    # Pico: Zeitpunkt, an dem der Anschluss verschwindet  # v1.02
+        self.usb_da_ab = 0.0                      # v1.02
         self.learn = learn
         self.kind = kind
         self.ver = ver or self.fws.ver
@@ -262,6 +281,10 @@ class FakeDevice:
         self.esp_defl = None
         self.wartend.clear()
         self.app_laeuft = False
+        self.farbmodus = False                    # v1.02
+        self.farben.clear()                       # v1.02
+        if grund == "SW" and self.kind == "pico":  # v1.02
+            self.usb_weg_ab = self.clock() + PICO_NEUSTART  # v1.02
         self.anlauf_bis = self.clock() + ANLAUF if self.resets > 1 and self.platform else 0.0  # nur ESP32/S3 und Pico (platform), nicht beim Einschalten (Konstruktor)
         if self.nano:
             self.boot_until = self.clock() + BOOT_WINDOW
@@ -274,6 +297,10 @@ class FakeDevice:
 
     def takt(self):
         """Was ohne Eingabe geschieht: die Anwendung startet (Bootmeldung; beim Nano erst nach dem Bootloader-Fenster), verzoegerte Antworten werden faellig. Vor jedem Lesen aufrufen."""
+        if self.usb_weg_ab is not None and self.clock() >= self.usb_weg_ab:  # v1.02
+            self.usb_da_ab, self.usb_weg_ab = self.usb_weg_ab + PICO_USB_PAUSE, None  # v1.02
+            self.anschluss_nr += 1                # v1.02
+            self.rx.clear()                       # v1.02
         if self.bootsel or self.esp_rom:
             return
         if self.clock() < self.anlauf_bis:
@@ -287,6 +314,53 @@ class FakeDevice:
                 self._sende("bootmeldung", self._text(self.boot_text))
         while self.wartend and self.wartend[0][0] <= self.clock():
             self.rx += self.wartend.pop(0)[1]
+
+    def angeschlossen(self):  # v1.02
+        """False, solange das Gerät abgezogen ist oder der Pico neu startet."""
+        self.takt()
+        return not self.abgezogen and self.clock() >= self.usb_da_ab
+
+    def abziehen(self):  # v1.02
+        """USB-Kabel ziehen: offene Anschlüsse werden ungültig."""
+        self.abgezogen = True
+        self.anschluss_nr += 1
+        self.inbuf.clear()
+        self.rx.clear()
+
+    def anstecken(self):  # v1.02
+        """USB-Kabel wieder stecken: das Gerät startet neu."""
+        self.abgezogen = False
+        self.reset()
+
+    def setze_eingaenge(self, werte):  # v1.02
+        """Zustände der Eingänge ändern; die laufende LichtMaschine meldet eine Änderung von selbst (nicht im Farbtest)."""
+        neu = [bool(w) for w in werte]
+        geaendert, self.eingaenge = neu != self.eingaenge, neu
+        self.takt()
+        if geaendert and self.app_laeuft and not self.farbmodus and self.firmware and self.firmware.protokoll == "lm":
+            self._eingaenge_senden()
+
+    def _eingaenge_senden(self):  # v1.02
+        """Send_Inputs: 0xD0, Länge, je sieben Eingänge ein Byte (erster Eingang im höchsten Bit), Prüfsumme."""
+        if not self.eingaenge:
+            return
+        werte = [sum(1 << (6 - j) for j, an in enumerate(self.eingaenge[k:k + 7]) if an) for k in range(0, len(self.eingaenge), 7)]
+        laenge = len(werte) + 1
+        summe = ~(laenge ^ 0xD0) & 0xFF
+        for wert in werte:
+            summe ^= wert
+        self.rx += bytes([0xD0, laenge, *werte, summe])
+
+    def brk(self):  # v1.02
+        """Break auf der Sendeleitung: der rechte Arduino meldet seine Version, die LichtMaschine gibt sie wie eine Eingabe weiter."""
+        self.takt()
+        if self.commversion and self.app_laeuft and not self.in_bootloader() and "WEITERGABE" in self.fws.befehle:
+            self.inbuf += self.commversion.encode("ascii") + b"\n"
+            self._lm_zeilen()
+
+    def zeilen(self):  # v1.02
+        """Zeilen, die der PC an die Anwendung gesendet hat (ohne Zeilenende)."""
+        return [z.rstrip("\r") for z in self.eingang.decode("ascii", errors="replace").split("\n")[:-1]]
 
     def _schreiben(self, flash, start, daten):
         """Bytes des Uploads ins Flash schreiben und fuer --learn als neues Programm merken."""
@@ -385,6 +459,7 @@ class FakeDevice:
                 return
             self._stk500()
         else:
+            self.eingang += data                  # v1.02
             self._anwendung()
 
     @staticmethod
@@ -804,16 +879,68 @@ class FakeDevice:
             self._fehler("MLLCFG")
 
     def _lm_zeilen(self):
-        """Zeilen an die LichtMaschine: '#?' und, wenn die Firmware es kennt, das Studio-Protokoll ('~')."""
+        """Zeilen an die LichtMaschine: Farbtest ('#'), Studio-Protokoll ('~', wenn die Firmware es kennt) und Befehle an die Eingänge ('@', '?', '!')."""  # v1.02
         while (zeile := self._zeile()) is not None:
-            zeile = zeile.rstrip("\r")
-            if zeile.startswith("~"):
+            zeile = zeile.rstrip("\r").replace("\0", "")  # v1.02: ein Break kommt auch als Nullbyte an
+            if zeile.startswith("~") and not self.farbmodus:  # v1.02: im Farbtest liest die Firmware selbst, ohne MllAdminReceive
                 if self.fws.info:
                     self._admin_zeile(zeile[1:])
-            elif zeile.strip() == "#?":
-                if self.fws.start:
-                    self._sende("startmeldung", self._text(self.fws.start) + "\r\n")
-            # alle anderen Zeilen gehoeren der LED-Steuerung der Firmware: keine Antwort
+            elif self.farbmodus or "#" in zeile:  # v1.02
+                self._farb_zeile(zeile.rsplit("#", 1)[-1])  # v1.02
+            else:  # v1.02
+                self._eingabe_zeile(zeile)  # v1.02
+
+    def _farb_zeile(self, befehl):  # v1.02
+        """Eine Zeile im Farbtest (Receive_LED_Color_per_RS232): '?' Startmeldung, 'L' Farbe, 'X' Ende, sonst Fehlermeldung und Ende."""
+        if not self.fws.start:
+            return                                # Sketch ohne LEDS_PER_CHANNEL (V0): bleibt wie bisher stumm
+        self.farbmodus = True
+        if befehl.startswith("?"):
+            self._sende("startmeldung", self._text(self.fws.start) + "\r\n")
+        elif befehl.startswith("X"):
+            self.farbmodus = False
+        elif befehl.startswith("L"):
+            werte, rest = [], befehl[1:]
+            while len(werte) < 5:                 # Read_Numbers: Hexzahlen bis zum ersten anderen Zeichen
+                wert, neu = self._strtoul(rest, 16)
+                if neu == rest.lstrip(" \t"):
+                    break
+                werte.append(wert)
+                rest = neu
+            if len(werte) != 5:
+                self.rx += ("#Wrong Cnt:'%s':%d\r\n" % (befehl, len(werte))).encode("ascii", errors="replace")
+                return
+            erste, r, g, b, anzahl = werte
+            leds = sum(int(t) for t in self.leds.split(",") if t.strip().isdigit())  # NUM_LEDS
+            for nr in range(erste, min(leds, erste + anzahl)):
+                if r or g or b:
+                    self.farben[nr] = (r & 0xFF, g & 0xFF, b & 0xFF)
+                else:
+                    self.farben.pop(nr, None)
+        else:
+            self.rx += ("#Unknown cmd:'%s'\r\n" % befehl).encode("ascii", errors="replace")
+            self.farbmodus = False
+
+    def _eingabe_zeile(self, zeile):  # v1.02
+        """Proc_Received_Char: '@' DCC-Befehl, '?' Eingänge abfragen, '!' Version weitergeben, '$' Signal. Nur Zeilen mit der richtigen Länge werden ausgewertet."""
+        start = max(zeile.rfind(z) for z in "@$?!")
+        if start < 0:
+            return
+        zeile = zeile[start:]                     # ein neues Anfangszeichen verwirft die angefangene Zeile
+        erwartet = {"@": DCC_LAENGE, "?": INPUT_LAENGE, "!": VERSION_LAENGE, "$": STATE_LAENGE}[zeile[0]]
+        if len(zeile) > erwartet:
+            self.rx += b" Length Error\r\n"
+        elif len(zeile) < erwartet:
+            return
+        elif zeile[0] == "@":
+            zahlen = zeile[1:].split()
+            if len(zahlen) == 3 and all(z.isdigit() for z in zahlen):
+                self.dcc.append(tuple(int(z) for z in zahlen))
+                self.melden("DCC: Adresse %d, Richtung %d, Ausgang %d" % self.dcc[-1])
+        elif zeile[0] == "?":
+            self._eingaenge_senden()
+        elif zeile[0] == "!" and "WEITERGABE" in self.fws.befehle:
+            self.rx += (zeile + "\r\n").encode("ascii", errors="replace")
 
     def _admin_zeile(self, text):
         """Eine Zeile hinter dem '~' wie MllAdminReceive (MLLAdminCommunication.h): ein exakter Vergleich je Befehl."""
@@ -862,6 +989,8 @@ class FakePort:
         self.bytesize = bytesize
         self._dtr = True   # pyserial: DTR und RTS sind nach dem Oeffnen an, wenn der Aufrufer sie nicht vorher ausschaltet
         self._rts = True
+        self._break = False                       # v1.02
+        self._nr = 0                              # anschluss_nr des Geräts beim Öffnen  # v1.02
         self.is_open = False
         self._dev = None
         if port is not None:
@@ -883,9 +1012,11 @@ class FakePort:
 
     @dtr.setter
     def dtr(self, value):
+        en_low = self._en_low()                   # v1.02
         old, self._dtr = self._dtr, bool(value)
         if self.is_open and self._dev is not None and self._dev.nano and not old and self._dtr:
             self._dev.reset()  # steigende Flanke: Nano-Reset (wie pulse_nano_reset)
+        self._esp_reset(en_low)                   # v1.02
 
     @property
     def rts(self):
@@ -893,18 +1024,59 @@ class FakePort:
 
     @rts.setter
     def rts(self, value):
+        en_low = self._en_low()                   # v1.02
         self._rts = bool(value)
+        self._esp_reset(en_low)                   # v1.02
+
+    def _en_low(self):  # v1.02
+        """Auto-Reset-Schaltung des ESP32: RTS an ohne DTR hält den Chip im Reset."""
+        return self._rts and not self._dtr
+
+    def _esp_reset(self, vorher):  # v1.02
+        """Der ESP32 startet, wenn der Reset losgelassen wird (wie pulse_esp32_reset)."""
+        if vorher and not self._en_low() and self.is_open and self._dev is not None and self._dev.reset_on_open:
+            self._dev.reset()
+
+    @property
+    def break_condition(self):  # v1.02
+        return self._break
+
+    @break_condition.setter
+    def break_condition(self, value):  # v1.02
+        ende, self._break = self._break and not value, bool(value)
+        if ende and self.is_open:
+            self._pruefe()
+            self._dev.brk()
+
+    def send_break(self, duration=0.25):  # v1.02
+        self.break_condition = True
+        self.break_condition = False
+
+    def _pruefe(self):  # v1.02
+        """Wie pyserial: SerialException, wenn der Anschluss zu oder das Gerät inzwischen weg ist."""
+        if not self.is_open:
+            raise serial.SerialException("Anschluss nicht offen (Fake)")
+        if not self._dev.angeschlossen() or self._nr != self._dev.anschluss_nr:
+            raise serial.SerialException("ClearCommError failed (PermissionError): das Gerät an %s ist weg (Fake)" % self.port)
+
+    def _haengt(self, dev):  # v1.02
+        while dev.schreibt_nicht and self.is_open:
+            time.sleep(0.01)
 
     cts = dsr = ri = cd = False
 
     def open(self):
         dev = self._bus.devices.get(str(self.port).upper())
-        if dev is None:
+        if dev is None or not dev.angeschlossen():  # v1.02
             raise serial.SerialException("could not open port %s: kein Geraet angeschlossen (Fake)" % self.port)
+        andere = dev.offen_von                    # v1.02
+        if dev.belegt or (andere is not None and andere is not self and andere.is_open and andere._nr == dev.anschluss_nr):  # v1.02
+            raise serial.SerialException("could not open port %r: PermissionError(13, 'Zugriff verweigert') (Fake)" % self.port)  # v1.02
         if dev.bootsel:
             raise serial.SerialException("could not open port %s: der Pico ist im Bootmodus (RPI-RP2), kein serieller Anschluss (Fake)" % self.port)
         self._dev = dev
         self.is_open = True
+        dev.offen_von, self._nr = self, dev.anschluss_nr  # v1.02
         dev.takt()
         dev.rx.clear()  # was das Geraet bei geschlossenem Anschluss gesendet hat, ist verloren
         if dev.reset_on_open and (self._dtr or self._rts):
@@ -915,43 +1087,51 @@ class FakePort:
     def close(self):
         if self.is_open and self._dev is not None and self.baudrate == 1200:
             self._dev.beruehrt_1200()  # arduino-pico: Schliessen nach dem Oeffnen mit 1200 Baud setzt den Pico in den Bootmodus
+        if self._dev is not None and self._dev.offen_von is self:  # v1.02
+            self._dev.offen_von = None            # v1.02
         self.is_open = False
         self._dev = None
 
     def write(self, data):
-        if not self.is_open:
-            raise serial.SerialException("Anschluss nicht offen (Fake)")
+        self._pruefe()                            # v1.02
+        dev = self._dev                           # v1.02
+        if dev.schreibt_nicht:                    # v1.02
+            if self.write_timeout is not None:    # v1.02
+                time.sleep(self.write_timeout)    # v1.02
+                raise serial.SerialTimeoutException("Write timeout")  # v1.02
+            self._haengt(dev)                     # v1.02
+            self._pruefe()                        # v1.02
         self._dev.receive(bytes(data), self.baudrate)
         return len(data)
 
     def read(self, size=1):
-        if not self.is_open:
-            raise serial.SerialException("Anschluss nicht offen (Fake)")
-        self._dev.takt()
+        self._pruefe()                            # v1.02
         return self._dev.nimm(size)
 
     def readline(self):
         if self._dev is None:
             return b""
-        self._dev.takt()
+        self._pruefe()                            # v1.02
         return self._dev.nimm(self._dev.rx.find(b"\n") + 1)  # ohne Zeilenende leer, wie nach einer abgelaufenen Zeitgrenze (der Aufrufer wiederholt)
 
     @property
     def in_waiting(self):
         if self._dev is None:
             return 0
-        self._dev.takt()
+        self._pruefe()                            # v1.02
         return len(self._dev.rx)
 
     def reset_input_buffer(self):
         if self._dev is not None:
+            self._pruefe()                        # v1.02
             self._dev.rx.clear()
 
     def reset_output_buffer(self):
         pass
 
     def flush(self):
-        pass
+        if self._dev is not None:                 # v1.02
+            self._haengt(self._dev)               # v1.02
 
     def __repr__(self):
         return "FakePort(%r, baudrate=%r, dtr=%r, rts=%r)" % (self.port, self.baudrate, self._dtr, self._rts)
@@ -1011,10 +1191,14 @@ class FakeBus:
         self.devices = {}
 
     def add(self, port, kind, **kwargs):
-        """kwargs: wie bei FakeDevice (ver, sig, fw, stand, stoerungen, mllinfo, startmeldung, bootmeldung, leds)."""
+        """kwargs: wie bei FakeDevice (ver, sig, fw, stand, stoerungen, mllinfo, startmeldung, bootmeldung, leds, commversion, eingaenge)."""  # v1.02
         dev = FakeDevice(kind, **kwargs)
         self.devices[str(port).upper()] = dev
         return dev
+
+    def anschluesse(self):  # v1.02
+        """Namen der Anschlüsse, die es gerade gibt (für eine gefälschte Portliste)."""
+        return [name for name, dev in self.devices.items() if dev.angeschlossen()]
 
     def make_port(self, *args, **kwargs):
         """Ersatz fuer serial.Serial(...): gleiche Argumente wie pyserial."""

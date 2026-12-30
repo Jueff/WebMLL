@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-24) - headless_pio_cache.py
+# Datei-Version: 1.04 (2026-12-30) - headless_pio_cache.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pio_cache.py
 # Path:           headless/headless_pio_cache.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.04
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  arduino15_dirs: gemeinsame Liste der Arduino15-Ordner. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.02  2026-12-14  core_dir: Laufwerk mit ntpath.splitdrive bestimmen (unter Windows gleich; so laesst sich der Windows-Zweig auch unter Linux pruefen, test_pio_core_dir, Issue 168). Zeile mit '# v1.02'
 #   1.01  2026-11-30  core_dir: unter Windows gilt wie in PlatformIO selbst (get_default_core_dir) der Ordner <Laufwerk>:\.platformio, wenn er existiert (zum Beispiel C:\.platformio
@@ -31,6 +32,7 @@ from __future__ import annotations
 import logging
 import ntpath  # v1.02
 import os
+import platform  # v1.04
 import shutil
 import stat
 import sys
@@ -40,6 +42,23 @@ logger = logging.getLogger(__name__)
 PROJECT_MARK = "; Created by"                          # so beginnt die platformio.ini, die dieses Programm schreibt (M08_ARDUINO.__Create_PIO_Build)
 PROJECT_CACHE = ".pio"
 GLOBAL_CACHE = ".cache"
+
+
+def arduino15_dirs(home=None, env=None, windows=None) -> list:  # v1.04
+    """Ordner, in denen der Arduino-Paketordner Arduino15 liegen kann: unter Windows LOCALAPPDATA, USERPROFILE und der Ausgangsordner (ohne Doppelte), sonst ~/.arduino15 und ~/Library/Arduino15."""  # v1.04
+    env = os.environ if env is None else env  # v1.04
+    home = home or os.path.expanduser("~")  # v1.04
+    windows = (platform.system() == "Windows") if windows is None else windows  # v1.04
+    if windows:  # v1.04
+        bases = [env.get("LOCALAPPDATA", ""), os.path.join(env.get("USERPROFILE", ""), "AppData", "Local") if env.get("USERPROFILE") else "", os.path.join(home, "AppData", "Local")]  # v1.04
+        dirs = [os.path.join(b, "Arduino15") for b in bases if b]  # v1.04
+    else:  # v1.04
+        dirs = [os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]  # v1.04
+    result = []  # v1.04
+    for d in dirs:  # v1.04
+        if d not in result:  # v1.04
+            result.append(d)  # v1.04
+    return result  # v1.04
 
 
 def core_dir(env=None, home=None, windows=None, isdir=None) -> str:  # v1.01

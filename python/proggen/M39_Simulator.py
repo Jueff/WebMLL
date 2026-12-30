@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-28) - M39_Simulator.py
+# Datei-Version: 1.21 (2026-12-29) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.20
-# Last Update:    2026-12-28
+# Version:        1.21
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-29  Issue 526: fehlende oder nicht ladbare Simulator-Bibliothek beendet das Programm nicht mehr (loaddll gibt False zurueck, Meldung beim Oeffnen); IsSimualtorAvailable prueft das Ergebnis. Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 65, Schritt 2: Ordner der Pakete aus headless_pio. Zeilen mit '# v1.20'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-28  M02a importieren: Get_Ardu_LibDir steht in M02a_Public
@@ -336,7 +337,7 @@ def sim_frame():  # v1.06 Linux: eine Simulationsrunde, liefert die LED-Farben (
     n = MobaLedLibWrapper.GetLedColors(ctypes.c_ubyte(0), count, buf)
     return list(buf)[:3 * n]
 
-def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothek (None: keine), sonst wird sie ermittelt
+def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothek (None: keine), sonst wird sie ermittelt; v1.21 Rueckgabe: True wenn geladen, False wenn nicht
     global _loaded_dll, MobaLedLibWrapper, CreateSampleConfig, CreateSimulator, CreateSimulatorEx, SetInput, UpdateLeds, GetInput, ShowLEDWindow, CloseLEDWindow, IsLEDWindowVisible, GetLEDWindowRect, GetWrapperVersion 
 
     #if platform.system() == "Windows":
@@ -363,7 +364,7 @@ def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothe
         
         Debug.Print("LoadDll:"+dllfilename)    
         if MobaLedLibWrapper is not None and (_linux() or _loaded_dll == dllfilename):  # v1.06 schon geladen  # v1.17 auch unter Windows
-            return
+            return True  # v1.21
         os.environ['MLL_SIM_LOG'] = userdata.log_file()  # v1.13: Serial-Ausgabe der Simulator-Bibliothek ins Logfile
         MobaLedLibWrapper = ctypes.CDLL(dllfilename)
         _loaded_dll = dllfilename  # v1.17
@@ -387,9 +388,9 @@ def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothe
 
     except OSError:
         Debug.Print("Unable to load MLL_DLL "+dllfilename)
-        sys.exit()
-    
-    Debug.Print('Succesfully loaded the MLL_DLL'+dllfilename) 
+        return False  # v1.21 (entfallen: sys.exit() beendete das Programm, Issue 526)
+
+    Debug.Print('Succesfully loaded the MLL_DLL'+dllfilename)
     
     #Private Declare PtrSafe Function CreateSampleConfig Lib "MobaLedLibWrapper.dll" () As LongPtr
     CreateSampleConfig = MobaLedLibWrapper.CreateSampleConfig
@@ -449,6 +450,7 @@ def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothe
         MobaLedLibWrapper.GetLedColors.argtypes = [ctypes.c_ubyte, ctypes.c_int, ctypes.c_void_p]  # v1.06
         MobaLedLibWrapper.GetLedColors.restype = ctypes.c_int  # v1.06
         GetInput.restype = ctypes.c_ubyte  # v1.06
+    return True  # v1.21
 
 
 def IsSimualtorAvailable():
@@ -459,7 +461,8 @@ def IsSimualtorAvailable():
         try:
             if _so_file() is None:
                 return fn_return_value
-            loaddll()
+            if not loaddll():  # v1.21
+                return fn_return_value  # v1.21
             return Int(GetWrapperVersion() / 100) == 101
         except BaseException as e:
             Debug.Print("IsSimulatorAvailable (Linux): " + str(e))
@@ -468,7 +471,8 @@ def IsSimualtorAvailable():
         return fn_return_value
     own_dll = _win_own_dll()  # v1.17 nur einmal ermitteln
     if own_dll:  # v1.13 Windows mit Extensions: eigene Bibliothek
-        loaddll(own_dll)  # v1.13/v1.17
+        if not loaddll(own_dll):  # v1.13/v1.17; v1.21 Bibliothek fehlt oder laedt nicht
+            return fn_return_value  # v1.21
         return Int(GetWrapperVersion() / 100) == 101  # v1.13
     
     if F00.is_64bit():
@@ -487,7 +491,8 @@ def IsSimualtorAvailable():
         ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86')
     # VB2PY (UntranslatedCode) On Error GoTo SimError
     # call any function to test binding
-    loaddll(own_dll)  # v1.17
+    if not loaddll(own_dll):  # v1.17; v1.21 Bibliothek fehlt oder laedt nicht
+        return fn_return_value  # v1.21
     WrapperVersion = GetWrapperVersion()
     # major.minor.revision e.g. 10000 = 01.00.00
     # in case the exported function interface changes you need to increase major/and or minor version
@@ -497,8 +502,10 @@ def IsSimualtorAvailable():
 
 def OpenSimulator():
     Debug.Print("OpenSimulator")
-    loaddll()
-    
+    if not loaddll():  # v1.21 Issue 526: fehlende Bibliothek beendet nicht mehr das Programm (Workbook_Open), sondern meldet sich
+        P01.MsgBox(M09.Get_Language_Str('Der Simulator ist nicht verfügbar.'), vbCritical, M09.Get_Language_Str('Simulator'))  # v1.21
+        return  # v1.21
+
     if not IsSimualtorAvailable():
         return
     if not __LoadConfiguration():  # v1.04 Konfiguration fehlt (noch nicht uebersetzt)

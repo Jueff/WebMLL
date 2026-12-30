@@ -1,9 +1,28 @@
-Datei-Version: 1.315 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.15
+Datei-Version: 1.316 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.16
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.16 (2026-12-30): Sicherer übertragen, schneller laden
+
+Neue Funktionen:
+- „Setup übertragen“ fragt auch bei Nano und Pico nach, bevor es ein anderes MobaLedLib-Gerät überschreibt, zum Beispiel einen Sicherungsverteiler PRO.
+- Vor dem Hochladen zeigt das Log-Fenster, was gerade geprüft wird (Gerätetyp, Bootloader).
+- Während Firmware auf den Pico geschrieben wird, zeigt ein Fenster, dass der Vorgang läuft.
+- Windows: Die Installation richtet den USB-Treiber für ESP32-Platinen mit CP2102 gleich mit ein.
+
+Korrekturen:
+- Das Laden einer MLL_pgf-Datei und das Vorbereiten von „Setup übertragen“ gehen schneller.
+- ESP32 und Pico: Eine unveränderte Konfiguration wird nach einem Neustart des Programms oder einem Blattwechsel nicht noch einmal übertragen.
+- Sound-Kanäle des Hauptblatts gehen nicht mehr verloren, wenn ein Blatt mit include eingebunden ist.
+- Windows: Meldet ein Gerät einen Fehler, zeigt die Geräteauswahl „Gerätefehler“ mit einem Hinweis zu Kabel und USB-Hub, statt ein anderes Programm als Ursache zu nennen.
+- Eine fehlende Simulator-Bibliothek beendet das Programm nicht mehr.
+- Der Reset im Seriellen Monitor wird abgelehnt, solange die Konfiguration übertragen wird.
+- Automatisches Neuverbinden und offene Meldungen behindern sich nicht mehr.
+- Die Start-Firmware und der Reset des Pico funktionieren auch, wenn das Schreiben auf USB-Laufwerke gesperrt ist.
+- ARDUINO IDE: Beim Aktualisieren der Boards bleibt das vorhandene Board erhalten, wenn du mit Nein antwortest oder die Installation scheitert.
 
 ## Version 7.15 (2026-12-30): Änderungs-ZIP über das Menü einspielen
 

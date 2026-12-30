@@ -713,3 +713,17 @@ python/test_rechter_arduino.py
 python/test_issues_713.py
 python/test_esp32_linux_verbinden.py
 python/test_update_aenderungs_zip.py
+python/install/install_cp210x.ps1
+python/proggen/M06_Write_Header_Sound.py
+python/test_bibliotheken_erst_fragen.py
+python/test_connect_if_not_connected_sperre.py
+python/test_connect_monitor_sperre.py
+python/test_fremdes_geraet.py
+python/test_geraetefehler.py
+python/test_laden_schneller.py
+python/test_pico_start_firmware.py
+python/test_reconnect_quiet.py
+python/test_reset_konfiguration.py
+python/test_run_tests.py
+python/test_simulator_dll_fehlt.py
+python/test_sound_include.py
