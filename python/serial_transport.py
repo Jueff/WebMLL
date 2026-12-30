@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-29) - serial_transport.py
+# Datei-Version: 1.09 (2026-12-29) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-29  ESP32 und Nano starten unter Linux und macOS beim Öffnen neu: boot_seen, resets_on_open und RESET_ANSWER_TIMEOUT für die Wartezeit auf die erste Antwort. Zeilen mit '# v1.09'
 #   1.08  2026-12-29  Issue 330: open_error_kind (Grund, warum sich ein Anschluss nicht öffnen lässt) und port_group. Zeilen mit '# v1.08'
 #   1.07  2026-12-26  TxItem mit break_time (Break auf der Sendeleitung) und wait_for_line (auf eine Antwortzeile warten, auch für M07_COM_Port_New._Main_Ask). Zeilen mit '# v1.05'
 #   1.06  2026-12-28  Eine Aufzaehlung der Anschluesse zur Zeit: list_com_ports nimmt _COMPORTS_LOCK (Zeitgeber der Geraeteauswahl, Chip-Pruefung, Optionen laufen sonst parallel). Nach COMPORTS_TIMEOUT Sekunden ohne Sperre wie frueher ohne Sperre. Zeilen mit '# v1.06'
@@ -148,6 +149,21 @@ def connect_values() -> tuple:  # v1.01
     """(Abstand der Anfragen '#?' beim Verbinden in Sekunden, höchste Zahl der Anfragen einschließlich der ersten) der eingestellten Plattform (ConnectRetryIntervalMs, ConnectMaxTries)."""
     v = _sheet_platform_values()
     return max(1, v["ConnectRetryIntervalMs"]) / 1000.0, max(1, v["ConnectMaxTries"])
+
+
+RESET_ANSWER_TIMEOUT = 4.0  # v1.09: Sekunden, die ein Gerät nach einem Neustart für die erste Antwort hat (LichtMaschine Pro am Raspberry Pi: 2,1 bis 2,5 s, alter Nano-Bootloader: 2 s)
+_BOOT_MARKS = (b"rst:0x", b"boot:0x", b"load:0x", b"entry 0x", b"LEDs_AutoProg Ver")  # v1.09
+
+
+def boot_seen(raw) -> bool:  # v1.09
+    """Steht in den empfangenen Bytes eine Meldung vom Start des Geräts? Boot-ROM des ESP32 (der Anfang fehlt manchmal) oder die Startmeldung ohne '#?' davor (die kommt beim Start, nicht als Antwort)."""  # v1.09
+    raw = bytes(raw).replace(b"#?LEDs_AutoProg Ver", b"")  # v1.09
+    return any(mark in raw for mark in _BOOT_MARKS)  # v1.09
+
+
+def resets_on_open(dtr_on: bool, platform: str = None) -> bool:  # v1.09
+    """Startet das Gerät beim Öffnen des Anschlusses neu? Unter Linux und macOS schaltet der Treiber DTR und RTS beim open() selbst kurz ein (Nano und ESP32, nicht Pico)."""  # v1.09
+    return not dtr_on and not (platform or sys.platform).startswith("win")  # v1.09
 
 
 def ask_boot_pico() -> bool:  # v1.01

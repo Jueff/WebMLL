@@ -711,3 +711,4 @@ python/libraries/MobaLedLib/firmware/23_A.Selectrix_Interface.hex
 python/libraries/MobaLedLib/src/Right_Arduino_Serial.h
 python/test_rechter_arduino.py
 python/test_issues_713.py
+python/test_esp32_linux_verbinden.py

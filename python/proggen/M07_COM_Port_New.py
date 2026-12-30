@@ -1,12 +1,13 @@
-# Datei-Version: 1.56 (2026-12-29) - M07_COM_Port_New.py
+# Datei-Version: 1.57 (2026-12-29) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.56
+# Version:        1.57
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.57  2026-12-29  Geräteauswahl und Prüfung der Firmware: startet ein ESP32 beim Öffnen neu (Linux, macOS), wird bis zu 4 s weiter gefragt (vorher 'keine Antwort'). Zeilen mit '# v1.57'
 #   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
 #   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
 #   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
@@ -46,7 +47,6 @@
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
 #   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
-#   1.26  2026-11-26  Ob ein Geraet als 'Andere MobaLedLib Geraete' (nicht als Lichtmaschine waehlbar) gilt, entscheidet das Feld isCentral der Plattform in csv/Lichtmaschinen_prop.json (Platform_Is_Central, Is_Other_Device); unbekannte Plattformen wie bisher nach type. Zeilen mit '# v1.26'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -736,9 +736,12 @@ FIRST_ASK_INTERVAL = 0.3  # v1.47: erste Abfrage eines Anschlusses: Wartezeit au
 FIRST_ASK_TIMEOUT = 5 * FIRST_ASK_INTERVAL  # v1.47: ein Versuch und vier Wiederholungen
 
 
-def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47
+# def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47  # v1.57 (entfallen)
+def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None, Boot_Timeout=None):  # v1.47  # v1.57: Boot_Timeout
     """Die eine Sende- und Leseschleife aller Abfragen: sendet Request und liest, bis Parse(Zeile als bytes) etwas anderes als None liefert oder Timeout Sekunden (ab dem Ende des ersten
-    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes)."""
+    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes).
+    Boot_Timeout (v1.57): kommt eine Bootmeldung, startet das Gerät gerade: dann gilt diese Frist, und die Anfrage wird wiederholt (während des Starts geht sie verloren)."""
+    from serial_transport import boot_seen  # v1.57
     received = bytearray()
     done = 0  # bis hierher sind die vollständigen Zeilen ausgewertet
     _Send(ser, Request, Board, Repeat)
@@ -750,6 +753,11 @@ def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None): 
             _Send(ser, Request, Board, Repeat)
             next_send = time.monotonic() + Interval
         received += ser.read(ser.in_waiting or 1)
+        if Boot_Timeout is not None and boot_seen(received[-512:]):  # v1.57
+            deadline = max(deadline, now + Boot_Timeout)  # v1.57
+            Interval = Interval or FIRST_ASK_INTERVAL  # v1.57
+            next_send = next_send or time.monotonic() + Interval  # v1.57
+            Boot_Timeout = None  # v1.57: nur einmal verlängern
         end = received.find(b"\n", done)
         while end >= 0:
             result = Parse(bytes(received[done:end + 1]))
@@ -776,10 +784,14 @@ def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None, first=False):  # v1.1
         return answer
 
     ser.reset_input_buffer()
+    from serial_transport import RESET_ANSWER_TIMEOUT  # v1.57
+    boot = RESET_ANSWER_TIMEOUT if "esp32" in str(Board or "").lower() else None  # v1.57
     if first:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)  # v1.57 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1, Boot_Timeout=boot)  # v1.57
     else:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)  # v1.57 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout, Boot_Timeout=boot)  # v1.57
     if seen is not None:  # v1.21: alles Empfangene merken (auch ungueltige Zeichen), Query_Info protokolliert es ohne Antwort
         seen.extend([_Printable(line) for line in received.splitlines(keepends=True) if line.strip()][:max(0, 10 - len(seen))])
     return answer[0] if answer else None  # '~MLLERR' ({'_err': '1'}): die Firmware kennt den Befehl nicht (antwortet aber)

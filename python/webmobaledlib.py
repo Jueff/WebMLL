@@ -1,12 +1,13 @@
-# Datei-Version: 7.13 (2026-12-29) - webmobaledlib.py
+# Datei-Version: 7.14 (2026-12-29) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.13
+# Version:        7.14
 # Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.14  2026-12-29  Version 7.14: LichtMaschine Pro an USB unter Linux (Raspberry Pi) verbinden. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.14'
 #   7.13  2026-12-29  Version 7.13: Issues 330, 479, 480, 487 und 490. WLAN des ESP32 lesen, Partitionstabelle mit übertragen, fehlende Rechte am Anschluss melden, Störbytes beim Empfang. Zeilen mit '# v7.13'
 #   7.12  2026-12-29  Version 7.12: Version des rechten Arduino (Pull Request 492). Version des rechten Arduino abfragen und aktualisieren. Zeilen mit '# v7.12'
 #   7.11  2026-12-29  Version 7.11: ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290). Einstellung des Blatts für die Suche. Zeilen mit '# v7.11'
@@ -36,7 +37,6 @@
 #   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
 #   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
-#   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -232,7 +232,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.60",
+    "_web/web_serial.py": "1.61",
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -346,7 +346,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
     "proggen/M06_Write_Header_SW.py": "1.25",
     "proggen/M07_COM_Port.py": "1.36",
-    "proggen/M07_COM_Port_New.py": "1.56",
+    "proggen/M07_COM_Port_New.py": "1.57",
     "proggen/M08_ARDUINO.py": "1.88",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
@@ -378,7 +378,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "recover.py": "1.00",
     "release_tools.py": "1.10",
     "repair.py": "1.06",
-    "serial_transport.py": "1.08",
+    "serial_transport.py": "1.09",
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
@@ -978,7 +978,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.10 (2026-12-29)"  # v7.10  # v7.11 (entfallen)
 # VERSION = "7.11 (2026-12-29)"  # v7.11  # v7.12 (entfallen)
 # VERSION = "7.12 (2026-12-29)"  # v7.12  # v7.13 (entfallen)
-VERSION = "7.13 (2026-12-29)"  # v7.13
+# VERSION = "7.13 (2026-12-29)"  # v7.13  # v7.14 (entfallen)
+VERSION = "7.14 (2026-12-29)"  # v7.14
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
