@@ -2111,11 +2111,24 @@ def _Write_Header_Content(fp, Name, NumLeds, DynMode):  # v1.42
     _Write_Store_Values(fp, DynMode)
     return _Write_File_End(fp, DynMode)
 
+def _Stable_Start_Stamp(Name):  # v1.43
+    """Zeitstempel der Startmeldung festhalten (headless_dyn_config.apply_start_stamp): bei unveraenderter Konfiguration bleibt die Kopfdatei gleich. Gilt fuer jede erzeugte Kopfdatei, alle Plattformen, USB, WLAN und OTA."""
+    import os  # v1.43
+    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(Name)))  # v1.43: der Ordner LEDs_AutoProg liegt im Projekt
+    stamp_file = os.path.join(project_dir, M02.Cfg_Dir_LED.strip("/\\"), "dyn", "startmeldung.json")  # v1.43
+    with open(Name, "rb") as fh:  # v1.43
+        raw = fh.read()
+    stamped = DC.apply_start_stamp(raw, stamp_file)  # v1.43
+    if stamped != raw:  # v1.43
+        with open(Name, "wb") as fh:  # v1.43
+            fh.write(stamped)
+
 def _Save_Header_File(fp, Name):  # v1.42
     """Kopfdatei in einem Schritt ersetzen und den Kanal schliessen (Issue 382)"""
     # VBFiles.closeFile(fp)  # v1.37 (entfallen)
     try:  # v1.37
         VBFiles.saveMemory(fp, Name)  # v1.37
+        _Stable_Start_Stamp(Name)  # v1.43
     except OSError as err:  # v1.37: Datentraeger voll, Datei gesperrt, keine Rechte: die bisherige Kopfdatei bleibt, nichts wird hochgeladen
         P01.MsgBox(M09.Get_Language_Str('Fehler beim schreiben der Datei \'') + Name + '\'' + vbCr + str(err), vbCritical, M09.Get_Language_Str('Fehler beim erzeugen der MobaLedLib Header Datei'))  # v1.37
         return False  # v1.37

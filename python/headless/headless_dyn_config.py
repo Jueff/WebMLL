@@ -15,6 +15,7 @@
 #   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
 #   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.15  2026-12-29  Zeitstempel der Startmeldung: apply_start_stamp merkt sich je Kopfdatei ohne Zeitstempel den Zeitstempel (startmeldung.json im Ordner dyn) und setzt ihn auch in '// File creation'. Solange die Kopfdatei sonst gleich ist, bleibt sie byte-gleich. Wird von M06 beim Speichern jeder Kopfdatei aufgerufen (alle Plattformen, USB, WLAN, OTA). stable_blob_crc und die Sonderbehandlung im Schnellen Update entfallen. Zeilen mit '# v1.15'
 #   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
 #   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
 #   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
@@ -54,6 +55,7 @@ Es braucht kein Programm der Oberflaeche und kann deshalb einzeln getestet werde
 """
 import glob
 import hashlib
+import json  # v1.15
 import logging
 import os
 import re
@@ -343,17 +345,35 @@ def blob_crc(blob):
     return zlib.crc32(blob) & 0xFFFFFFFF
 
 
-def stable_blob_crc(blob):  # v1.14
-    """CRC32 der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung ('... 3.6.0 21.12.26 23:20', letztes Feld der Parameter) und ohne die Pruefsumme der Nutzdaten im Kopf (sie
-    haengt davon ab). Zwei Dateien mit gleichem stable_blob_crc unterscheiden sich nur im Zeitstempel."""
-    data = bytearray(blob)
-    m = re.search(rb"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}\x00\Z", bytes(data))
-    if m:
-        data[m.start():m.end() - 1] = b"0" * (m.end() - 1 - m.start())
-    crc_at = BLOB_HEADER.size - SIG_LEN - 4  # die Pruefsumme steht vor der Signatur
-    if len(data) >= BLOB_HEADER.size:
-        data[crc_at:crc_at + 4] = b"\0\0\0\0"
-    return zlib.crc32(bytes(data)) & 0xFFFFFFFF
+START_STAMP_RE = re.compile(rb'(LEDs_AutoProg Ver 3: [^"\r\n]*? )\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}')  # v1.15: Startmeldung mit TT.MM.JJ hh:mm
+FILE_CREATION_RE = re.compile(rb'^// File creation:[^\r\n]*', re.M)  # v1.15
+
+
+def apply_start_stamp(raw, stamp_file):  # v1.15
+    """Kopfdatei (Bytes) mit dem Zeitstempel der Startmeldung, den die Konfiguration schon hatte.
+
+    Der Zeitstempel steht in der Konfigurationsdatei. Ohne diese Funktion waere jede Minute eine neue Konfiguration.
+    stamp_file merkt sich die Pruefsumme der Kopfdatei ohne Zeitstempel und den dazu gehoerenden Zeitstempel.
+    Stimmt sie, bleibt der gemerkte Zeitstempel; sonst gilt der neue (Zeit des Erzeugens) und wird gemerkt."""
+    m = START_STAMP_RE.search(raw)
+    if not m:
+        return raw
+    body = FILE_CREATION_RE.sub(b"", START_STAMP_RE.sub(rb"\g<1>@", raw))
+    key = hashlib.sha256(body).hexdigest()
+    stamp = raw[m.end(1):m.end()]
+    try:
+        with open(stamp_file, "r", encoding="utf-8") as fh:
+            known = json.load(fh)
+    except (OSError, ValueError):
+        known = {}
+    if isinstance(known, dict) and known.get("key") == key and known.get("stamp"):
+        stamp = known["stamp"].encode("ascii")
+    else:
+        os.makedirs(os.path.dirname(stamp_file), exist_ok=True)
+        with open(stamp_file, "w", encoding="utf-8") as fh:
+            json.dump({"key": key, "stamp": stamp.decode("ascii")}, fh)
+    raw = START_STAMP_RE.sub(lambda mm: mm.group(1) + stamp, raw)
+    return FILE_CREATION_RE.sub(lambda mm: b"// File creation: " + stamp, raw)  # v1.15: auch der Kommentar mit der Erzeugungszeit bleibt gleich
 
 
 # ----------------------------------------------------------------------------------------------
