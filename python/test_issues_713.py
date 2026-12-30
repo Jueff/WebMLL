@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-29) - test_issues_713.py
+# Datei-Version: 1.01 (2026-12-29) - test_issues_713.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issues_713.py
 # Path:           test_issues_713.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-29
-# Author:         Harold Linke
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-29  Die Prüfungen der Linux-Regeln laufen auch unter Windows. Zeilen mit '# v1.01'
 #   1.00  2026-12-29  Neu: Issues 330 (Rechte am Anschluss), 479 (gespeichertes WLAN), 487 (Rückmeldungen) und 490 (Partitionstabelle)
 # ----------------------------------------------------------------------------------------------
 """Tests zu Version 7.13. Nicht geprüft: echte Hardware."""
@@ -105,7 +106,9 @@ class RightsTests(unittest.TestCase):
         busy = SerialError(16, "[Errno 16] Device or resource busy")
         locked = SerialError(11, "Could not exclusively lock port /dev/ttyUSB0: [Errno 11] Resource temporarily unavailable")
         self.assertEqual(self.kinds("posix", denied, busy, locked, PermissionError(), OSError("x")), ["rights", "busy", "busy", "rights", "other"])
-        self.assertEqual(ST.open_error_kind(denied, "/dev/gibtesnicht"), "missing")
+        # self.assertEqual(ST.open_error_kind(denied, "/dev/gibtesnicht"), "missing")  # v1.01 (entfallen)
+        with mock.patch.object(ST.os, "name", "posix"):  # auch unter Windows die Regeln von Linux prüfen  # v1.01
+            self.assertEqual(ST.open_error_kind(denied, "/dev/gibtesnicht"), "missing")  # v1.01
 
     def test_windows(self):
         self.assertEqual(self.kinds("nt", OSError("could not open port 'COM3': PermissionError(13, 'Zugriff verweigert', None, 5)"),
@@ -114,7 +117,8 @@ class RightsTests(unittest.TestCase):
     def test_ports_of_the_dialog(self):
         import proggen.M07_COM_Port_New as M07New
         self.addCleanup(M07New._Port_Opened, "/dev/null")
-        with mock.patch.object(ST.os, "name", "posix"):
+        # with mock.patch.object(ST.os, "name", "posix"):  # v1.01 (entfallen)
+        with mock.patch.object(ST.os, "name", "posix"), mock.patch.object(ST.os.path, "exists", return_value=True):  # /dev/null gibt es unter Windows nicht  # v1.01
             M07New._Note_Open_Error("/dev/null", PermissionError(13, "Permission denied"))
             self.assertIn("/dev/null", M07New.NO_RIGHTS_PORTS)
             self.assertNotIn("/dev/null", M07New.BLOCKED_PORTS)
