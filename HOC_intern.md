@@ -1,4 +1,4 @@
-Datei-Version: 1.327 (2026-12-30) - HOC_intern.md
+Datei-Version: 1.328 (2026-12-30) - HOC_intern.md
 Stand: Version 7.19
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -31,7 +31,9 @@ Pfade beziehen sich auf den Ordner `python`.
 | `webmobaledlib.py` | 7.19 | VERSION, REQUIRED_FILES |
 | `install/ANLEITUNG_Installation.md` | 7.19 | Als App öffnen, `MLL_BROWSER`, Start beim Anmelden |
 | `install/BETATEST_Checkliste.md` | 5.06 | Punkte 815 bis 817, Prüfungen zu 7.17 eingetragen |
-| `../wiki/webmobaledlib/seiten_update.txt` | 1.56 | Stand 7.19 |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.57 | Stand 7.19 |
+
+**Nachtrag nach dem Test-Release (nur Wiki, keine neue Version):** Pull Request 558 (Jueff) übernommen: neue Seite `app_einrichten` (1.03, Einleitung an die automatische Suche angepasst), Link in `einfuehrung` (1.17).
 
 ## 7.17 (2026-12-30): Leicht zu behebende Issues aus dem Code-Review vom 29.12.
 
