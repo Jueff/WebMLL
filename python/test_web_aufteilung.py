@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.03  2026-12-30  Suche der installierten Browser-App. Zeilen mit '# v1.03'
+#   1.03  2026-12-30  Suche der installierten Browser-App (Windows, Mac, Linux). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
@@ -143,6 +143,32 @@ class StartTests(unittest.TestCase):
                 self.assertEqual(web_start.find_browser_app(), expected)
         with mock.patch.object(web_start.subprocess, "run", side_effect=OSError):
             self.assertEqual(web_start.find_browser_app(), [])
+
+    def test_find_mac_app(self):  # v1.03
+        import plistlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(web_start._find_mac_app(home), [])
+            app = os.path.join(home, "Applications", "MobaLedLib Studio.app")
+            os.makedirs(os.path.join(app, "Contents"))
+            for info, expected in (({"CFBundleIdentifier": "com.example.tool"}, []), ({"CFBundleIdentifier": "com.apple.Safari.WebApp.1"}, ["open", app]),
+                                   ({"CrAppModeShortcutID": "abc"}, ["open", app])):
+                with open(os.path.join(app, "Contents", "Info.plist"), "wb") as handle:
+                    plistlib.dump(info, handle)
+                self.assertEqual(web_start._find_mac_app(home), expected, info)
+
+    def test_find_linux_app(self):  # v1.03
+        import tempfile
+        program = sys.executable.replace("\\", "/")
+        with tempfile.TemporaryDirectory() as folder:
+            def write(name, text):
+                with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+                    handle.write(text)
+            write("MobaLedLibStudio.desktop", "[Desktop Entry]\nName=MobaLedLib Studio\nExec=start_linux.sh\n")
+            write("anderes.desktop", f'[Desktop Entry]\nName=Anderes\nExec="{program}" --app-id=x\n')
+            self.assertEqual(web_start._find_linux_app(folder), [])
+            write("chrome-abc-Default.desktop", f'[Desktop Entry]\nName=MobaLedLib Studio\nExec="{program}" --app-id=abc %U\n[Desktop Action neu]\nExec=falsch\n')
+            self.assertEqual(web_start._find_linux_app(folder), [program, "--app-id=abc"])
 
     def test_browser_host(self):
         self.assertEqual([web_start.browser_host(h) for h in ("0.0.0.0", "127.0.0.1", "192.168.1.5", "fe80::1")], ["localhost", "localhost", "192.168.1.5", "[fe80::1]"])
