@@ -1,21 +1,36 @@
-Datei-Version: 1.53 (2026-12-30) - RELEASE_Hinweise_7.19.md
-Gilt für MobaLedLib Studio 7.19 (Test-Release V4.1.0)
+Datei-Version: 1.54 (2026-12-30) - RELEASE_Hinweise_7.27.md
+Gilt für MobaLedLib Studio 7.27 (Test-Release V4.1.0)
 
-# MobaLedLib Studio 7.19 (Test-Release V4.1.0)
+# MobaLedLib Studio 7.27 (Test-Release V4.1.0)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.19) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.06).
-Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.19` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.13 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.27) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.15).
+Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.27` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
 
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 6.61 (bis 7.19)
+## Neu seit Version 6.61 (bis 7.27)
+
+**Neu seit 7.19 (7.20 bis 7.27), siebtes Test-Release V4.1.0:**
+- **Firmware neu übertragen (7.27):** Nach dem Update bitte einmal „Setup übertragen“ (nicht nur das schnelle Update). Die Software zum Übersetzen hat jetzt überall denselben geprüften Stand. Beim ersten Übertragen auf Nano oder Pico wird sie einmal neu geladen, das braucht Internet und dauert einige Minuten. Wer von 7.02 oder früher kommt, beachtet auch die Hinweise unter „Neu seit 7.02“.
+- **Umfang:** Gegenüber dem sechsten Test-Release (7.19) sind im Programmordner 9 Dateien neu und 48 geändert, zwei vom Programm erzeugte Dateien entfallen. Von V4.0.1 aus löscht das Update weiter über 200 Dateien des alten Programms und fragt vorher nach (siehe „Neu seit 7.02“).
+- **App an der Taskleiste (7.20):** Ist das Programm nicht gestartet, zeigt die Browser-App „MobaLedLib Studio läuft nicht“. Unter Windows startet der Knopf „Starten“ das Programm, auch über ein an die Taskleiste angeheftetes Symbol. Dafür das Programm nach dem Update einmal über das Desktop-Symbol starten.
+- **Beenden (7.21):** Das Fenster der App schließt sich nach „Beenden“ von selbst. Im normalen Browser gibt es den Knopf „Diese Seite schließen“.
+- **Spaltenbreiten (7.22, Issue 560):** Die Spalten im Programm Generator passen sich sofort an, wenn sich die Größe des Fensters ändert. Von Hand gezogene Breiten bleiben erhalten.
+- **Speichern und Rückgängig (7.23, aus Issues 532 und 537):** Beim Verschieben von Zeilen gehen Farben und Zeilenhöhen mit. Rückgängig nimmt keine späteren Änderungen mehr zurück, Strg+Z wirkt nur noch im Programm Generator. Lassen sich die Einstellungen nicht speichern, kommt eine Meldung. „Beenden ohne Speichern“ nach dem Wiederherstellen lässt auch die Muster des Timeline Editors unverändert.
+- **Verbindung (7.24, aus Issue 531):** Wird das USB-Kabel beim Senden abgezogen, verbindet sich das Programm nach dem Einstecken von selbst wieder. Während des Hochladens nehmen andere Werkzeuge den Anschluss nicht mehr weg. Servo Test und Sound Test laufen nach einer kurzen Unterbrechung zum Browser weiter.
+- **Hochladen (7.25, Issue 498):** Kann PlatformIO etwas nicht herunterladen, sagt die Meldung das jetzt. Unter Windows soll der Download auch gelingen, wenn ein Virenscanner oder das Firmennetz den Internetverkehr prüft.
+- **Bedienung (7.25, aus Issues 530, 534 und 537):** Die Kachel „Uno“ stellt den Uno ein. Zeiten mit Komma wie „1,5 Sek“ werden bei der Goto-Aktivierung richtig übernommen. Der LM-Ausgang geht nur noch von 0 bis 9. Eine beschädigte Datei des Zugzielanzeigers wird genannt, die letzte Sicherung lässt sich einsetzen.
+- **Timeline Editor und Multiplexer (7.20 und 7.23, Issue 519):** Beim Speichern bleibt die eingestellte Kanalzahl erhalten, stehen Werte in weiteren Kanälen, kommt ein Hinweis. Änderungen im Multiplexer werden erst mit „Übernehmen“ gespeichert.
+- **Firmware (7.27, aus Issue 535):** Geht der PC in den Ruhezustand, lässt sich der ESP32 im WLAN nach etwa 30 Sekunden wieder verbinden. Soundbefehle am Pico kommen zuverlässiger an. Die Tag/Nacht-Uhr läuft nach einem Farbtest normal weiter.
+- **Arch und Manjaro (7.26, aus Issue 538):** Die Installation richtet den Zugriff auf die USB-Anschlüsse richtig ein.
+- **Geprüft:** Von Harold unter Windows: der Knopf „Starten“, das Schließen der App und mit 7.27 „Setup übertragen“ mit Nano, ESP32 und Pico, die Spaltenbreiten, Farben und Rückgängig und das Abziehen des USB-Kabels im Farbtest. Die Firmware lässt sich für Nano, Pico, ESP32 und ESP32-S3 übersetzen (17 von 17 Varianten). Noch zu prüfen: Raspberry Pi, ESP32 nach dem Ruhezustand des PCs, Pico mit Sound, Windows hinter einem Proxy, Edge, Safari, iPad, Arch und Manjaro (Checkliste, Punkte zu 7.20 bis 7.27).
+- Die meisten Korrekturen gehen auf Hinweise von Jürgen (Jueff) zurück.
 
 **Neu seit 7.13 (7.14 bis 7.19), sechstes Test-Release V4.1.0:**
-- **Firmware neu übertragen (7.17):** Nach dem Update bitte einmal „Setup übertragen“. Zähler mit Zeitablauf arbeiten dann auf ESP32 und Pico dauerhaft richtig. Wer von 7.02 oder früher kommt, beachtet auch die Hinweise unter „Neu seit 7.02“.
-- **Umfang:** Gegenüber dem fünften Test-Release (7.13) sind im Programmordner 16 Dateien neu und 90 geändert, gelöscht wurde keine. Von V4.0.1 aus löscht das Update weiter über 200 Dateien des alten Programms und fragt vorher nach (siehe „Neu seit 7.02“).
+- **Firmware (7.17):** Zähler mit Zeitablauf arbeiten auf ESP32 und Pico dauerhaft richtig.
 - **LichtMaschine Pro unter Linux (7.14):** Das Verbinden über USB klappt jetzt auch am Raspberry Pi und unter Linux.
 - **Änderungs-ZIP einspielen (7.15):** „Hilfe → Update Testversion“ nimmt als eigenen Link oder Datei auch eine Änderungs-ZIP an und prüft, ob sie zur installierten Version passt.
 - **Sicherer hochladen (7.16, Issues 500 und 501):** „Setup übertragen“ fragt auch bei Nano und Pico nach, bevor es ein anderes MobaLedLib-Gerät überschreibt. Das Log-Fenster zeigt die Prüfschritte, ein Gerätefehler wird als solcher gemeldet.

@@ -1,0 +1,62 @@
+[b][size=150]Siebtes Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das siebte Test-Release für V4.1.0 (Programmversion 7.27) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+Diesmal geht es um den Start über die Taskleiste, die Spaltenbreiten der Tabelle und viele Korrekturen bei Speichern, Verbinden und Hochladen.
+
+[b]Wichtig: Firmware einmal neu übertragen[/b]
+Bitte nach dem Update einmal "Setup übertragen" drücken. Beim ersten Übertragen auf Nano oder Pico lädt das Programm die Software zum Übersetzen einmal neu. Das braucht Internet und dauert einige Minuten. Wer von 7.02 oder früher kommt, überträgt auf alle Geräte neu. Wer von V4.0.1, 6.77 oder 6.81 kommt, überträgt auch auf den Sicherungsverteiler PRO neu.
+
+[b]Wichtig für alle mit DCC-Arduino, die von 7.02 oder früher kommen[/b]
+"Taste losgelassen selbst erzeugen" erledigt seit 7.12 der DCC-Arduino. Bitte das angebotene Aktualisieren mit "Installieren" bestätigen. Mit der Arduino IDE kommt das Angebot nicht: dann in den Hardware Optionen, Reiter DCC Arduino, "DCC Programm installieren" drücken.
+
+[b]Neu seit dem sechsten Test-Release (7.19)[/b]
+[list][*]Windows: Die als App installierte Oberfläche lässt sich an die Taskleiste anheften. Läuft das Programm nicht, startet es der Knopf "Starten". Dafür nach dem Update einmal über das Desktop-Symbol starten.
+[*]Nach "Beenden" schließt sich das Fenster der App von selbst.
+[*]Die Spalten im Programm Generator passen sich sofort an, wenn ihr die Größe des Fensters ändert.
+[*]Kann beim Hochladen etwas nicht heruntergeladen werden, sagt die Meldung das jetzt.
+[*]Eine beschädigte Datei des Zugzielanzeigers wird genannt, und die letzte Sicherung lässt sich einsetzen.[/list]
+
+[b]Behoben seit dem sechsten Test-Release[/b]
+[list][*]ESP32 im WLAN: Nach dem Ruhezustand des PCs lässt er sich nach etwa 30 Sekunden wieder verbinden, ohne Neustart.
+[*]USB-Kabel beim Senden abgezogen: Nach dem Einstecken verbindet sich das Programm von selbst.
+[*]Während des Hochladens nehmen DCC-Keyboard, Testtasten und serieller Monitor den Anschluss nicht mehr weg.
+[*]Beim Verschieben von Zeilen gehen Farben und Zeilenhöhen mit. Rückgängig nimmt keine späteren Änderungen mehr zurück.
+[*]Raspberry Pico: Soundbefehle kommen zuverlässiger an.
+[*]Tag/Nacht-Uhr: Nach einem Farbtest läuft sie im normalen Tempo weiter.
+[*]Timeline Editor: Die eingestellte Kanalzahl bleibt beim Speichern erhalten, Zeiten mit Komma stimmen auch bei der Goto-Aktivierung.
+[*]Startseite: Die Kachel "Uno" stellt den Arduino Uno ein.
+[*]Arch und Manjaro: Die Installation richtet den Zugriff auf die USB-Anschlüsse richtig ein.[/list]
+
+[b]Umfang[/b]
+Gegenüber dem sechsten Test-Release (7.19) sind im Programmordner 9 Dateien neu und 48 geändert, zwei vom Programm erzeugte Dateien entfallen. Wer von V4.0.1 kommt, bekommt den Umbau der früheren Test-Releases dazu: Dabei werden über 200 Dateien des alten Programms gelöscht.
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.27 auswählen. Das geht auch, wenn ihr die Änderungs-ZIP auf 7.21 eingespielt habt.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es über 200 Dateien löschen darf (unter Windows und auf dem Mac rund 210, unter Linux rund 240). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit mehrere hundert Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
+[*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
+
+[b]Bitte vor allem testen[/b]
+[list][*][b]ESP32 über WLAN:[/b] verbinden, den PC in den Ruhezustand schicken oder sein WLAN für eine Minute ausschalten, danach neu verbinden. Das kann ich selbst nicht prüfen.
+[*]Raspberry Pi: Update auf diese Version und Verbinden mit Nano, ESP32 und Pico.
+[*]Raspberry Pico mit Soundmodul: mehrmals nacheinander Sounds auslösen.
+[*]"Setup übertragen" an einem Windows-PC im Firmennetz oder mit einem Virenscanner, der den Internetverkehr prüft.
+[*]App: unter Windows mit Edge, unter Linux und auf dem Mac.
+[*]Tablet: Spaltenbreiten beim Drehen, Servo Test nach einer kurzen WLAN-Pause.
+[*]Rechter Arduino mit DCC, Selectrix oder LNet, ESP32-S3, ESP32 mit CH340 oder FTDI, Zugzielanzeiger und Sicherungsverteiler PRO.
+[*]Neuinstallation unter Windows, Linux (auch Arch oder Manjaro) und auf dem Mac.[/list]
+
+Selbst geprüft habe ich unter Windows den Knopf "Starten", das Schließen der App, "Setup übertragen" mit Nano, ESP32 und Pico, die Spaltenbreiten, Farben und Rückgängig sowie das Abziehen des USB-Kabels im Farbtest. Die übrigen Korrekturen sind bisher nur mit automatischen Tests geprüft.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 7.20 bis 7.27).
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-7.27]Siebtes Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an Jürgen (Jueff) für seine vielen Hinweise und an alle, die mittesten!
+
+Harold

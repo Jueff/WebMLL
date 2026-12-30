@@ -202,6 +202,7 @@ python/Configuration/*.bin
 python/Configuration/dyn/*.bin
 python/Configuration/dyn/*.elf
 python/Configuration/dyn/*.o
+python/Configuration/dyn/startmeldung.json
 
 # Pruefliste des Releases: schreibt zip_erstellen.bat beim Bauen ins ZIP (Issue 241)
 python/release_manifest.json

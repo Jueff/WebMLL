@@ -1,4 +1,4 @@
-Datei-Version: 1.336 (2026-12-30) - HOC_intern.md
+Datei-Version: 1.337 (2026-12-30) - HOC_intern.md
 Stand: Version 7.27
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -32,6 +32,18 @@ Pfade beziehen sich auf den Ordner `python`.
 | `test_codereview_firmware.py` | 1.03 | neue Prüfungen |
 | `webmobaledlib.py` | 7.27 | VERSION, REQUIRED_FILES |
 | `install/BETATEST_Checkliste.md` | 5.14 | neue Punkte |
+
+**Test-Release V4.1.0-7.27 (2026-12-30, „Ja, testrelease“ von Harold).** Enthält 7.20 bis 7.27, kein neuer Programmcode. Harold hat unter Windows mit 7.27 geprüft: „Setup übertragen“ mit Nano, ESP32 und Pico, Spaltenbreiten (Ziehen, Maximieren), Farben und Rückgängig, Abziehen des USB-Kabels im Farbtest. Im veröffentlichten ZIP von 7.19 lagen zwei erzeugte Dateien aus `Configuration/dyn` von Harolds PC, `zip_erstellen.bat` lässt sie jetzt weg. Das Update löscht sie, das Programm schreibt sie beim nächsten schnellen Update neu.
+
+**Prüfung des Pakets.** Gesamtlauf: alle 221 Testdateien bestanden, auch `test_dyn_config_ext`. Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.19 geprüft. Eingespielt mit dem Update-Code der alten Version: auf 7.19, auf 7.19 mit Änderungs-ZIP 7.21 und auf V4.0.1 (244 Löschungen), dazu die Änderungs-ZIP von 7.19 auf 7.27. Das aktualisierte Programm startet. Firmware-Build-Test im Container mit PlatformIO 6.1.19: 17 von 17. **Nicht geprüft:** `zip_erstellen.bat` 1.13 unter Windows, Update am Raspberry Pi.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `../zip_erstellen.bat` | 1.13 | ohne `dyn/MLLDynConfig.cpp` und `dyn/startmeldung.json` |
+| `../.gitignore` | – | `startmeldung.json` |
+| `install/BETATEST_Checkliste.md` | 5.15 | Prüfungen von Harold, Punkte 841 und 842 |
+| `install/ANLEITUNG_Installation.md` | 7.27 | nur Stand |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.61 | Stand 7.27, Test-Release |
 
 ## 7.26 (2026-12-30): Update-Tests und feste Versionen
 
