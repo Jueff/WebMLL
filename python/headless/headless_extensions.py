@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - headless_extensions.py
+# Datei-Version: 1.07 (2026-12-30) - headless_extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_extensions.py
 # Path:           headless/headless_extensions.py
-# Version:        1.06
-# Last Update:    2026-12-28
+# Version:        1.07
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 524: Namen eigener Erweiterungen werden auch beim Lesen der Datei geprüft, gelöscht wird nur im eigenen Ordner. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Issues 436 und 438: Grenze für den entpackten Inhalt der ZIP, die alte Fassung bleibt bis die neue an ihrem Platz ist. Zeilen mit '# v1.06'
 #   1.00  2026-11-18  Neu: Liste der bekannten MobaLedLib Extensions (extensions_known.json), Haken aktiv/inaktiv (extensions.json im Datenordner),
 #                     Laden einer Extension von GitHub in den Cache (Datenordner/extensions/<Id>)
@@ -90,11 +91,16 @@ def _load_flags() -> dict:
     return {str(k): bool(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
 
+def _valid_folder(name) -> bool:  # v1.07
+    return isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", name) is not None and name.strip(".") != ""  # v1.07
 def custom() -> list:  # v1.02
     """Eigene Extensions als Eintraege wie known(): id = Ordnername, group = custom"""
     out = []
     for c in _read().get("custom", []):
         try:
+            if not _valid_folder(c["folder"]):  # v1.07
+                logger.warning("Erweiterung mit ungueltigem Namen uebergangen: %r", c["folder"])  # v1.07
+                continue  # v1.07
             out.append({"id": c["folder"], "name": c.get("label") or c["folder"], "url": c.get("url", ""), "ref": c.get("ref", ""), "kind": c.get("kind", "url"),
                         "spec": c.get("spec", ""), "version": c.get("version", ""), "group": "custom", "bundled": False,
                         "description": "Id: " + str(c.get("props_id", "")), "hardware": "", "props_id": c.get("props_id", "")})
@@ -410,7 +416,9 @@ def remove_custom(ext_id: str) -> None:
     flags.pop(ext_id, None)
     data["enabled"] = flags
     _write(data)
-    shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)
+    # shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)  # v1.07 (entfallen)
+    if _valid_folder(ext_id):  # v1.07
+        shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)  # v1.07
 
 
 def type_names(e: dict) -> list:

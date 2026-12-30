@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-28) - M38_Extensions.py
+# Datei-Version: 1.14 (2026-12-30) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.13
-# Last Update:    2026-12-28
+# Version:        1.14
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-30  Issue 534 (5.3): Meldung bei fehlerhafter Erweiterung stürzt nicht mehr ab, Issue 524: Name in der platformio.ini nur mit erlaubten Zeichen. Zeilen mit '# v1.14'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Extensions-Schnittstelle V2: MinimumMobaLedLibVersion aus der JSON-Datei, #define USE_EXTENSIONS_V2 ab Mindestversion 3.5.0 (Version K des Excel-Programms)
 #   1.02  2026-11-03  Header: #include nur der benutzten Extensions (wie im VBA-Original), nicht aller installierten; unter PlatformIO fehlten die nicht benutzten in platformio.ini: fatal error P_ScheduleDuoMLX.h
@@ -456,7 +457,8 @@ def __CollectExtensions():
                 P01.MsgBox(Replace('Extension \'#1#\' load error', '#1#', DirName) + vbCrLf + Message, vbExclamation, 'MobaLedLib Extensions')
         except BaseException as ex:
             logging.debug(ex, exc_info=True) 
-            Message = ex
+            # Message = ex  # v1.14 (entfallen)
+            Message = str(ex)  # v1.14
             P01.MsgBox(Replace('Extension \'#1#\' load error', '#1#', DirName) + vbCrLf + Message, vbExclamation, 'MobaLedLib Extensions')
 
 def __ToList(Pattern):
@@ -757,7 +759,8 @@ def Write_PIO_Extension(fp):
 
     #for Index in vbForRange(0, len(__ExtensionsActive) - 1
     for Index in __ExtensionsActive.keys():
-        VBFiles.writeText(fp, '    ' + __ExtensionsActive[Index].Name + '=' + M08.Lib_Link_Scheme() + '://' + M08.GetShortPath(__ExtensionsActive[Index].Path), '\n')  # v1.07: symlink:// (eine Quelle, keine Kopie in .pio), sonst file://
+        # VBFiles.writeText(fp, '    ' + __ExtensionsActive[Index].Name + '=' + M08.Lib_Link_Scheme() + '://' + M08.GetShortPath(__ExtensionsActive[Index].Path), '\n')  # v1.07: symlink:// (eine Quelle, keine Kopie in .pio), sonst file://  # v1.14 (entfallen)
+        VBFiles.writeText(fp, '    ' + re.sub(r'[^A-Za-z0-9_.-]', '_', str(__ExtensionsActive[Index].Name)) + '=' + M08.Lib_Link_Scheme() + '://' + M08.GetShortPath(__ExtensionsActive[Index].Path), '\n')  # v1.07: symlink:// (eine Quelle, keine Kopie in .pio), sonst file://  # v1.14
     written = set()  # v1.06
     for Index in __ExtensionsActive.keys():  # v1.06: Bibliotheken mit fester Version (lib_deps der Erweiterung in extensions_known.json); sonst holt PlatformIO die neueste, deren Schnittstelle nicht passt
         try:  # v1.06

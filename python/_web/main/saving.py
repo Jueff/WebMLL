@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-28) - saving.py
+# Datei-Version: 1.08 (2026-12-30) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.07
-# Last Update:    2026-12-28
+# Version:        1.08
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-30  Issues 523, 524: Einstellungen übernehmen fragt, ob auch Erweiterungen übernommen werden. Zeilen mit '# v1.08'
 #   1.07  2026-12-28  Issue 435: OTA-Passwörter kommen nur mit Haken in die ZIP. Issue 434: nicht abgeholte Dateien verfallen. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Issues 416, 417 und 419: Strg+S und Zwischensicherung mit den Mustern des Timeline Editors, nach einem Ladefehler fragt das Beenden. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.75 (Issue 234): area_snapshot (Stand der Arbeitsmappen fuer einen Arbeitsbereich) aus build_page() uebernommen
@@ -543,6 +544,8 @@ class Saving:
             info_label = ui.label("").classes("text-body2")  # v4.24
             tables_cb = ui.checkbox(tr("Tabellen aus der ZIP-Datei ebenfalls übernehmen (ersetzt die Tabellen dieses PCs)"), value=False)  # v4.24
             tables_cb.set_visibility(False)  # v4.24
+            ext_cb = ui.checkbox("", value=False)  # v1.08
+            ext_cb.set_visibility(False)  # v1.08
             hint = ui.label(tr("Die vorhandenen Einstellungen werden vorher gesichert. USB-Anschluss und Fensterlage dieses PCs bleiben. Das Programm wird danach neu gestartet.")).classes("text-caption")  # v4.24
             hint.set_visibility(False)  # v4.24
 
@@ -558,6 +561,9 @@ class Saving:
                 info_label.set_text(tr("Gesichert am {datum} auf {rechner} mit MobaLedLib Studio {version}, {anzahl} Dateien.",  # v4.24  # v5.09
                                        datum=info.get("date", "?"), rechner=info.get("computer", "?"), version=info.get("version", "?"), anzahl=info.get("count", 0)))  # v4.24
                 tables_cb.set_visibility(bool(info.get("tables")))  # v4.24
+                ext_cb.set_text(tr("Auch diese Erweiterungen übernehmen (fremder Code für die LichtMaschine, nur aus vertrauenswürdiger Quelle): {namen}", namen=", ".join(info.get("extensions", []))))  # v1.08
+                ext_cb.set_value(False)  # v1.08
+                ext_cb.set_visibility(bool(info.get("extensions")))  # v1.08
                 hint.set_visibility(True)  # v4.24
                 go_btn.enable()  # v4.24
             ui.upload(on_upload=on_up, auto_upload=True, max_files=1, label=tr("ZIP-Datei der Einstellungen hierher ziehen oder zum Auswählen klicken")).classes("w-full").props('accept=".zip"')  # v4.24
@@ -566,7 +572,8 @@ class Saving:
                 if not box["data"]:  # v4.24
                     return  # v4.24
                 try:  # v4.24
-                    count = await run.io_bound(wst.stage_import, box["data"], userdata.data_dir(), bool(tables_cb.value))  # v4.24
+                    # count = await run.io_bound(wst.stage_import, box["data"], userdata.data_dir(), bool(tables_cb.value))  # v4.24  # v1.08 (entfallen)
+                    count = await run.io_bound(wst.stage_import, box["data"], userdata.data_dir(), bool(tables_cb.value), self.settings_table_prefix(), bool(ext_cb.value))  # v4.24  # v1.08
                 except Exception as ex:  # noqa: BLE001  # v4.24
                     logger.exception("Einstellungen uebernehmen")  # v4.24
                     ui.notify(str(ex), type="negative")  # v4.24

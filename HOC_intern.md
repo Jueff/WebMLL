@@ -1,5 +1,5 @@
-Datei-Version: 1.325 (2026-12-30) - HOC_intern.md
-Stand: Version 7.16
+Datei-Version: 1.326 (2026-12-30) - HOC_intern.md
+Stand: Version 7.17
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,100 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.17 (2026-12-30): Leicht zu behebende Issues aus dem Code-Review vom 29.12.
+
+**Anlass.** Harold: „Von einem Code-Review sind viele neue Issues gekommen. Issues, die leicht korrigiert werden können, noch übernehmen und dann Testrelease bauen.“ Das Review von Jueff (Issues 506 bis 539) bezieht sich auf 7.13.
+
+**Umsetzung.** Vollständig behoben: 506, 508 bis 516, 518, 520 bis 525 und 528. Die Tabelle nennt je Datei die Nummer.
+- **510:** Der Timeline Editor speichert nur Einheiten, die auch `Convert_TimeStr_to_ms` versteht (`SHEET_UNITS`).
+- **511:** Beim Import wird nur das angehängte `/16` entfernt, `Calc_TimesStr` setzt es beim Export wieder an.
+- **512:** Der Vergleich der kopierten Bibliothek steht jetzt in `headless_pio.refresh_library_copy` und gilt auch für das Projekt der WLAN-Firmware.
+- **516:** `deleterows` und `int_moveRows` arbeiten mit Datenindizes, nicht mit angezeigten Zeilen.
+- **523, 524:** Der Namensanfang der Tabellen kommt nie aus der ZIP-Datei. Erweiterungen (Code für die LichtMaschine) werden nur mit eigenem Haken übernommen.
+- **525:** Vor jedem Hochladen prüft `M08.Check_ComPort` den Anschluss gegen ein Muster, weil er in eine Befehlszeile kommt.
+- **528:** Bei „Single LEDs“ rechnet `_shift_start` Adresse und Startkanal, `_stop_pattern` schaltet alle Kanäle aus. Bei 4 RGB-LEDs bleibt das Muster wie bisher.
+
+**Teilweise behoben:** 507 (Einträge zu Eingängen ab 256 und Prüfungen), 517 (alte Zeilen beim Laden; Blätter, die in der Datei fehlen, bleiben wie bisher stehen), Sammel-Issues 530, 531 und 533 bis 537 (nur die Punkte in der Tabelle).
+
+**Nicht umgesetzt:** 519 (widerspricht einem bewusst eingebauten Verhalten des Timeline Editors und `test_timeline_v37`, Entscheidung offen), 527 (Tests des Updaters), 532, 538, 539 und die übrigen Punkte der Sammel-Issues.
+
+**Prüfung.** `test_codereview_717.py` prüft die meisten Korrekturen. Rot ist im Gesamtlauf nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule). Firmware-Build-Test: 17 von 17 Varianten. **Nicht geprüft:** Hardware, Browser, Windows. Firmware geändert (`Counter.cpp`, `AnalogPattern.cpp`, `mcp_can_nd.cpp`): einmal „Setup übertragen“.
+
+**Neue Punkte für die Checkliste:**
+- Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
+- Eine kleine MLL_pgf-Datei laden, während eine größere Tabelle offen ist. Unter den geladenen Zeilen bleiben keine alten Zeilen, Farben oder Symbole stehen.
+- Timeline Editor: Zeiten wie `2s`, `1,5 min` und `500` eingeben, speichern und neu öffnen. Die Zeiten stimmen in der Tabelle und beim Testen, eine Meldung erscheint nicht.
+- Timeline Editor: Ein Muster mit PF_SLOW und lange Zeiten exportieren und wieder importieren. Die Zeiten sind dieselben.
+- Multiplexer mit einzelnen LEDs (Single LEDs) und zwei Gruppen, mit Hardware: Die zweite Gruppe schließt direkt an die erste an, beim Ausschalten sind alle LEDs aus.
+- „Haus“ öffnen, Räume hinzufügen: Die Höchstzahl der beleuchteten Räume geht mit. Ein Mindestwert über dem Höchstwert wird gemeldet.
+- Parameterdialog mit Farbbalken, „An LED zeigen“, mit Hardware: Die LED zeigt die Farbe, nach dem Schließen arbeitet die LichtMaschine normal weiter.
+- Einstellungen sichern und auf einem anderen PC übernehmen: Enthält die ZIP-Datei Erweiterungen, erscheint ein Haken. Ohne Haken bleiben die Erweiterungen dieses PCs unverändert.
+- Zugzielanzeiger: einen Bahnhof exportieren und wieder einspielen. WLAN-Name und Passwort bleiben eingetragen.
+- Hardware Optionen öffnen, in der Suche nichts wählen und schließen. Das Board des Blatts bleibt gleich.
+- „Setup übertragen“ auf Nano, ESP32 und Pico, auch über WLAN, mit Hardware: Übertragen klappt wie bisher. Zähler mit Zeitablauf arbeiten auch nach mehreren Minuten richtig.
+- Mehr als 256 Eingänge mit Push-Button-Tastern (ESP32 oder Pico, mit Hardware): Die Taster schalten die richtigen Ausgänge.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.39 | Issues 516, 517, 530: Löschen und Verschieben mehrerer Zeilen trotz ausgeblendeter Zeilen, Laden leert die Datenblätter vorher, Selection.Rows und Match zählen ab 1 |
+| `ExcelAPI/headless_sheet.py` | 1.05 | Issue 506: Neu eingefügte Zeilen bleiben sichtbar, wenn andere Zeilen ausgeblendet sind |
+| `_web/forms/house.py` | 1.16 | Issue 514: Die Höchstzahl folgt wieder der Zahl der Räume, Mindestwerte über dem Höchstwert werden gemeldet |
+| `_web/forms/macro_params.py` | 1.33 | Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück |
+| `_web/forms/options.py` | 1.115 | Issue 522: Schließen und Suchen ändern das Board nur, wenn wirklich eines gewählt wurde |
+| `_web/main/quit.py` | 1.05 | Issue 531 (2.9): Herunterfahren und Neustart des Raspberry Pi erkennen auch Vorgänge in anderen Browserfenstern |
+| `_web/main/saving.py` | 1.08 | Issues 523, 524: Einstellungen übernehmen fragt, ob auch Erweiterungen übernommen werden |
+| `_web/main/update.py` | 1.06 | Issue 531 (2.5): Update anwenden fragt, wenn noch ein Vorgang läuft |
+| `_web/timeline2/pattern_timeline_editor_gui_v37.py` | 1.02 | Issue 533 (4.4): Goto-Text wird maskiert |
+| `_web/timeline_bridge.py` | 1.05 | Issue 530: Betriebsarten, die mit | verknüpft sind, werden erkannt |
+| `_web/timeline_editor.py` | 1.15 | Issues 510, 533 (4.4): Zeiten werden mit einer Einheit gespeichert, die auch die Tabelle versteht (s wird Sec, Minute wird Min), Goto-Text wird maskiert |
+| `_web/web_ansi.py` | 1.02 | Issue 536: Sprünge des Cursors sind begrenzt |
+| `_web/web_colorcheck.py` | 1.18 | Issue 537 (8.9): Keine negativen LED-Nummern |
+| `_web/web_dialogs.py` | 1.28 | Issue 537 (8.2): Angaben, die der eigene Vorgang nicht kennt, kommen aus dem gemeinsamen Bezug |
+| `_web/web_graph.py` | 1.21 | Issue 533 (4.10): Der Browser errät den Typ des Hintergrundbilds nicht |
+| `_web/web_log.py` | 1.30 | Issue 537: Die Einstellung „nie“ gilt auch nach einem Erfolg |
+| `_web/web_params.py` | 1.23 | Issue 513: Vorgaben von Schaltern und Auswahllisten werden richtig angezeigt |
+| `_web/web_settings_transfer.py` | 1.03 | Issues 523, 524: Der Namensanfang der Tabellen kommt nie aus der ZIP-Datei, Erweiterungen werden nur mit Haken übernommen |
+| `_web/web_update.py` | 1.22 | Issue 523: Pfade mit „..“ und absolute Pfade in der gespeicherten Dateiliste werden nie gelöscht |
+| `_web/web_usb_list.py` | 1.05 | Issue 537 (8.6): „Als Text kopieren“ geht auch ohne https |
+| `_web/web_z21.py` | 1.09 | Issue 530: Auch eine Rückmeldung mit neun Modulen wird aufgefüllt |
+| `_web/web_zugziel.py` | 1.03 | Issue 521: Beim Einspielen eines Bahnhofs bleiben WLAN-Zugang und Verbindungsdaten dieses Rechners erhalten |
+| `headless/headless_esp32_ota.py` | 1.36 | Issue 512: Eine veraltete Kopie der Bibliothek im Build-Ordner der WLAN-Firmware wird erneuert |
+| `headless/headless_extensions.py` | 1.07 | Issue 524: Namen eigener Erweiterungen werden auch beim Lesen der Datei geprüft, gelöscht wird nur im eigenen Ordner |
+| `headless/headless_graph_layout.py` | 1.08 | Issue 533 (4.10): Der Bildtyp des Hintergrundbilds wird aus dem Bild gelesen, nicht aus der Datei übernommen |
+| `headless/headless_pio.py` | 1.01 | Issue 512: refresh_library_copy vergleicht die kopierte Bibliothek MobaLedLib mit allen Unterordnern (aus M08_ARDUINO.py 1.90), auch für das Projekt der WLAN-Firmware |
+| `headless/headless_zugziel.py` | 1.05 | Issue 521: import_project ergänzt fehlende WLAN- und Verbindungsdaten aus dem vorhandenen Bahnhof |
+| `pattgen/M02_Main.py` | 1.01 | Issue 534 (5.3): Fehlermeldungen stürzen nicht mehr ab |
+| `pattgen/M04_Column_With.py` | 1.01 | Issue 530: Normale Spaltenbreite nimmt die Zahl der LEDs statt der Zeilennummer, leere Dauer in der ersten Spalte ohne Absturz |
+| `pattgen/M05_Goto_Gr_Calc_Height.py` | 1.01 | Issue 530: Die Höhe der Goto-Pfeile wird nicht mehr auf 0 oder 1 gerundet |
+| `pattgen/M06_Goto_Graph.py` | 1.01 | Issue 530: Goto-Pfeile über das letzte Feld hinaus stürzen nicht mehr ab, die Höhe der Pfeile wird unterschieden |
+| `pattgen/M08_Load_Sheet_Data.py` | 1.04 | Issue 520: Leere Felder in der Dauer-Zeile brechen das Laden nicht mehr ab, nach einem Fehler sind die Ereignisse wieder eingeschaltet |
+| `pattgen/M13_Goto_Act.py` | 1.02 | Issue 534 (5.3): Falsche Parameterzahl bei Counter führt zur Meldung statt zum Absturz |
+| `pattgen/M17_Import_a_Dec_Macro.py` | 1.04 | Issue 511: Zeiten mit /16 (PF_SLOW) kommen beim Import richtig an, Muster mit einem Zustand lassen sich importieren |
+| `proggen/M01_Gen_Release_Version.py` | 1.02 | Issue 518 (5.4): Suche der ersten sichtbaren Zeile ist begrenzt, Breite der Filterspalte |
+| `proggen/M06_Write_Header.py` | 1.49 | Issues 534 (5.3), 535 (6.5): Fehlermeldungen stürzen nicht mehr ab, CAN-Adressen nur bis 16383 |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.06 | Issue 534 (5.3): Falscher Typ in LED_to_Var führt zur Meldung statt zum Absturz |
+| `proggen/M06_Write_Header_SW.py` | 1.26 | Issues 507, 508 (Code-Review): Eingänge ab 256 bei Push-Button-Tastern, Prüfung der Variablennamen und Sound-Pins, Meldungen stürzen nicht mehr ab |
+| `proggen/M08_ARDUINO.py` | 1.91 | Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen |
+| `proggen/M09_Select_Macro.py` | 1.08 | Issue 533 (4.9): Text aus der Tabelle wird nicht mehr mit eval ausgewertet |
+| `proggen/M18_Save_Load.py` | 1.17 | Issue 518: Übernahme zwischen Selectrix und den anderen Protokollen verschiebt die Spalten richtig, Suche der ersten Zeile ist begrenzt |
+| `proggen/M18a_Load_PicoConfig.py` | 1.04 | Issue 518: DeleteElementAt und InsertElementAt liefern das Feld zurück |
+| `proggen/M20_PageEvents_a_Functions.py` | 1.24 | Issues 509, 530 (1.10): Erster Klick in eine LED-Spalte schaltet die Ereignisse nicht mehr ab, erster LED-Kanal bei mehreren Zeilen |
+| `proggen/M30_Tools.py` | 1.07 | Issue 518: DeleteElementAt und InsertElementAt liefern das geänderte Feld, SplitEx kürzt das Ergebnis und verträgt einen leeren Text |
+| `proggen/M38_Extensions.py` | 1.14 | Issue 534 (5.3): Meldung bei fehlerhafter Erweiterung stürzt nicht mehr ab, Issue 524: Name in der platformio.ini nur mit erlaubten Zeichen |
+| `proggen/M80_Create_Multiplexer.py` | 1.23 | Issue 528: Bei „Single LEDs“ beginnt jede weitere Gruppe direkt hinter der vorigen, das Ausschalt-Muster umfasst alle LEDs der Gruppe |
+| `test_codereview_717.py` | 1.00 | Neu: Korrekturen aus dem Code-Review vom 29.12. (Issues 506 bis 539), Version 7.17 |
+| `test_timeline_duration_input.py` | 1.02 | Issue 510: gespeichert wird eine Einheit, die auch die Tabelle versteht |
+| `vb2py/vbfunctions.py` | 1.02 | Issue 534: Val liest nan und inf nicht mehr als Zahl |
+| `libraries/MobaLedLib/src/Counter.cpp` | | 535: Zeitvergleich mit 16 Bit |
+| `libraries/MobaLedLib/src/AnalogPattern.cpp` | | 535: Startzustand auch bei ausgeschaltetem Eingang |
+| `libraries/MobaLedLib/src/mcp_can_nd.cpp` | | 535: höchstens 8 Datenbytes |
+| `csv/Languages.csv` | | drei neue Texte |
+| `install/BETATEST_Checkliste.md` | 5.05 | Punkte 786 bis 814 |
+| `install/ANLEITUNG_Installation.md` | 7.17 | Stand |
+| `webmobaledlib.py` | 7.17 | VERSION, REQUIRED_FILES, Druckansicht begrenzt die Zeilenbereiche |
+| `../wiki/webmobaledlib/pg_speichern.txt` | 1.17 | Erweiterungen beim Übernehmen der Einstellungen |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.55 | Stand 7.17 |
 
 ## 7.16 (2026-12-30): Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff)
 

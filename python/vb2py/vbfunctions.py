@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-10-21) - vbfunctions.py
+# Datei-Version: 1.02 (2026-12-30) - vbfunctions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           vbfunctions.py
 # Path:           vb2py/vbfunctions.py
-# Version:        1.01
-# Last Update:    2026-10-21
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 534: Val liest nan und inf nicht mehr als Zahl. Zeilen mit '# v1.02'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Replace wandelt Zahlen (und None) wie VBA in Zeichenketten um, statt mit TypeError abzubrechen (zum Beispiel Replace(Text, '#1#', MaxInput))
 # ----------------------------------------------------------------------------------------------
@@ -767,6 +768,9 @@ def Val(text):
     for idx in range(len(text)):
         try:
             best = float(text[:idx + 1])
+            if best != best or best in (float("inf"), float("-inf")):  # v1.02
+                best = 0  # v1.02
+                break  # v1.02
             if (best - int(best)) == 0:
                 best=int(best)
         except ValueError:

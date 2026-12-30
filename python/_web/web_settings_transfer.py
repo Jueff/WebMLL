@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - web_settings_transfer.py
+# Datei-Version: 1.03 (2026-12-30) - web_settings_transfer.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_settings_transfer.py
 # Path:           _web/web_settings_transfer.py
-# Version:        1.02
-# Last Update:    2026-12-28
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Issues 523, 524: Der Namensanfang der Tabellen kommt nie aus der ZIP-Datei, Erweiterungen werden nur mit Haken übernommen. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 432: scheitert die Übernahme, kommt der alte Stand vollständig zurück, der nächste Start versucht es erneut. Issue 435: OTA-Passwörter nur auf Wunsch in der ZIP, vorhandene bleiben. Zeilen mit '# v1.02'
 #   1.00  2026-11-19  Neu (Issue 29): Einstellungen und Daten auf einen anderen PC uebernehmen. export_zip packt die Dateien des Anwenders
 #                     aus dem Datenordner in eine ZIP, inspect_zip prueft sie, stage_import legt sie zur Uebernahme beim naechsten Start bereit,
@@ -144,6 +145,20 @@ def _merge_passwords(imported_path: str, local_path: str) -> None:  # v1.02
             json.dump(new, fh, indent=2, ensure_ascii=False)  # v1.02
 
 
+EXTENSIONS_FILE = "extensions.json"  # v1.03
+
+
+def _extensions(data: bytes, names: list) -> list:  # v1.03
+    """Namen der Erweiterungen, deren Code oder Adresse in der ZIP-Datei steht"""  # v1.03
+    found = {n.split("/")[1] for n in names if n.startswith("extensions/") and n.count("/") > 1}  # v1.03
+    if EXTENSIONS_FILE in names:  # v1.03
+        try:  # v1.03
+            with zipfile.ZipFile(io.BytesIO(data)) as z:  # v1.03
+                store = json.loads(z.read(EXTENSIONS_FILE).decode("utf-8"))  # v1.03
+            found |= {str(c["folder"]) for c in store.get("custom", [])}  # v1.03
+        except (ValueError, KeyError, TypeError, AttributeError):  # v1.03
+            found.add("?")  # v1.03
+    return sorted(found)  # v1.03
 def inspect_zip(data: bytes, table_prefix: str = "") -> dict:
     """Prueft die ZIP und gibt das Manifest zurueck (ValueError mit verstaendlicher Meldung, wenn sie nicht passt)."""
     try:
@@ -166,18 +181,22 @@ def inspect_zip(data: bytes, table_prefix: str = "") -> dict:
                 continue
             if not _safe_name(info.filename):
                 raise ValueError("Die ZIP-Datei enthält einen unzulässigen Dateinamen: " + info.filename)
-            if not _allowed(info.filename, manifest.get("table_prefix") or table_prefix, True):
+            # if not _allowed(info.filename, manifest.get("table_prefix") or table_prefix, True):  # v1.03 (entfallen)
+            if not _allowed(info.filename, table_prefix, True):  # v1.03
                 raise ValueError("Die ZIP-Datei enthält eine unerwartete Datei: " + info.filename)
             total += info.file_size
         if total > MAX_TOTAL:
             raise ValueError("Die ZIP-Datei ist zu groß.")
+    manifest["extensions"] = _extensions(data, names)  # v1.03
     manifest["count"] = len([n for n in names if not n.endswith("/") and n != MANIFEST])
     return manifest
 
 
-def stage_import(data: bytes, data_dir: str, with_tables: bool) -> int:
+# def stage_import(data: bytes, data_dir: str, with_tables: bool) -> int:  # v1.03 (entfallen)
+def stage_import(data: bytes, data_dir: str, with_tables: bool, table_prefix: str = "", with_extensions: bool = False) -> int:  # v1.03
     """Entpackt die ZIP in den Ordner der Uebernahme beim naechsten Start. Rueckgabe: Anzahl Dateien."""
-    manifest = inspect_zip(data)
+    # manifest = inspect_zip(data)  # v1.03 (entfallen)
+    manifest = inspect_zip(data, table_prefix)  # v1.03
     pending = os.path.join(data_dir, PENDING_DIR)
     shutil.rmtree(pending, ignore_errors=True)
     os.makedirs(pending, exist_ok=True)
@@ -187,8 +206,11 @@ def stage_import(data: bytes, data_dir: str, with_tables: bool) -> int:
             if info.is_dir():
                 continue
             name = info.filename
-            if name != MANIFEST and not _allowed(name, manifest.get("table_prefix", ""), with_tables):
+            # if name != MANIFEST and not _allowed(name, manifest.get("table_prefix", ""), with_tables):  # v1.03 (entfallen)
+            if name != MANIFEST and not _allowed(name, table_prefix, with_tables):  # v1.03
                 continue
+            if manifest["extensions"] and not with_extensions and (name == EXTENSIONS_FILE or name.startswith("extensions/")):  # v1.03
+                continue  # fremder Code nur mit Zustimmung (Issue 524)  # v1.03
             target = os.path.join(pending, name)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with z.open(info) as src, open(target, "wb") as dst:

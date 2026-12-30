@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-29) - web_dialogs.py
+# Datei-Version: 1.28 (2026-12-30) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.27
-# Last Update:    2026-12-29
+# Version:        1.28
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-30  Issue 537 (8.2): Angaben, die der eigene Vorgang nicht kennt, kommen aus dem gemeinsamen Bezug. Zeilen mit '# v1.28'
 #   1.27  2026-12-27  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter. Es wartet nicht auf die Oberfläche (show_busy mit wait=False), sonst könnten sich Prüfung und Oberfläche gegenseitig blockieren. Zeilen mit '# v1.27'
 #   1.26  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang (set_bridge, clear_bridge), Dialoge erscheinen immer im Fenster ihres Vorgangs. Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
@@ -87,7 +88,8 @@ class _Bridge(dict):  # v1.26
 
     def get(self, key, default=None):  # v1.26
         own = _own_bridge.get()  # v1.26
-        return own.get(key, default) if own is not None else dict.get(self, key, default)  # v1.26
+        # return own.get(key, default) if own is not None else dict.get(self, key, default)  # v1.26  # v1.28 (entfallen)
+        return own.get(key, default) if own is not None and key in own else dict.get(self, key, default)  # v1.26  # v1.28
 
 
 _bridge = _Bridge(loop=None, client=None)  # v1.26

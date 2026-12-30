@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-24) - web_z21.py
+# Datei-Version: 1.09 (2026-12-30) - web_z21.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_z21.py
 # Path:           _web/web_z21.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-30  Issue 530: Auch eine Rückmeldung mit neun Modulen wird aufgefüllt. Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter Z21 Simulator (mlpyproggen/Z21MonitorPage.py ohne Tk), Phase 1: Z21-Protokoll ueber UDP 21105 mit einem Arduino (Start, Stop, Taster-Adressen, Protokollfenster)
@@ -165,7 +166,8 @@ class Z21Core:
         data = bytearray(1)
         data[0] = groupidx
         data.extend(send_data)
-        if len(data) < 10:
+        # if len(data) < 10:  # v1.09 (entfallen)
+        if len(data) < 11:  # v1.09
             data.extend(empty[len(data):11])
         clients = [only_client] if only_client is not None else list(self.client_RMBUS_GETDATA_dict.keys())  # v1.01
         for info_client in clients:  # v1.01

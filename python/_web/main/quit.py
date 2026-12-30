@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-28) - quit.py
+# Datei-Version: 1.05 (2026-12-30) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.04
-# Last Update:    2026-12-28
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 531 (2.9): Herunterfahren und Neustart des Raspberry Pi erkennen auch Vorgänge in anderen Browserfenstern. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Issues 423 und 445: Rückfrage, wenn beim Beenden noch ein Vorgang läuft. Trennen und Speichern laufen neben der Oberfläche. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 452: Text im Dialog „Programm beenden?“ ohne „Tk-Version“. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 416: nach einem gescheiterten Speichern fragt das nächste Beenden. Zeilen mit '# v1.02'
@@ -151,9 +152,11 @@ class Quit:
         "sudo systemctl poweroff|reboot". Vorher wird geprueft, dass sudo das ohne Passwort erlaubt, damit das Programm nicht beendet
         wird und der Rechner dann doch weiterlaeuft."""
         action, what = ("reboot", "neu starten") if reboot else ("poweroff", "herunterfahren")
-        if self.page.state["busy"]:
-            ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
-            return
+        # if self.page.state["busy"]:  # v1.05 (entfallen)
+            # ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")  # v1.05 (entfallen)
+            # return  # v1.05 (entfallen)
+        if not await self.may_interrupt():  # v1.05
+            return  # v1.05
         if not await run.io_bound(sudo_allows, action):
             ui.notify(tr("Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", what=what, action=action), type="negative", timeout=15000)  # v2.16
             return

@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.07 (2026-12-29) - M09_Select_Macro.py
+# Datei-Version: 1.08 (2026-12-30) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.07
-# Last Update:    2026-12-29
+# Version:        1.08
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-30  Issue 533 (4.9): Text aus der Tabelle wird nicht mehr mit eval ausgewertet. Zeilen mit '# v1.08'
 #   1.07  2026-12-29  Find_Macro_in_Lib_Macros_Sheet liest die Zellen direkt: Laden einer .MLL_pgf und Erzeugen der Kopfdatei schneller. Zeilen mit '# v1.07'
 #   1.06  2026-12-27  Issue 332: Parameter CV_Adress und CV_used (Patch zum WLAN-Pico) entfernt
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/ (macro_tree, macro_params, house, servo_anim, led_color_anim); Zweige LEDAnim und MultiLEDColorAnim entfernt (diese Makros gibt es nicht)
@@ -73,6 +74,7 @@ from vb2py.vbconstants import *
 
 # fromx ExcelAPI.X02_Workbook import *
 
+import re  # v1.08
 import proggen.M02_Public as M02
 #import proggen.M03_Dialog as M03
 #import proggen.M06_Write_Header as M06
@@ -348,7 +350,12 @@ def Get_InCh_Number_w_Err_Msg(Arg):
     #----------------------------------------------------------------------
     Nr = 0
     # VB2PY (UntranslatedCode) On Error GoTo ErrMsg
-    Nr = P01.val(Replace(Arg, '#InCh', '0')) #*HL
+    # Nr = P01.val(Replace(Arg, '#InCh', '0')) #*HL  # v1.08 (entfallen)
+    text = str(Replace(Arg, '#InCh', '0'))  # v1.08
+    if re.fullmatch(r'\s*\d+(\s*[+-]\s*\d+)*\s*', text):  # nur eine Summe aus Zahlen, kein eval (Issue 533)  # v1.08
+        Nr = sum(int(re.sub(r'\s', '', part)) for part in re.findall(r'[+-]?\s*\d+', text))  # v1.08
+    else:  # v1.08
+        Nr = -1  # v1.08
     # VB2PY (UntranslatedCode) On Error GoTo 0
     if Nr < 0:
         # VB2PY (UntranslatedCode) GoTo ErrMsg
@@ -394,7 +401,7 @@ def __Get_Number_of_used_InCh_in_Par(Statement, Mode):
                 Nr = Get_InCh_Number_w_Err_Msg(Arg)
                 ## VB2PY (CheckDirective) VB directive took path 1 on 0
                 # VB2PY (UntranslatedCode) On Error GoTo ErrMsg
-                Nr = eval(Replace(Arg, '#InCh', '0'))
+                # Nr = eval(Replace(Arg, '#InCh', '0'))  # v1.08 (entfallen)
                 # VB2PY (UntranslatedCode) On Error GoTo 0
                 if Nr < 0:
                     # VB2PY (UntranslatedCode) GoTo ErrMsg

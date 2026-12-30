@@ -1,12 +1,13 @@
-# Datei-Version: 1.114 (2026-12-29) - options.py
+# Datei-Version: 1.115 (2026-12-30) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.114
-# Last Update:    2026-12-29
+# Version:        1.115
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.115  2026-12-30  Issue 522: Schließen und Suchen ändern das Board nur, wenn wirklich eines gewählt wurde. Zeilen mit '# v1.115'
 #   1.114  2026-12-29  Pico: Während die Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window). Zeilen mit '# v1.114'
 #   1.113  2026-12-29  Issue 480: Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster Firmware installieren statt im Reiter WLAN (OTA). Zeilen mit '# v1.113'
 #   1.112  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
@@ -38,10 +39,6 @@
 #                     Arduino (_web_has_protocol, protocol_ok). Zeilen mit '# v1.86'
 #   1.85  2026-11-28  Neu auf Modulebene: sheet_device_key (Lichtmaschine eines Blattes) und device_image (Bild einer Lichtmaschine), auch fuer die Geraeteauswahl
 #                     (web_form_comport 1.55). Zeilen mit '# v1.85'
-#   1.84  2026-11-27  Reiter Lichtmaschine folgt der gewaehlten Lichtmaschine (auch bei gleicher Plattform, zum Beispiel Pico Zero -> MoLLi, Classic -> Mini): Bild aus devices.image
-#                     (fehlt es oder die Datei: leere Flaeche gleicher Groesse; feste Flaeche 15 x 11,25 rem, Bild eingepasst), Protokolle aus devices.protocols (ohne Eintrag in
-#                     devices wie bisher die Plattform). Die plattformabhaengigen Einstellungen (Schnelles Update, Display) folgen wie bisher dem Board des Blattes, das beim
-#                     Wechsel umgestellt und danach neu gelesen wird. Zeilen mit '# v1.84'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -846,12 +843,16 @@ class CUserForm_Options:
     def __Close_Button_Click(self):
         self.Hide()
         board=self.radiobutton_to_board()
-        self.Change_Board(True, board)
+        # self.Change_Board(True, board)  # v1.115 (entfallen)
+        if board != "dummy":  # nichts gewählt: Board des Blattes nicht überschreiben  # v1.115
+            self.Change_Board(True, board)  # v1.115
 
     def __Detect_LED_Port_Button_Click(self):
         self.Hide()
         board=self.radiobutton_to_board()
-        self.Change_Board(True, board)
+        # self.Change_Board(True, board)  # v1.115 (entfallen)
+        if board != "dummy":  # v1.115
+            self.Change_Board(True, board)  # v1.115
         M07.Detect_Com_Port_and_Save_Result(False)
         self.Show()
 

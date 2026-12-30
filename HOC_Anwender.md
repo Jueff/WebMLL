@@ -1,9 +1,29 @@
-Datei-Version: 1.316 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.16
+Datei-Version: 1.317 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.17
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.17 (2026-12-30): Korrekturen aus einer Durchsicht des Programmcodes
+
+Neue Funktionen:
+- „Einstellungen übernehmen“ fragt, ob auch die Erweiterungen aus der ZIP-Datei übernommen werden sollen. Sie enthalten fremden Code für die LichtMaschine.
+- „Update“ fragt nach, wenn noch ein Vorgang läuft, zum Beispiel das Hochladen.
+
+Korrekturen:
+- Tabelle: Sind Zeilen ausgeblendet, bleiben neu eingefügte Zeilen sichtbar. Beim Löschen und Verschieben sind genau die markierten Zeilen betroffen.
+- Tabelle: Nach dem Laden einer kleineren Datei bleiben keine alten Zeilen, Farben und Symbole mehr stehen.
+- Timeline Editor: Zeiten wie „2s“ oder „1 Minute“ gelten jetzt auch in der Tabelle. Beim Importieren von Mustern mit langen Zeiten stimmen die Zeiten.
+- Multiplexer mit einzelnen LEDs: Weitere Gruppen beginnen an der richtigen LED, und beim Ausschalten gehen alle LEDs aus.
+- Haus: Die Höchstzahl folgt wieder der Zahl der Räume. Ein Mindestwert über dem Höchstwert wird gemeldet.
+- Parametereingabe: „An LED zeigen“ zeigt die Farbe an der LED und schaltet danach zurück.
+- Zugzielanzeiger: Beim Einspielen eines Bahnhofs bleiben WLAN-Name und Passwort erhalten.
+- Hardware Optionen: Das Schließen ohne Auswahl ändert das Board nicht mehr.
+- ESP32 und Pico: Push-Button-Taster arbeiten auch mit mehr als 256 Eingängen richtig.
+- Zähler mit Zeitablauf arbeiten auf ESP32 und Pico dauerhaft richtig. Bitte einmal „Setup übertragen“.
+- Mehrere Fehlermeldungen, die bisher zu einem Absturz führten, erscheinen jetzt.
+- Einstellungen, Erweiterungen und Updates können keine Dateien außerhalb des Programms mehr ändern oder löschen.
 
 ## Version 7.16 (2026-12-30): Sicherer übertragen, schneller laden
 

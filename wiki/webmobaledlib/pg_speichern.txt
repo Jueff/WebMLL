@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.16 (2026-12-28), gilt für Version 7.06//
+//Seitenstand 1.17 (2026-12-30), gilt für Version 7.17//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -72,6 +72,8 @@ Du hast MobaLedLib Studio auf zwei PCs, zum Beispiel im Büro und an der Anlage?
 **Was enthalten ist:** die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten.
 
 **OTA-Passwörter** der LichtMaschinen kommen seit 7.06 nur mit, wenn du den Haken //OTA-Passwörter der LichtMaschinen mitnehmen// setzt. Sie stehen dann **lesbar** in der ZIP-Datei: Gib diese Datei nicht weiter. Ohne Haken bleiben Passwörter erhalten, die es auf dem anderen PC schon gibt, neue trägst du dort einmal ein.
+
+**Erweiterungen** enthalten fremden Code für die LichtMaschine. Seit 7.17 zeigt das Fenster beim Übernehmen ihre Namen mit einem **Haken**. Ohne Haken bleiben die Erweiterungen auf diesem PC, wie sie sind. Setze ihn nur, wenn die ZIP-Datei von **dir** oder aus einer **vertrauenswürdigen Quelle** stammt.
 
 **Was nicht enthalten ist:** das Passwort der Oberfläche und der Zugriff aus dem Netz, die Protokolle und der **USB-Anschluss**. Sie gehören zum jeweiligen PC. Wähle den USB-Anschluss und das Board am anderen PC einmal neu, am einfachsten mit //Board und USB Port erkennen//.
 

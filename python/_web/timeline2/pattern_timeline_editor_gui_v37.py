@@ -1,17 +1,19 @@
-# Datei-Version: 1.01 (2026-12-24) - pattern_timeline_editor_gui_v37.py
+# Datei-Version: 1.02 (2026-12-30) - pattern_timeline_editor_gui_v37.py
 # ----------------------------------------------------------------------------------------------
 # Name:           pattern_timeline_editor_gui_v37.py
 # Path:           _web/timeline2/pattern_timeline_editor_gui_v37.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 533 (4.4): Goto-Text wird maskiert. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-12-05  Neue Implementierung des Timeline Editors (Stand v37, TimelineEditor_v37_komplett.zip) zum Testen als Reiter Timeline Editor2 uebernommen.
 #                     Aenderungen gegenueber der ZIP: Importe relativ (Paket _web.timeline2), CSS als _CSS, Aufbau der Oberflaeche in build() statt beim Import,
 #                     ui.run entfallen (die Seite /timeline2 meldet web_timeline2 an). Zeilen mit '# v1.00'
 # ----------------------------------------------------------------------------------------------
+import html  # v1.02
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 from typing import List
@@ -751,7 +753,8 @@ def timeline():
                 ui.label('Startpunkte').classes('cell rowlabel goto-label').style('grid-column:span 2')
                 for i,s in enumerate(p.steps):
                     with ui.element('div').classes('cell goto-space') as goto_cell:
-                        ui.html(goto_visual_html(i) if p.graphic else f'<div class="goto-raw">{s.goto or ""}</div>',sanitize=False)
+                        # ui.html(goto_visual_html(i) if p.graphic else f'<div class="goto-raw">{s.goto or ""}</div>',sanitize=False)  # v1.02 (entfallen)
+                        ui.html(goto_visual_html(i) if p.graphic else f'<div class="goto-raw">{html.escape(str(s.goto or ""))}</div>',sanitize=False)  # v1.02
                         goto_input=ui.input(value=s.goto).props('dense borderless').classes('goto-editor')
                         def store_goto(j=i, field=goto_input):
                             p.steps[j].goto=str(field.value or '').strip().upper()
