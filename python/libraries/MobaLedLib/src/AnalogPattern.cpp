@@ -28,6 +28,12 @@
 
 
 
+ Changes:
+ v7.31  Issue 535: A Goto pattern doesn't touch the LEDs if no state is selected (value without "S" mark),
+        the Goto table is not read for an inactive state. Before, data behind the pattern was read from the FLASH.
+        PM_PINGPONG is ignored with more than 128 states because bit 7 of the state stores the direction.
+        Removed the commented out limitation of the state in the Goto handling.
+
  Tests:
  - Maximale Zeit eines Abschnitts 65535         O.K.
 
@@ -487,7 +493,8 @@ void MobaLedLib_C::Proc_AnalogPattern(uint8_t TimeCnt, bool AnalogMode)         
         case PM_SEQUENZ_STOP:                              // fall through, no break // Flankengetriggerter einmalige Sequenz. Bei neuer Flanke wird mit State 0 begonnen. Beim auschalten wird sofort abgebrochen  26.10.18:
         case PM_SEQUENZ_W_RESTART:                     Run2endAndWait = true; break; // Flankengetriggerter einmalige Sequenz. Bei neuer Flanke wird mit State 0 begonnen
         case PM_SEQUENZ_NO_RESTART: Retrigger = false; Run2endAndWait = true; break; // Flankengetriggerter einmalige Sequenz. Kein Neustart waehrend der Laufzeit
-        case PM_PINGPONG:           PingPong = true;
+        case PM_PINGPONG:           if (LastState > 127) break; // Bit 7 of the state is the direction => play forward and restart      // v7.31
+                                    PingPong = true;
                                     if (dp->State != PT_INACTIVE)
                                        {
                                        Reverse = dp->State & 0x80;
@@ -520,12 +527,12 @@ void MobaLedLib_C::Proc_AnalogPattern(uint8_t TimeCnt, bool AnalogMode)         
 					                                    uint8_t val = (!ActualVar_p->Changed && Initialize) ? 0 : ActualVar_p->Val;                   // 18.12.21 goto pattern init to 0 by default. But also Changed may be set to true
                                                                                                                                             // while Initialize in case the last state is set by EEPROM stored status
 				                                      dp->State = Find_GotoState(val, START_BIT, GotoTable_p, LastState);                           
-				                                      //if (dp->State > LastState) { dp->State = LastState; Dprintf("Goto state not found => Goto LastState\n");}
 				                                      }
 				                                   }
 				                                else 
                                            { if (!Initialize) Dprintf("Error: New_Local_Var() not called before the GotoMode is used in pattern function\n"); 
                                            }
+                                   if (dp->State == PT_INACTIVE) return; // No state selected => don't read behind the pattern, don't change the LEDs  // v7.31
   				                              }
    				                           else
  				                                {
@@ -644,7 +651,7 @@ void MobaLedLib_C::Proc_AnalogPattern(uint8_t TimeCnt, bool AnalogMode)         
         if (AnalogMode) dp->Start_t = Timer;
 
         bool Jump = false;                                                                                    // 10.11.18:
-        if (GotoMode)
+        if (GotoMode && dp->State != PT_INACTIVE) // There is no Goto table entry for the inactive state            // v7.31
              {
              #pragma GCC diagnostic push                                                                      // 17.11.20:  Disable warning "GotoTable_p uninitialized..."
              #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
