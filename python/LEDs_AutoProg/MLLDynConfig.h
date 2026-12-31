@@ -1,5 +1,6 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.14 (2026-12-31, Jürgen Winkler): Hinweise: fake_geraete.py bildet CRC, Kopf- und Parameterprüfung nach und muss bei Änderungen nachgezogen werden. Zeilen mit '// v1.14'.
 // Version 1.13 (2026-12-27, Jürgen Winkler): Issue 324: vor dem Neustart nach dem Laden der Konfiguration werden vorgemerkte Zustände geschrieben (persistence.h). Zeilen mit '// v1.13'.
 // Version 1.12 (2026-12-27, Jürgen Winkler): Dateiformat 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '// v6.89'. Entfallen: MLL_CFG_VERSION 9.
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
@@ -150,6 +151,7 @@ MobaLedLib_C* pMobaLedLib;
 #define MLL_L2V_COUNT         (mllDyn.l2vLen / sizeof(LED2Var_Tab_T))
 
 //-----------------------------------------------------------------
+// v1.14: fake_geraete.py bildet die CRC eigenständig nach: bei Änderungen dort nachziehen.
 static uint32_t MllCrc32(uint32_t crc, const uint8_t *data, size_t len)
 //-----------------------------------------------------------------
 {
@@ -193,6 +195,7 @@ static size_t MllFsFreeBytes()
 }
 
 //-------------------------------------------------------------
+// v1.14: Prüfung in fake_geraete.py nachgebildet (cfg_kopf_ok, CRC und Kopf-Aufbau): bei Änderungen dort nachziehen.
 static bool MllCfgParseHeader(const uint8_t *h, size_t fileSize, uint32_t *len /*[MLL_CFG_PARTS]*/, uint16_t *ramLen, uint32_t *crc)
 //-------------------------------------------------------------
 // Prueft Kennung, Version, Laengen und vor allem die Signatur: Eine Datei, die fuer eine andere Firmware erzeugt wurde, wird nie benutzt.
@@ -209,6 +212,7 @@ static bool MllCfgParseHeader(const uint8_t *h, size_t fileSize, uint32_t *len /
 }
 
 //-------------------------
+// v1.14: Prüfung in fake_geraete.py nachgebildet (cfg_parameter_ok): bei Änderungen dort nachziehen.
 static bool MllParseParams(const uint8_t *p, uint32_t len)                                                       // v1.02
 //-------------------------
 // Abschnitt Parameter lesen (Aufbau siehe oben). Bei einem Fehler bleiben die Vorgabewerte (keine LEDs).

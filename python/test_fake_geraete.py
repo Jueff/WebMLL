@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - test_fake_geraete.py
+# Datei-Version: 1.04 (2026-12-31) - test_fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_geraete.py
 # Path:           test_fake_geraete.py
-# Version:        1.03
-# Last Update:    2026-12-30
+# Version:        1.04
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-31  Issue 539 (N10.1, N10.2): eigene Prüfungen der Konfiguration, Zustand ohne Konfiguration, '~' mitten in der Zeile und ohne Zeilenende
 #   1.03  2026-12-30  Farbtest, DCC, Rückmeldung, rechter Arduino, Anschlussfehler, RTS-Reset und Pico-Neustart; nach '#?' folgt '#X' wie bei webMLL, ein zweites Öffnen wird abgelehnt
 #   1.02  2026-12-29  ESP32: Partitionstabelle im Flash und Lesen mit esptool (READ_FLASH)
 #   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
@@ -14,6 +15,7 @@
 # ----------------------------------------------------------------------------------------------
 """Nano (STK500 und LEDs_AutoProg), ESP32, ESP32-S3 und Pico: es laufen die echten Funktionen von M07 und M07_COM_Port_New und der echte esptool, nur der Anschluss ist
 nachgebildet. Keine Hardware. Die Geräte, Firmwarestände und Störungen prüft test_fake_firmware.py."""
+import re
 import contextlib
 import hashlib
 import io
@@ -659,8 +661,95 @@ class LernenMitSchnellemUpdate(LernTest):
 
 
 def _blob(sig):
-    """Konfigurationsdatei mit dieser Signatur im Kopf, 144 Bytes, Inhalt beliebig."""
-    return DC.BLOB_HEADER.pack(DC.BLOB_MAGIC, *[0] * 10, sig.encode("ascii")) + bytes(92)
+    """Ladbare Konfigurationsdatei mit dieser Signatur im Kopf, 144 Bytes."""
+    params = DC.pack_params(dict(leds_per_channel=",1", start_msg="LEDs_AutoProg"))  # v1.04
+    return DC.pack_blob(bytes(144 - DC.BLOB_HEADER.size - len(params)), b"", b"", b"", b"", 0, sig, params)  # v1.04
+
+
+class KonfigurationPruefung(unittest.TestCase):  # v1.04
+    """Das Fake prüft die Konfiguration selbst (N10.1) und meldet ohne ladbare Konfiguration 'no configuration' (N10.2)."""
+
+    SIG = "29a3ad0465bc492a"
+    OHNE = "#?LEDs_AutoProg: no configuration,0\r\n"
+
+    def geraet(self, **kwargs):
+        self.zeit = 1000.0
+        dev = FG.FakeDevice("esp32", clock=lambda: self.zeit, sig=self.SIG, **kwargs)
+        dev.nimm()
+        return dev
+
+    def frage(self, dev, befehl, ende=b"\n"):
+        dev.receive(befehl.encode("ascii") + ende, 115200)
+        return dev.nimm().decode("ascii", errors="replace")
+
+    def warte(self, dev, sekunden):
+        self.zeit += sekunden
+        dev.takt()
+        return dev.nimm().decode("ascii", errors="replace")
+
+    def uebertrage(self, dev, datei):
+        self.frage(dev, "~MLLCFG BEGIN %d %08x" % (len(datei), zlib.crc32(datei)))
+        for pos in range(0, len(datei), 100):
+            self.frage(dev, "~MLLCFG DATA %d %s" % (pos, datei[pos:pos + 100].hex()))
+        return self.frage(dev, "~MLLCFG END")
+
+    def test_eigene_werte_wie_in_der_firmware(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "LEDs_AutoProg", "MLLDynConfig.h"), encoding="utf-8") as f:
+            h = f.read()
+        self.assertEqual(int(re.search(r"#define MLL_CFG_VERSION\s+(\d+)", h).group(1)), FG.CFG_VERSION)
+        self.assertIn('mllStartMsgTxt = "%s"' % FG.OHNE_KONFIGURATION, h)
+
+    def test_kaputter_kopf_wird_bei_end_abgelehnt(self):
+        gut = _blob(self.SIG)
+        dev = self.geraet()
+        vorher = dev.cfg_store
+        for name, datei in (("Kennung", b"XXXX" + gut[4:]), ("Version", gut[:4] + b"\x63" + gut[5:]), ("Summe der Längen", gut + b"\0")):
+            self.assertIn("MLLERR invalid configuration data", self.uebertrage(dev, datei), name)
+            self.assertEqual(dev.cfg_store, vorher, name)
+
+    def test_kaputter_inhalt_wird_gespeichert_aber_nicht_geladen(self):
+        gut = _blob(self.SIG)
+        falsche_crc = gut[:-1] + bytes([gut[-1] ^ 1])
+        kaputte_parameter = DC.pack_blob(b"\1", b"", b"", b"", b"", 0, self.SIG, b"\0" * 7)
+        for name, datei in (("CRC", falsche_crc), ("Parameter", kaputte_parameter)):
+            dev = self.geraet()
+            self.assertIn("~MLLCFG OK", self.uebertrage(dev, datei), name)
+            self.assertIn("no configuration", self.warte(dev, FG.ANLAUF), name)
+            self.assertIn("cfg=00000000 valid=0", self.frage(dev, "~MLLCFG INFO"), name)
+
+    def test_standard_hat_eine_gueltige_konfiguration(self):
+        dev = self.geraet()
+        self.assertIn("valid=1", self.frage(dev, "~MLLCFG INFO"))
+        self.assertTrue(self.frage(dev, "#?").endswith(",20,1\r\n"))
+
+    def test_ohne_konfiguration(self):
+        self.zeit = 1000.0
+        dev = FG.FakeDevice("esp32", clock=lambda: self.zeit, sig=self.SIG, konfiguriert=False)
+        self.assertIn(b"\nLEDs_AutoProg: no configuration\r\n", dev.nimm())
+        self.assertIn("cfg=00000000 valid=0", self.frage(dev, "~MLLCFG INFO"))
+        self.assertIn("type=LICHTMASCHINE", self.frage(dev, "~MLLINFO"))
+        self.assertEqual(self.frage(dev, "#?"), self.OHNE)
+        self.frage(dev, "#L0 ff 0 0 5")
+        self.assertEqual(dev.farben, {})                              # NUM_LEDS ist 0
+        self.frage(dev, "#X")
+        self.assertIn("~MLLCFG OK", self.uebertrage(dev, _blob(self.SIG)))
+        self.warte(dev, FG.ANLAUF)
+        self.assertIn("Ver 3: ESP32", self.frage(dev, "#?"))
+
+    def test_tilde_mitten_in_der_zeile(self):
+        dev = self.geraet()
+        self.assertIn("type=LICHTMASCHINE", self.frage(dev, "xx~MLLINFO"))
+        self.assertEqual(self.frage(dev, "@   1 00", b""), "")
+        self.assertIn("type=LICHTMASCHINE", self.frage(dev, "~MLLINFO"))
+        self.frage(dev, " 01")                                        # die angefangene DCC-Zeile geht weiter
+        self.assertEqual(dev.dcc, [(1, 0, 1)])
+
+    def test_tilde_zeile_ohne_ende_verfaellt_nach_einer_sekunde(self):
+        dev = self.geraet()
+        self.assertEqual(self.frage(dev, "~MLLINFO", b""), "")
+        self.assertEqual(self.warte(dev, 0.9), "")
+        self.assertEqual(self.warte(dev, 0.2), "~MLLERR line\r\n")
+        self.assertIn("type=LICHTMASCHINE", self.frage(dev, "~MLLINFO"))
 
 
 class KonfigurationUebertragung(unittest.TestCase):
@@ -686,7 +775,7 @@ class KonfigurationUebertragung(unittest.TestCase):
 
     def test_uebertragung_ohne_fehler(self):
         link = self._link()
-        self.assertEqual(DC.query_info(link, 5.0)["cfg"], "00000000")
+        self.assertEqual(DC.query_info(link, 5.0)["cfg"], "%08x" % DC.blob_crc(self.bus.devices["COM41"].vorgabe))  # v1.04
         DC.send_blob(link, self.blob)
         link.ser.close()                           # v1.03
         info = DC.query_info(self._link(), 5.0)
@@ -697,7 +786,8 @@ class KonfigurationUebertragung(unittest.TestCase):
     def test_falsche_signatur_wird_abgelehnt(self):
         with self.assertRaises(DC.DynConfigError):
             DC.send_blob(self._link(), _blob("0" * DC.SIG_LEN), attempts=1)
-        self.assertIsNone(self.bus.devices["COM41"].cfg_store)
+        dev = self.bus.devices["COM41"]
+        self.assertEqual(dev.cfg_store, dev.vorgabe)  # v1.04: die vorhandene Konfiguration bleibt
 
 
 class FirmwareTreue(unittest.TestCase):
@@ -720,7 +810,7 @@ class FirmwareTreue(unittest.TestCase):
         dev = self._dev()
         self.assertEqual(self._frage(dev, "~MLLINFO "), "~MLLERR cmd\r\n")  # MllAdminReceive: strcmp, kein Trimmen
         self.assertEqual(self._frage(dev, "~mllinfo"), "~MLLERR cmd\r\n")
-        self.assertEqual(self._frage(dev, " ~MLLINFO"), "")                  # beginnt nicht mit '~': gehoert der LED-Steuerung
+        self.assertTrue(self._frage(dev, " ~MLLINFO").startswith("~MLLINFO "))   # '~' beginnt auch mitten in der Zeile (MllAdminReceive je Zeichen)  # v1.04
         self.assertEqual(self._frage(dev, "~MLLCFG"), "~MLLERR cmd\r\n")     # 'MLLCFG ' mit Leerzeichen
         self.assertEqual(self._frage(dev, "~MLLCFG GIBTESNICHT"), "~MLLERR MLLCFG\r\n")
 
