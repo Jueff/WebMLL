@@ -19,7 +19,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Hinweis.** Nach dem Wiedereinschalten über Enable bleibt ein Goto-Muster aus, bis sich der Goto-Wert ändert. Vorher zeigte es an dieser Stelle zufällige Werte.
 
-**Prüfung.** `test_analogpattern_goto.py` führt die echte Datei mit g++ aus, die Simulator-Tests sind grün. Jueff hat 15 Muster auf einem Pico mit altem und neuem Stand verglichen: gleich bis auf die beiden behobenen Fälle. **Nicht geprüft:** LEDs an Hardware, Nano, ESP32, die neue DLL unter Windows, `test_firmware_build.py`.
+**Prüfung.** `test_analogpattern_goto.py` führt die echte Datei mit g++ aus, die Simulator-Tests sind grün. Jueff hat 15 Muster auf einem Pico mit altem und neuem Stand verglichen: gleich bis auf die beiden behobenen Fälle. `test_firmware_build.py` im Container: 17 von 17 Varianten übersetzt (Nano, Pico, ESP32, ESP32-S3), das schließt 7.33 ein. **Nicht geprüft:** LEDs an Hardware, die neue DLL unter Windows.
 
 **Neue Punkte für die Checkliste:** 871 bis 873, schon eingetragen.
 
