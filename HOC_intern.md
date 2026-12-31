@@ -1,5 +1,5 @@
-Datei-Version: 1.342 (2026-12-31) - HOC_intern.md
-Stand: Version 7.32
+Datei-Version: 1.343 (2026-12-31) - HOC_intern.md
+Stand: Version 7.33
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,31 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.33 (2026-12-31): Pico Zero und MoLLi identifizieren
+
+**Anlass.** Pull Request 586 von Jueff. Die MoLLi hat keine Mainboard LEDs. Beim Auswählen des COM-Ports blinkte die Firmware dort mit den Pins 11 bis 13 ins Leere.
+
+**Umsetzung.** In `csv/Lichtmaschinen_prop.json` steht je Pico Gerät, welche LED-Kanäle eine RGB-LED auf der Platine haben (`identLedChannels`: Pico Zero 6, MoLLi 0 und 6) und ob es Mainboard LEDs gibt (`mainboardLeds`). Der Programm Generator schreibt daraus `MLL_IDENT_LED_CHANNELS` (mit Konfigurationsdatei) oder `MLL_IDENT_LED_OFFSETS` (ohne) und `MLL_IDENT_NO_MAINBOARD_LEDS` in die Kopfdatei. Ein unbenutzter Kanal 6 bekommt wie Kanal 7 beim ESP32 eine immer ausgeschaltete LED. Ist im Blatt kein Pico Gerät gespeichert, gilt die Pico Zero. Der Knopf „Anfangen“ der Startseite speichert die gewählte LichtMaschine jetzt im Blatt, bisher galt eine MoLLi als Pico Zero.
+
+**Abweichungen vom Pull Request (M06 1.53).** GPIO 16 ist durch den ergänzten Kanal 6 auf jedem Pico belegt. `Mainboard_LED(GPIO16, …)` brach deshalb mit „Pin wird bereits als LED Pin benutzt“ ab. Jetzt geht die Zeile des Anwenders vor, der Kanal wird dann nicht ergänzt (`Ident_Pin_Conflict`). Außerdem fehlte ohne Konfigurationsdatei die Zeile `MLL_LED_BUS_PINS`, die Pico Zero hätte dann auch einen LED-Bus an den Pins 11 bis 13 als Mainboard LED angesteuert.
+
+**Prüfung.** Kopfdatei für den Pico mit und ohne Konfigurationsdatei erzeugt. Firmware laut Jueff mit PlatformIO für den Pico übersetzt, in beiden Varianten. **Nicht geprüft:** Hardware, `test_firmware_build.py`.
+
+**Neue Punkte für die Checkliste:** 868 bis 870, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/MLLIdentify.h` | 1.02 | RGB-LEDs blinken gelb, weiß, blau |
+| `proggen/M06_Write_Header.py` | 1.53 | Defines für die Identifikation, `Ensure_LED_Channel`, `Ident_Pin_Conflict` |
+| `_web/web_startpage.py` | 1.26 | `identLedChannels`, `mainboardLeds`, `ident_leds` |
+| `_web/main/startup.py` | 1.03 | Startseite speichert die LichtMaschine im Blatt |
+| `csv/Lichtmaschinen_prop.json` | 1.24 | Daten für Pico Zero und MoLLi |
+| `test_molli_identify.py` | 1.01 | neu |
+| `test_mainboard_pin_alias.py` | 1.01 | GPIO 16 am Pico |
+| `test_identify.py`, `test_main_page.py` | 1.05, 1.11 | Ersatzobjekte |
+| `install/BETATEST_Checkliste.md` | 5.21 | Punkte 868 bis 870 |
+| `webmobaledlib.py` | 7.33 | VERSION, REQUIRED_FILES |
 
 ## 7.32 (2026-12-31): Frage „Überlappende Kanäle“
 

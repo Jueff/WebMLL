@@ -1,9 +1,18 @@
-Datei-Version: 1.331 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.32
+Datei-Version: 1.332 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.33
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.33 (2026-12-31): Pico Zero und MoLLi erkennen
+
+Neue Funktionen:
+- Pico Zero und MoLLi zeigen sich beim Auswählen des COM-Ports mit der RGB-LED auf der Platine (gelb, weiß, blau), die MoLLi auch mit der LED am LED-Bus 0.
+- Damit das wirkt, einmal „Setup übertragen“.
+
+Korrekturen:
+- Die auf der Startseite gewählte LichtMaschine wird jetzt im Blatt gespeichert.
 
 ## Version 7.32 (2026-12-31): Frage „Überlappende Kanäle“
 

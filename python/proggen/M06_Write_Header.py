@@ -1,12 +1,13 @@
-# Datei-Version: 1.52 (2026-12-31) - M06_Write_Header.py
+# Datei-Version: 1.53 (2026-12-31) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.52
+# Version:        1.53
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.53  2026-12-31  Pico: Mainboard_LED(GPIO16) bleibt möglich, der Kanal für die Identifikation entfällt dann (Ident_Pin_Conflict). MLL_LED_BUS_PINS und MLL_IDENT_NO_MAINBOARD_LEDS unabhängig von den RGB-LEDs. Zeilen mit '# v1.53'
 #   1.52  2026-12-31  Pico: Identifikation auch über die RGB-LED der Platine (LED-Kanal 6 = GPIO 16), MoLLi zusätzlich LED-Bus 0 und ohne Mainboard LEDs; Add_Status_LED_Macro benutzt Ensure_LED_Channel. Zeilen mit '# v1.52'
 #   1.51  2026-12-31  Makro SOUND_PRO_DEFINITON (Soundmodul Pro am LED-Bus). Zeilen mit '# v1.51'
 #   1.50  2026-12-30  Create_HeaderFile liefert False, wenn das Hochladen scheitert oder abgebrochen wird (bisher immer True). Zeilen mit '# v1.50'
@@ -36,12 +37,6 @@
 #   1.22  2026-11-27  Im Modus MLL_DYNAMIC_CONFIG stehen die Zeilen 'Input channel defines for local inputs and expert users' (INCH_xxx) zwischen //MLLDYN_BEGIN und //MLLDYN_END (wie die Tabelle der externen Adressen), M06_Write_Header_SW 1.16 ebenso TOTAL_SWITCHES_A bis D und TOTAL_VARIABLES. Zeilen mit '# v1.22'
 #   1.21  2026-11-26  Selectrix: Channel 1 bis 99 und Bitposition 1 bis 8 sind erlaubt (Channel 0 und alles andere ist ein Fehler, das Header file wird nicht erzeugt); eine Zeile mit Channel aber ohne Bitposition ist ebenfalls ein Fehler. DCC, LNet, CAN: Adresse 0 ist nicht erlaubt (Fehler wie in M20 1.19), die Sonderbehandlung der Adresse 0 (v1.03) entfaellt. AddressExists: die Liste der Adressen beginnt leer (vorher mit dem Element 0, Erase setzte nur Nullen). Zeilen mit '# v1.21'
 #   1.20  2026-11-26  ESP32: Displaytyp aus den Blatteinstellungen (esp32_options['oled_typ']) als '#define OLED_TYP 1|2' zusammen mit UI_MLLTime. Zeilen mit '# v1.20'
-#   1.18  2026-11-25  Einstellungen des Blattes: READ_LDR und ENABLE_STORE_STATUS() fuer alle Plattformen, nur die Display-Einstellung (UI_MLLTime) bleibt in #ifdef ESP32. Zeilen mit '# v1.18'
-#   1.17  2026-11-23  Identify (Juergen Winkler): ESP32: die drei Status LEDs (WS2811) sind das erste Pixel von LED Kanal 7; Add_Status_LED_Macro legt den Kanal mit ConstRGB an, wenn der
-#                     Anwender ihn nicht benutzt (Status_LED_Extra, Status_LED_Offset, NUM_LEDS). MLL_P_CONTROLLER_CONFIG mit LED-Kanal (Konfigurationsdatei Format 7). #define MLL_IDENTIFY
-#                     fuer ESP32 und Pico (Konfiguration getrennt). Pico: Write_Pico_Mainboard_LED_Defines schreibt #define Mainboard_LED1..3 SI_0 (Pin ist Ausgang, LED aus) nur fuer die LEDs,
-#                     die die Tabelle nicht selbst definiert (keine Warnung 'redefined', zusaetzlich #ifndef); vor jedem #define Mainboard_LEDn der Tabelle steht #undef (eine mehrfach benutzte
-#                     LED gibt keine Warnung). Zeilen mit '# v1.17'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -199,6 +194,8 @@ STATUS_LED_CHANNEL = 7                # ESP32: LED Kanal, an dem die drei Status
 STATUS_LED_MACRO = 'ConstRGB(#LED, #InCh, 0, 0, 0, 0, 0, 0)'   # v1.17: Makro, das LED Kanal 7 anlegt, wenn der Anwender ihn nicht benutzt (eine LED, immer aus)
 Status_LED_Extra = 0                  # 1: der Generator hat fuer die Status LEDs eine LED auf LED Kanal 7 ergaenzt (der Anwender hat dort keine LEDs)  # v1.17
 Ident_LED_Offsets = []                # Pico mit RGB-LEDs auf der Platine: Indizes dieser LEDs in leds[]  # v1.52
+Ident_LED_Added = []                  # Pico: davon die Kanäle, die der Generator selbst ergänzt hat  # v1.53
+Ident_LED_Skip = False                # Pico: True: keine Kanäle ergänzen, der Pin wird schon benutzt  # v1.53
 Status_LED_Offset = -1                # Index der ersten LED von LED Kanal 7 in leds[] (dort sind die Status LEDs); -1: keine Status LEDs  # v1.17
 #-------------------------------------------------------
 def Init_HeaderFile_Generation():
@@ -318,13 +315,25 @@ def Add_Status_LED_Macro():  # v1.17
     Status_LED_Extra = 0  # v1.17
     Status_LED_Offset = -1  # v1.17
     del Ident_LED_Offsets[:]  # v1.52
+    del Ident_LED_Added[:]  # v1.53
     if M02a.Get_BoardTyp() == M02.HT_ESP32:  # v1.17  # v1.52
         Status_LED_Offset = Ensure_LED_Channel(STATUS_LED_CHANNEL, 'Status LEDs (ESP32): yellow, white, blue = first 3 bytes of LED channel')  # v1.52
         return  # v1.52
     for Ch in sorted(Get_Ident_LEDs()[0]):  # v1.52
+        New = LEDs_per_Channel(Ch) <= 0  # v1.53
+        if New and Ident_LED_Skip:  # v1.53
+            continue  # v1.53
         Offset = Ensure_LED_Channel(Ch, 'Identify: onboard RGB LED = first LED of LED channel')  # v1.52
         if Offset >= 0:  # v1.52
             Ident_LED_Offsets.append(Offset)  # v1.52
+            if New:  # v1.53
+                Ident_LED_Added.append(Ch)  # v1.53
+#-------------------------------------------------------  # v1.53
+def Ident_Pin_Conflict():  # v1.53
+#-------------------------------------------------------  # v1.53
+    """Pico: True, wenn Mainboard_LED den Pin eines Kanals benutzt, den nur Add_Status_LED_Macro ergänzt hat. Die Zeile des Anwenders geht vor."""  # v1.53
+    Pins = Split(M06SW.LED_PINNr_List, ' ')  # v1.53
+    return any(Pins(Ch) in Mainboard_LED_Pins for Ch in Ident_LED_Added)  # v1.53
 #-------------------------------------------------------  # v1.17
 #-------------------------------------------------------  # v1.17
 # def Remove_Mainboard_LED_Defines(Config_Txt):  # v1.23  # v1.27 (entfallen)
@@ -368,10 +377,12 @@ def Write_Identify_Defines(fp, DynMode):  # v1.27
     if BoardTyp == M02.HT_ESP32:  # v1.27
         if Status_LED_Offset >= 0:  # v1.27
             VBFiles.writeText(fp, '#define MLL_STATUS_LED_OFFSET ' + str(Status_LED_Offset) + '   // Index of the pixel with the status LEDs (LED channel ' + str(STATUS_LED_CHANNEL) + ') in leds[]', '\n')  # v1.27
-    elif Ident_LED_Offsets:  # v1.52
-        VBFiles.writeText(fp, '#define MLL_IDENT_LED_OFFSETS ' + ', '.join(str(Offset) for Offset in Ident_LED_Offsets) + '   // Indices of the onboard RGB LEDs in leds[], used for identification', '\n')  # v1.52
+    # elif Ident_LED_Offsets:  # v1.52  # v1.53 (entfallen)
+    else:  # v1.27  # v1.53
+        if Ident_LED_Offsets:  # v1.53
+            VBFiles.writeText(fp, '#define MLL_IDENT_LED_OFFSETS ' + ', '.join(str(Offset) for Offset in Ident_LED_Offsets) + '   // Indices of the onboard RGB LEDs in leds[], used for identification', '\n')  # v1.52
         Write_No_Mainboard_LEDs(fp)  # v1.52
-    else:  # v1.27
+    # else:  # v1.27  # v1.53 (entfallen)
         Pins = sorted(set(int(Pin) for _Ch, Pin, _Off, _Cnt in M06SW.Get_LED_Controller_List() if str(Pin).isdigit()))  # v1.27
         if Pins:  # v1.27
             VBFiles.writeText(fp, '#define MLL_LED_BUS_PINS ' + ', '.join(str(Pin) for Pin in Pins) + '   // Pins of the LED buses (not used for blinking)', '\n')  # v1.27
@@ -1357,6 +1368,7 @@ def Write_ATTINY_GBM_H_if_used(fp):
 #--------------------------------------------------------------------------------------------
 def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfig=False, DynFirmwareKey=""):  # v1.14 #20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
 #--------------------------------------------------------------------------------------------
+    global Ident_LED_Skip  # v1.53
     _fn_return_value = False
     Ctrl_Pressed = False
     SimulatorOnly = False
@@ -1421,10 +1433,19 @@ def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfi
         Debug.Print(" go to UploadToSimulator")
         _fn_return_value = M39.UploadToSimulator(True)
         return _fn_return_value
-    if not Init_HeaderFile_Generation():
-        return _fn_return_value
-    if not ProcessSheet(P01.ActiveSheet.Name, True, 0, LED_Offset, LEDsInUse):
-        return _fn_return_value
+    # if not Init_HeaderFile_Generation():  # v1.53 (entfallen)
+    #     return _fn_return_value  # v1.53 (entfallen)
+    # if not ProcessSheet(P01.ActiveSheet.Name, True, 0, LED_Offset, LEDsInUse):  # v1.53 (entfallen)
+    #     return _fn_return_value  # v1.53 (entfallen)
+    for Ident_LED_Skip in (False, True):  # v1.53: zweiter Durchlauf nur, wenn Mainboard_LED den Pin der RGB-LED benutzt
+        LED_Offset = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long)  # v1.53
+        LEDsInUse = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long)  # v1.53
+        if not Init_HeaderFile_Generation():  # v1.53
+            return _fn_return_value  # v1.53
+        if not ProcessSheet(P01.ActiveSheet.Name, True, 0, LED_Offset, LEDsInUse):  # v1.53
+            return _fn_return_value  # v1.53
+        if not Ident_Pin_Conflict():  # v1.53
+            break  # v1.53
     if M06SW.Check_Detected_Variables() == False:
         return _fn_return_value
     if not M06SW.Check_Mainboard_LED_Pins(Mainboard_LED_Pins):  # v1.44

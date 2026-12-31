@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-31) - test_molli_identify.py
+# Datei-Version: 1.01 (2026-12-31) - test_molli_identify.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_molli_identify.py
 # Path:           test_molli_identify.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-31  Pins der LED Busse ohne Konfigurationsdatei (M06 1.53)
 #   1.00  2026-12-31  Auch: Startseite speichert die LichtMaschine im Blatt (startup 1.03). Neu: Identifikation über die RGB-LEDs von Pico Zero (LED-Kanal 6) und MoLLi (LED-Bus 0 und LED-Kanal 6) (M06 1.52, web_startpage 1.26)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_molli_identify.py
@@ -53,7 +54,7 @@ def generator(leds, device, board="PICO"):
         "Split": lambda s, sep: Arr(s.split(sep)), "UBound": lambda a: len(a) - 1, "Replace": lambda s, a, b: s.replace(a, b),
         "vbForRange": lambda a, b, step=1: range(a, b + step, step), "vbCrLf": "\r\n",
         "LEDs_per_Channel": Arr(leds), "Start_LED_Channel": start, "Max_Channels": 0, "LEDs_per_ChannelList": "",
-        "ConfigTxt": "", "Status_LED_Extra": 0, "Status_LED_Offset": -1, "Ident_LED_Offsets": [],
+        "ConfigTxt": "", "Status_LED_Extra": 0, "Status_LED_Offset": -1, "Ident_LED_Offsets": [], "Ident_LED_Added": [], "Ident_LED_Skip": False,
         "STATUS_LED_CHANNEL": 7, "STATUS_LED_MACRO": "ConstRGB(#LED, #InCh, 0, 0, 0, 0, 0, 0)",
     }
     load(ns, "Get_Ident_LEDs", "Ensure_LED_Channel", "Add_Status_LED_Macro", "Write_Identify_Defines", "Write_No_Mainboard_LEDs")
@@ -98,6 +99,7 @@ class PicoIdentify(unittest.TestCase):
         ns["Add_Status_LED_Macro"]()
         self.assertEqual((ns["Ident_LED_Offsets"], ns["Status_LED_Extra"]), ([20], 1))
         self.assertIn("#define MLL_IDENT_LED_CHANNELS 6", defines(ns, True))
+        self.assertIn("#define MLL_LED_BUS_PINS 0", defines(ns, False))    # Pins der LED Busse blinken nicht
         self.assertFalse(any("NO_MAINBOARD" in line for line in defines(ns, True) + defines(ns, False)))
 
     def test_esp32_keeps_channel_7(self):
