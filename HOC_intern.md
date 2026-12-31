@@ -1,5 +1,5 @@
-Datei-Version: 1.343 (2026-12-31) - HOC_intern.md
-Stand: Version 7.33
+Datei-Version: 1.344 (2026-12-31) - HOC_intern.md
+Stand: Version 7.34
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,28 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.34 (2026-12-31): Goto-Muster und PingPong
+
+**Anlass.** Pull Request 584 von Jueff, zwei Punkte aus Issue 535 (N6.3 und PingPong ab 128 Zuständen).
+
+**Ursache.** `Find_GotoState` liefert `PT_INACTIVE` (255), wenn der Goto-Wert größer ist als die Zahl der Startmarken. Der Zustand wurde ungeprüft als Index benutzt, das Muster las hinter seinen Daten aus dem Flash. Dasselbe passierte beim Aus- und Wiedereinschalten über Enable. Bei PingPong speichert Bit 7 des Zustands die Richtung, ab 129 Zuständen wurde der Zustand 128 als „rückwärts, Zustand 0“ gelesen.
+
+**Umsetzung.** Ohne ausgewählten Zustand endet der Durchlauf, ohne die LEDs zu ändern, die Sprungtabelle wird dann nicht gelesen. PingPong-Muster mit mehr als 128 Zuständen laufen vorwärts und beginnen von vorn. Der RAM-Bedarf bleibt gleich. Die Zeilen in `AnalogPattern.cpp` sind mit `// v7.34` markiert (im Pull Request `v7.31`). Die Simulator-DLL für Windows (x64) ist mit der Änderung neu gebaut (MinGW 13, statisch).
+
+**Hinweis.** Nach dem Wiedereinschalten über Enable bleibt ein Goto-Muster aus, bis sich der Goto-Wert ändert. Vorher zeigte es an dieser Stelle zufällige Werte.
+
+**Prüfung.** `test_analogpattern_goto.py` führt die echte Datei mit g++ aus, die Simulator-Tests sind grün. Jueff hat 15 Muster auf einem Pico mit altem und neuem Stand verglichen: gleich bis auf die beiden behobenen Fälle. **Nicht geprüft:** LEDs an Hardware, Nano, ESP32, die neue DLL unter Windows, `test_firmware_build.py`.
+
+**Neue Punkte für die Checkliste:** 871 bis 873, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/AnalogPattern.cpp` | `// v7.34` | Goto ohne Zustand, PingPong nur bis 128 Zustände |
+| `Configuration/default/x64/MobaLedLibWrapper.dll` | – | neu gebaut |
+| `test_analogpattern_goto.py` | 1.00 | neu |
+| `install/BETATEST_Checkliste.md` | 5.22 | Punkte 871 bis 873 |
+| `webmobaledlib.py` | 7.34 | VERSION |
 
 ## 7.33 (2026-12-31): Pico Zero und MoLLi identifizieren
 

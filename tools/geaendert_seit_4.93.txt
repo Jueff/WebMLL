@@ -770,3 +770,4 @@ python/test_timeline_time_export.py
 python/test_upload_ergebnis.py
 python/test_baustellenlicht.py
 python/test_molli_identify.py
+python/test_analogpattern_goto.py

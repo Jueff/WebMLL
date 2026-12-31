@@ -1,9 +1,16 @@
-Datei-Version: 1.332 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.33
+Datei-Version: 1.333 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.34
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.34 (2026-12-31): Goto-Muster und PingPong
+
+Korrekturen:
+- Goto-Muster zeigen bei einem Wert ohne passende Startmarke keine zufälligen Farben mehr.
+- PingPong-Muster mit mehr als 128 Zuständen zeigen alle Zustände. Sie laufen dann nur vorwärts und beginnen von vorn.
+- Damit das wirkt, einmal „Setup übertragen“.
 
 ## Version 7.33 (2026-12-31): Pico Zero und MoLLi erkennen
 
