@@ -1,5 +1,5 @@
-Datei-Version: 1.13 (2026-12-28) - RELEASE_Ablauf.md
-Gilt für Version 6.93
+Datei-Version: 1.14 (2026-12-30) - RELEASE_Ablauf.md
+Gilt für Version 7.29
 
 # Release erstellen und veröffentlichen (Ablauf für den Entwickler)
 
@@ -53,7 +53,7 @@ python python\release_tools.py full python                                      
   wird installiert (Update, Reparatur). Nur diese Pfade; andere `.cmd`-Dateien (`Update_Libraries.cmd`, `hex-files\*.cmd`, `csv\Update_Libraries.cmd`, `Configuration\build.cmd`) werden wie alle Dateien behandelt.
 - Das Update eines Anwenders benutzt immer das **installierte** `web_update.py` und `recover.py`. Der Schutz vor einem falschen ZIP wirkt ab Version 2.07, das „alles oder nichts“ mit automatischem Zurückgehen ab 2.08;
   das erste Update **auf** diese Versionen läuft noch mit dem alten Verfahren, das ZIP muss deshalb stimmen.
-- Die Prüfung der Installation beim Start ignoriert Größe und Inhalt erzeugbarer Dateien (Ordner `LEDs_AutoProg`, `LEDs_AutoConfig`, `Configuration`, `processed_output` und Dateien wie `.h`, `.ino`,
+- Die Prüfung der Installation beim Start ignoriert Größe und Inhalt erzeugbarer Dateien (Ordner `LEDs_AutoProg`, `Configuration`, `processed_output` und Dateien wie `.h`, `.ino`,
   `.txt`, `.cmd`): dort prüft sie nur, ob die Datei da ist. Falsche Meldungen lassen sich mit der Umgebungsvariable `MLL_NO_INSTALL_CHECK=1` abschalten (bitte mir melden).
 - Im ZIP von Version 2.05 steckt eine Datei `LEDs_AutoProg/DDevelopmentgithubWebMLLWebMLLpythonLEDs_AutoProgLEDs_AutoProg.ino`, deren Name aus einem Windows-Pfad entstanden ist (ohne Trennzeichen).
   Sie wird beim Bauen mitgenommen; wenn sie nicht ins Release gehört, bitte aus dem Ordner `python` löschen.

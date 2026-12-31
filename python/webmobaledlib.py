@@ -1,12 +1,14 @@
-# Datei-Version: 7.28 (2026-12-31) - webmobaledlib.py
+# Datei-Version: 7.30 (2026-12-31) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.28
+# Version:        7.30
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.30  2026-12-31  Version 7.30: Pull Request 577 (Jueff): LichtMaschine Pro und Pico lesen die '~'-Zeile ohne Warten (Issue 535, 6.2). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.30'
+#   7.29  2026-12-31  Version 7.29: Pull Requests 567 bis 576, 578, 579 und 581 (moosbewohner, Jueff). Zellbereiche der Tabelle (cell_ranges.js) einbinden, VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
 #   7.28  2026-12-31  Version 7.28: Knopf „Als App installieren“ in der Kopfzeile und im Menü Hilfe. Zeilen mit '# v7.28'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
@@ -35,8 +37,6 @@
 #   7.03  2026-12-28  Version 7.03: Issues 416 bis 419 (Datenverlust): Meldungen zu unlesbaren Dateien beim Start, VERSION und REQUIRED_FILES. Zeilen mit '# v7.03'
 #   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
 #   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
-#   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
-#   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -119,6 +119,7 @@ except Exception:                                          # noqa: BLE001  der S
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
 REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (Issue 457, test_required_files.py)
+    "_web/cell_ranges.js": "1.01",  # v7.29
     "_web/forms/confirm_license.py": "1.00",
     "_web/forms/connector.py": "1.00",
     "_web/forms/description.py": "1.00",
@@ -131,7 +132,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/options.py": "1.115",  # v7.17
     "_web/forms/pattern_params.py": "1.01",  # v7.25
     "_web/forms/pattern_select.py": "1.02",
-    "_web/forms/select_com_port.py": "1.83",  # v7.16
+    "_web/forms/select_com_port.py": "1.84",  # v7.29
     "_web/forms/select_dest.py": "1.00",
     "_web/forms/select_row.py": "1.00",
     "_web/forms/select_src.py": "1.00",
@@ -145,7 +146,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/commands.py": "1.02",
     "_web/main/connection.py": "1.09",
     "_web/main/dcc_buttons.py": "1.02",
-    "_web/main/editing.py": "1.02",  # v7.23
+    "_web/main/editing.py": "1.04",  # v7.29
     "_web/main/graphics.py": "1.03",
     "_web/main/main_page.py": "1.12",  # v7.28
     "_web/main/menu.py": "1.01",  # v7.28
@@ -158,7 +159,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.02",  # v7.25
     "_web/main/tab_pages.py": "1.04",  # v7.25
-    "_web/main/table.py": "1.01",  # v7.22
+    "_web/main/table.py": "1.02",  # v7.29
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.07",  # v7.25
     "_web/main/upload.py": "1.07",
@@ -194,14 +195,14 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline2/timeline_history_v32.py": "1.00",
     "_web/timeline2/timeline_validation_v33.py": "1.00",
     "_web/timeline_activation.py": "1.00",
-    "_web/timeline_bridge.py": "1.05",  # v7.17
+    "_web/timeline_bridge.py": "1.06",  # v7.29
     "_web/timeline_cells.py": "1.03",
     "_web/timeline_color_dialog.py": "1.00",
     "_web/timeline_columns.py": "1.00",
-    "_web/timeline_editor.py": "1.15",  # v7.17
+    "_web/timeline_editor.py": "1.17",  # v7.29
     "_web/timeline_history.py": "1.00",
     "_web/timeline_modules.py": "1.00",
-    "_web/timeline_pictures.py": "1.01",
+    "_web/timeline_pictures.py": "1.02",  # v7.29
     "_web/timeline_tabs.py": "1.02",
     "_web/timeline_validation.py": "1.01",
     "_web/web_access.py": "1.16",
@@ -257,7 +258,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
-    "_web/web_timeline.py": "1.21",  # v7.20
+    "_web/web_timeline.py": "1.22",  # v7.29
     "_web/web_timeline2.py": "1.02",
     "_web/web_toolbar.py": "1.06",
     "_web/web_update.py": "1.22",  # v7.17
@@ -353,23 +354,23 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/DieseArbeitsmappe.py": "1.05",
     "proggen/F00_mainbuttons.py": "1.09",
     "proggen/M01_Gen_Release_Version.py": "1.02",  # v7.17
-    "proggen/M02_Public.py": "1.10",
+    "proggen/M02_Public.py": "1.11",  # v7.29
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.49",  # v7.17
+    "proggen/M06_Write_Header.py": "1.51",  # v7.29
     "proggen/M06_Write_Header_LED2Var.py": "1.06",  # v7.17
-    "proggen/M06_Write_Header_Sound.py": "1.01",  # v7.16
-    "proggen/M06_Write_Header_SW.py": "1.26",  # v7.17
+    "proggen/M06_Write_Header_Sound.py": "1.03",  # v7.29
+    "proggen/M06_Write_Header_SW.py": "1.27",  # v7.29
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
-    "proggen/M08_ARDUINO.py": "1.93",  # v7.26
+    "proggen/M08_ARDUINO.py": "1.94",  # v7.29
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
     "proggen/M09_Select_Macro.py": "1.08",  # v7.17
     "proggen/M10_Par_Description.py": "1.04",
-    "proggen/M12_Copy_Prog.py": "1.02",
+    "proggen/M12_Copy_Prog.py": "1.03",  # v7.29
     "proggen/M17_Import_old_Data.py": "1.09",
     "proggen/M18_Save_Load.py": "1.17",  # v7.17
     "proggen/M18a_Load_PicoConfig.py": "1.04",  # v7.17
@@ -392,8 +393,8 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M80_Create_Multiplexer.py": "1.23",  # v7.17
     "proggen/Tabelle2.py": "1.00",
     "recover.py": "1.00",
-    "release_tools.py": "1.11",  # v7.15
-    "repair.py": "1.06",
+    "release_tools.py": "1.12",  # v7.29
+    "repair.py": "1.07",  # v7.29
     "serial_transport.py": "1.10",  # v7.16
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
@@ -1013,7 +1014,9 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
 # VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
 # VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
-VERSION = "7.28 (2026-12-31)"  # v7.28
+# VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
+# VERSION = "7.29 (2026-12-31)"  # v7.29  # v7.30 (entfallen)
+VERSION = "7.30 (2026-12-31)"  # v7.30
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1095,6 +1098,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(JS_COLUMN_FIT)  # v7.22
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
+    from _web.web_i18n import tr as range_tr  # v7.29
+    import json as range_json  # v7.29
+    with open(os.path.join(here, "_web", "cell_ranges.js"), encoding="utf-8") as script:  # v7.29
+        range_script = script.read().replace("'__MLL_RANGE_FILL_LABEL__'", range_json.dumps(range_tr('Zellen ausfüllen')).replace('<', '\\u003c'))  # v7.29
+        ui.add_body_html("<script>" + range_script + "</script>")  # v7.29
     from _web import web_sim_ui  # v6.28
     web_sim_ui.attach_card()                           # LED-Simulator im Browser (Linux)  # v3.55, v6.28: nach _web/web_sim_ui.py verlegt
     ui.on("mll_jserror", lambda e: logger.warning("Browser-Fehler: %s", e.args))

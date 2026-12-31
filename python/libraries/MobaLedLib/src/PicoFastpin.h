@@ -2,6 +2,8 @@
 //        zusammengesetzten Zuweisungen auf volatile (|=, &=). Daher: port_t ist uint32_t statt
 //        volatile RwReg (vier typedef-Zeilen), und |= / &= auf Registern sind als a = a | b bzw.
 //        a = a & ~b geschrieben. Die Registerzugriffe selbst bleiben volatile (mPort, sPort, port_ptr_t).
+// v7.29: toggle() schaltet jetzt um (gpio_xor_mask). Vorher schrieb es den aktuellen Pegel zurück bzw.
+//        in das nur lesbare Eingangsregister (AVR-Schreibweise), strobe() tat damit nichts.
 #ifndef __INC_FASTPIN_H
 #define __INC_FASTPIN_H
 
@@ -69,7 +71,8 @@ public:
 	inline void lo() __attribute__ ((always_inline)) { *mPort = *mPort & ~mPinMask; }
 
 	inline void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
-	inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; }
+	// inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; } // v7.29 (entfallen)
+	inline void toggle() __attribute__ ((always_inline)) { gpio_xor_mask(mPinMask); } // v7.29
 
 	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | mPinMask; }
 	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~mPinMask; }
@@ -128,7 +131,8 @@ public:
 	inline void lo() __attribute__ ((always_inline)) { *mPort = *mPort & ~mPinMask; }
 
 	inline void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
-	inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; }
+	// inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; } // v7.29 (entfallen)
+	inline void toggle() __attribute__ ((always_inline)) { gpio_xor_mask(mPinMask); } // v7.29
 
 	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | mPinMask; }
 	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~mPinMask; }
@@ -197,7 +201,8 @@ public:
 
 	inline static void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
 
-	inline static void toggle() __attribute__ ((always_inline)) { *sInPort = sPinMask; }
+	// inline static void toggle() __attribute__ ((always_inline)) { *sInPort = sPinMask; } // v7.29 (entfallen)
+	inline static void toggle() __attribute__ ((always_inline)) { gpio_xor_mask(sPinMask); } // v7.29
 
 	inline static void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | sPinMask; }
 	inline static void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~sPinMask; }
@@ -317,7 +322,8 @@ public:
   inline static void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
 
   inline static void toggle() __attribute__ ((always_inline)) {
-		set(gpio_get(PIN));
+		// set(gpio_get(PIN)); // v7.29 (entfallen)
+		gpio_xor_mask(MASK); // v7.29
   }
 
   inline static void hi(port_ptr_t port) __attribute__ ((always_inline)) { hi(); }

@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - fake_geraete.py
+# Datei-Version: 1.03 (2026-12-31) - fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_geraete.py
 # Path:           fake_geraete.py
-# Version:        1.02
-# Last Update:    2026-12-30
+# Version:        1.03
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-31  Issue 539 (N10.1, N10.2): CRC, Kopf und Parameter der Konfiguration werden eigenständig wie in MLLDynConfig.h geprüft, beim Empfang und beim Laden. Ohne ladbare Konfiguration meldet die LichtMaschine 'no configuration,0'; standardmäßig ist eine gültige vorhanden. '~' beginnt wie in der Firmware überall eine Zeile, nach 1 s ohne Zeichen '~MLLERR line'
 #   1.02  2026-12-30  LichtMaschine: Farbtest ('#?', '#L', '#X'), DCC-Befehle ('@'), Eingänge (Rückmeldung 0xD0), Weitergabe der Version des rechten Arduino (Break) und Protokoll der empfangenen Zeilen. FakePort: nur einmal zu öffnen, Abziehen, hängendes Schreiben, Reset des ESP32 über RTS. Der Pico verschwindet beim Neustart kurz vom USB
 #   1.01  2026-12-29  ESP32/S3: Flash enthält die Partitionstabelle des Standardschemas (partitions=False: leerer Flash); esptool kann das Flash lesen (READ_FLASH)
 #   1.00  2026-12-28  Neu: Fake-Geräte (Nano, Uno, ESP32, ESP32-S3, Pico) an einem nachgebildeten seriellen Anschluss, mit Bootloader (STK500, ROM und Stub des ESP32), Anwendung, schnellem Update und Lernen aus dem Upload
@@ -18,8 +19,8 @@ Nachgebildet werden die Antworten, die webMLL beim Verbinden, bei der Identifika
   Tiny-UniProg:  Uno als Programmiergerät (STK500, 19200 Baud) mit einem ATtiny85 (TinyTarget).
   ESP32/S3:      ROM-Bootloader und Stub von esptool (SLIP), '~MLLINFO', '~MLLCFG'; nach einem Reset 'rst:...'.
   Pico:          '~MLLINFO', '~MLLCFG', '~MLLRESET'; Öffnen und Schließen mit 1200 Baud = Bootmodus.
-Vorlage sind MLLAdminCommunication.h, MLLDynConfig.h und MLLIdentify.h (Reihenfolge der Prüfungen, Zeilenpuffer). Von den LEDs gibt es nur die Werte aus '#L' (FakeDevice.farben). Nicht nachgebildet: WLAN, OTA und MllCfgParseHeader
-(Summen und Felder im Kopf der Konfiguration).
+Vorlage sind MLLAdminCommunication.h, MLLDynConfig.h und MLLIdentify.h (Reihenfolge der Prüfungen, Zeilenpuffer). Von den LEDs gibt es nur die Werte aus '#L' (FakeDevice.farben). Nicht nachgebildet: WLAN und OTA.
+CRC, Kopf- und Parameterprüfung der Konfiguration sind absichtlich nicht aus headless_dyn_config.py übernommen: bei Änderungen an MLLDynConfig.h hier nachziehen.
 
 FakePort bildet die Schnittstelle von pyserial nach und wird in den Tests mit mock.patch("serial.Serial") eingesetzt. TcpBruecke ersetzt ein COM-Paar für Programme, die 'socket://'
 verstehen (esptool); avrdude scheitert unter Windows an 'net:127.0.0.1' (ser_drain, 6.0.1 und 6.3.0) und braucht com0com."""
@@ -84,6 +85,14 @@ KENNUNG_REGELN = {
     "svp":    dict(anfang="~#", neustart=False, laenge=SVP_ZEILE_MAX, zu_lang="line",    unbekannt="COMMAND", kennungen=("MLLINFO", "MLLIDENTITY"), still=_IDENT_BEFEHLE, ende="\r\n"),
     "sender": dict(anfang="~#", neustart=True,  laenge=RECHTS_ZEILE_MAX, zu_lang=None,   unbekannt=None,      kennungen=("MLLINFO",),               still=(),             ende="\n"),
 }
+# Eigene Werte wie in MLLDynConfig.h, bewusst nicht aus headless_dyn_config.py: sonst prüfte das Fake den Sender mit dessen eigenem Code  # v1.03
+CFG_VERSION = 11      # MLL_CFG_VERSION  # v1.03
+CFG_KOPF = 52         # MLL_CFG_HEADER_SIZE: "MLLC", Version, frei, RAM, 6 Längen, CRC32 der Nutzdaten, Signatur  # v1.03
+CFG_CRC_OFS = 32      # MLL_CFG_CRC_OFS  # v1.03
+CFG_SIG_OFS = 36      # MLL_CFG_SIG_OFS  # v1.03
+STANDARD_SIG = "FAKEFAKEFAKEFAKE"  # wie MLL_FIRMWARE_SIG genau 16 Zeichen  # v1.03
+OHNE_KONFIGURATION = "LEDs_AutoProg: no configuration"  # mllStartMsgTxt ohne Konfiguration  # v1.03
+ADMIN_ZEITGRENZE = 1.0  # Sekunden ohne Zeichen, nach denen MllAdminReceive eine '~'-Zeile verwirft  # v1.03
 MLL_DATA_MAX = 130  # Bytes je ~MLLCFG DATA (uint8_t Buf[MLL_CFG_LINE_MAX / 2])
 MAX_ZEILE = 4096    # Zeile ohne Zeilenende, die so lang wird, verwirft das Fake (der Puffer waechst sonst ohne Grenze)
 HEXZIFFERN = "0123456789abcdefABCDEF"
@@ -129,6 +138,71 @@ def _slip_encode(data):
 def signatur(datei):
     """Signatur im Kopf einer Konfigurationsdatei (mllcfg.bin); None, wenn der Kopf nicht vollstaendig ist."""
     return DC.BLOB_HEADER.unpack_from(datei)[-1].decode("ascii", errors="replace") if len(datei) >= DC.BLOB_HEADER.size else None
+
+
+def cfg_kopf_ok(datei, sig):  # v1.03
+    """MllCfgParseHeader: Länge, Kennung, Version, Signatur (16 Zeichen) und Summe der Längen."""
+    if len(datei) < CFG_KOPF or datei[:4] != b"MLLC" or datei[4] != CFG_VERSION:
+        return False
+    if len(sig) != 16 or datei[CFG_SIG_OFS:CFG_KOPF] != sig.encode("ascii", errors="replace"):
+        return False
+    return sum(struct.unpack_from("<6I", datei, 8)) + CFG_KOPF == len(datei)
+
+
+def cfg_parameter_ok(p):  # v1.03
+    """MllParseParams: die Grenzen des Parameter-Abschnitts in der Reihenfolge der Firmware."""
+    ende = len(p)
+    if ende < 7:
+        return False
+    num, _start, total, n = struct.unpack_from("<HHHB", p)
+    pos = 7
+    if n > 16 or total > 1778 or ende < pos + 2 * n + 1:
+        return False
+    summe = sum(struct.unpack_from("<%dH" % n, p, pos))
+    pos += 2 * n
+    if summe > 0xFFFF:
+        return False
+    leds = max(num, summe)
+    anzahl = p[pos]
+    pos += 1
+    if anzahl > 16 or ende < pos + 6 * anzahl + 2:
+        return False
+    for _ in range(anzahl):
+        _pin, _kanal, erste, laenge = struct.unpack_from("<BBHH", p, pos)
+        pos += 6
+        if erste + laenge > leds:
+            return False
+    if ende < pos + 1:
+        return False
+    anzahl = p[pos]
+    pos += 1
+    if anzahl > 8 or ende < pos + 4 * anzahl + 2:
+        return False
+    for _ in range(anzahl):
+        nr = p[pos + 1]
+        pos += 4
+        if not 1 <= nr <= 3:
+            return False
+    if ende < pos + 2:
+        return False
+    anzahl = struct.unpack_from("<H", p, pos)[0]
+    pos += 2
+    if anzahl > 64 or ende < pos + 2 * anzahl + 2:
+        return False
+    pos += 2 * anzahl
+    for _ in range(2):                            # zwei Texte, mit 0 abgeschlossen
+        null = p.find(b"\0", pos)
+        if null < 0:
+            return False
+        pos = null + 1
+    return True
+
+
+def cfg_ladbar(datei, sig):  # v1.03
+    """MllDynLoad nach dem Neustart: Kopf, CRC32 der Nutzdaten und Parameter."""
+    if not cfg_kopf_ok(datei, sig) or zlib.crc32(datei[CFG_KOPF:]) != struct.unpack_from("<I", datei, CFG_CRC_OFS)[0]:
+        return False
+    return cfg_parameter_ok(datei[CFG_KOPF + sum(struct.unpack_from("<5I", datei, 8)):])
 
 
 def _esp_pruefsumme(payload):
@@ -185,14 +259,15 @@ class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw=FF.LM, stand=None, stoerungen=(),
-                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False, partitions=True, commversion=FF.RECHTS_STANDARD, eingaenge=()):  # v1.02
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False, partitions=True, commversion=FF.RECHTS_STANDARD, eingaenge=(), konfiguriert=True):  # v1.02  # v1.03
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
         partitions: ESP32/S3 with the default partition table (OTA layout); False: flash stays empty (0xFF), like a new chip.
         commversion: Versionsmeldung des rechten Arduino ('!DCC 1.62'), die die LichtMaschine nach einem Break weitergibt (ohne Angabe DCC 1.62, 'Automatisch'); None oder 'none': keiner meldet sich.
         eingaenge: Zustände der Eingänge für die Rückmeldung an den PC (SEND_INPUTS); leer: die Firmware sendet keine.
-        learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration."""
+        learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration.
+        konfiguriert: ESP32/S3/Pico mit schnellem Update haben schon eine gueltige Konfiguration; False: leeres Geraet ('no configuration')."""  # v1.03
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
         self.firmware = FF.finde(fw, kind) if kind != "silent" else None
@@ -227,7 +302,7 @@ class FakeDevice:
         self.ver = ver or self.fws.ver
         self.clock = clock
         self.fw = fw              # Firmwaretyp (type in ~MLLINFO)
-        self.sig = sig or "FAKE"  # Signatur der Firmware (MLL_FIRMWARE_SIG); muss zur Signatur im Konfigurationskopf passen
+        self.sig = sig or STANDARD_SIG  # v1.03 # Signatur der Firmware (MLL_FIRMWARE_SIG); muss zur Signatur im Konfigurationskopf passen
         self.cfg_store = None     # gespeicherte Konfiguration (Bytes), bleibt beim Reset erhalten
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
         self.hw = ""
@@ -237,6 +312,12 @@ class FakeDevice:
         if learn and (self.isp or not (self.nano or self.is_esp or self.cfg)):
             raise ValueError("--learn gibt es nicht bei: %s%s" % (self.firmware.name if self.firmware else kind, " mit Stand V0" if kind == "pico" and fw == FF.LM else ""))
         self.basis = self.fws     # Stand ohne Konfiguration (gewaehlt oder aus dem Programm gelernt)
+        self.vorgabe = None       # Konfiguration, die schon beim Start da ist: ihre Texte sind die des Standes, --learn liest sie nicht  # v1.03
+        if self.cfg and konfiguriert:  # v1.03
+            params = DC.pack_params(dict(leds_per_channel="," + leds, start_msg="LEDs_AutoProg"))  # v1.03
+            self.vorgabe = self.cfg_store = DC.pack_blob(b"", b"", b"", b"", b"", 0, self.sig, params)  # v1.03
+        self.vor = bytearray()    # Zeichen vor einem '~' ohne Zeilenende: sie gehoeren zur naechsten Zeile  # v1.03
+        self.letzter_empfang = 0.0  # v1.03
         self.wartend = []         # verzoegerte Antworten [(Zeitpunkt, Bytes)]
         self.app_laeuft = False   # Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
@@ -274,6 +355,7 @@ class FakeDevice:
         """Reset: Eingabe leer, bei Nano Bootloader-Fenster, bei ESP32 die Boot-ROM-Zeile (grund: POWERON oder SW fuer einen Neustart der Firmware)."""
         self.resets += 1
         self.inbuf.clear()
+        self.vor = bytearray()  # v1.03
         self.cfg_rx = None
         self.prog_active = False
         self.esp_rom = False
@@ -309,9 +391,13 @@ class FakeDevice:
             self.app_laeuft = True
             if self.learn:
                 self._programm_lernen()
-                self._konfiguration_lernen()
+            self._konfiguration_lernen()  # v1.03: auch ohne --learn: ohne Konfiguration meldet die Firmware etwas anderes
             if self.firmware:
                 self._sende("bootmeldung", self._text(self.boot_text))
+        if (self.inbuf[:1] == b"~" and self.firmware and self.firmware.protokoll == "lm" and self.app_laeuft and not self.farbmodus  # v1.03
+                and self.clock() - self.letzter_empfang >= ADMIN_ZEITGRENZE):  # v1.03
+            self.inbuf.clear()  # v1.03
+            self._fehler("line")  # v1.03
         while self.wartend and self.wartend[0][0] <= self.clock():
             self.rx += self.wartend.pop(0)[1]
 
@@ -385,12 +471,22 @@ class FakeDevice:
         self.melden("Upload: das Fake meldet sich jetzt mit '%s'%s%s" % (self._text(self.boot_text).strip(), ", %s" % self._text(self.fws.info) if self.fws.info else "",
                                                                          ", Signatur %s" % self.sig if self.sig else ""))
 
+    @property
+    def cfg_gueltig(self):  # v1.03
+        """mllDyn.valid: die gespeicherte Konfiguration laesst sich laden."""
+        return self.cfg and self.cfg_store is not None and cfg_ladbar(self.cfg_store, self.sig)
+
     def _konfiguration_lernen(self):
-        """Mit schnellem Update stehen Startmeldung und LEDs je Kanal in der uebertragenen Konfiguration; ohne sie gilt der Text des Programms."""
+        """Mit schnellem Update stehen Startmeldung und LEDs je Kanal in der Konfiguration. Ohne ladbare Konfiguration meldet die Firmware 'no configuration' und 0 LEDs.  # v1.03
+        Die uebertragenen Texte uebernimmt das Fake nur mit --learn."""
         if not self.cfg:
             return
-        texte = FF.aus_konfiguration(self.cfg_store) if self.cfg_store else None
-        stand = dataclasses.replace(self.basis, **texte) if texte else self.basis
+        stand = self.basis  # v1.03
+        if not self.cfg_gueltig:  # v1.03
+            stand = dataclasses.replace(stand, boot=OHNE_KONFIGURATION + "\r\n", start="#?" + OHNE_KONFIGURATION + ",0")  # v1.03
+        elif self.learn and self.cfg_store != self.vorgabe:  # v1.03
+            texte = FF.aus_konfiguration(self.cfg_store)  # v1.03
+            stand = dataclasses.replace(stand, **texte) if texte else stand  # v1.03
         if stand != self.fws:
             self.fws, self.boot_text = stand, stand.boot
             self.melden("Konfiguration: das Fake meldet sich jetzt mit '%s'" % self._text(self.boot_text).strip())
@@ -437,6 +533,7 @@ class FakeDevice:
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
         self.takt()
+        self.letzter_empfang = self.clock()  # v1.03
         if self.is_esp and (self.esp_rom or b"\xc0" in data):
             self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader; er ist sofort nach dem Reset da, vor dem Anlauf der Anwendung
             self.esp_rx_buf += data
@@ -835,14 +932,15 @@ class FakeDevice:
     def _cfg_befehl(self, befehl):
         """INFO, BEGIN <Laenge> <CRC32 hex>, DATA <Position> <Hex>, END, ABORT (MllCfgProcessLine in MLLDynConfig.h, gleiche Reihenfolge der Pruefungen)."""
         if befehl == "INFO":
-            crc = "%08x" % DC.blob_crc(self.cfg_store) if self.cfg_store is not None else "00000000"
+            gueltig = self.cfg_gueltig  # v1.03
+            crc = "%08x" % zlib.crc32(self.cfg_store) if gueltig else "00000000"  # v1.03: mllDyn.id gibt es nur fuer eine geladene Datei
             self.rx += ("~MLLCFG INFO proto=2 sig=%s cfg=%s valid=%d free=%d\r\n" % (
-                self.sig, crc, 1 if self.cfg_store is not None else 0, self._frei())).encode("ascii")
+                self.sig, crc, 1 if gueltig else 0, self._frei())).encode("ascii")
         elif befehl.startswith("BEGIN "):
             self.cfg_rx = None                            # MllRxAbort(): eine laufende Uebertragung endet, auch wenn BEGIN danach scheitert
             groesse, rest = self._strtoul(befehl[6:], 10)
             crc, _ = self._strtoul(rest, 16)
-            if groesse < DC.BLOB_HEADER.size:
+            if groesse < CFG_KOPF:  # v1.03
                 return self._fehler("size")
             if groesse + 4096 > self._frei():
                 return self._fehler("full")
@@ -867,7 +965,7 @@ class FakeDevice:
                 return self._fehler("nobegin")
             rx, self.cfg_rx = self.cfg_rx, None
             buf = bytes(rx["buf"])
-            if len(buf) != rx["size"] or DC.blob_crc(buf) != rx["crc"] or signatur(buf) != self.sig:
+            if len(buf) != rx["size"] or zlib.crc32(buf) != rx["crc"] or not cfg_kopf_ok(buf, self.sig):  # v1.03
                 return self._fehler("invalid configuration data")
             self.cfg_store = buf
             self.rx += b"~MLLCFG OK\r\n"
@@ -880,12 +978,23 @@ class FakeDevice:
 
     def _lm_zeilen(self):
         """Zeilen an die LichtMaschine: Farbtest ('#'), Studio-Protokoll ('~', wenn die Firmware es kennt) und Befehle an die Eingänge ('@', '?', '!')."""  # v1.02
-        while (zeile := self._zeile()) is not None:
-            zeile = zeile.rstrip("\r").replace("\0", "")  # v1.02: ein Break kommt auch als Nullbyte an
-            if zeile.startswith("~") and not self.farbmodus:  # v1.02: im Farbtest liest die Firmware selbst, ohne MllAdminReceive
+        while True:  # v1.03
+            tilde, ende = self.inbuf.find(b"~"), self.inbuf.find(b"\n")  # v1.03
+            # im Farbtest (auch nach '#' in derselben Zeile) liest die Firmware selbst, ohne MllAdminReceive  # v1.03
+            admin = not self.farbmodus and tilde >= 0 and (ende < 0 or tilde < ende) and b"#" not in self.inbuf[:tilde]  # v1.03
+            if admin and tilde:  # v1.03
+                self.vor += self.inbuf[:tilde]  # v1.03
+                del self.inbuf[:tilde]  # v1.03
+            if (zeile := self._zeile()) is None:  # v1.03
+                return  # v1.03
+            if admin:  # v1.03
                 if self.fws.info:
-                    self._admin_zeile(zeile[1:])
-            elif self.farbmodus or "#" in zeile:  # v1.02
+                    self._admin_zeile(zeile[1:].replace("\r", ""))  # v1.03
+                continue  # v1.03
+            zeile = self.vor.decode("ascii", errors="replace") + zeile  # v1.03
+            self.vor = bytearray()  # v1.03
+            zeile = zeile.rstrip("\r").replace("\0", "")  # v1.02: ein Break kommt auch als Nullbyte an
+            if self.farbmodus or "#" in zeile:  # v1.02  # v1.03
                 self._farb_zeile(zeile.rsplit("#", 1)[-1])  # v1.02
             else:  # v1.02
                 self._eingabe_zeile(zeile)  # v1.02
@@ -911,7 +1020,7 @@ class FakeDevice:
                 self.rx += ("#Wrong Cnt:'%s':%d\r\n" % (befehl, len(werte))).encode("ascii", errors="replace")
                 return
             erste, r, g, b, anzahl = werte
-            leds = sum(int(t) for t in self.leds.split(",") if t.strip().isdigit())  # NUM_LEDS
+            leds = 0 if self.cfg and not self.cfg_gueltig else sum(int(t) for t in self.leds.split(",") if t.strip().isdigit())  # NUM_LEDS  # v1.03
             for nr in range(erste, min(leds, erste + anzahl)):
                 if r or g or b:
                     self.farben[nr] = (r & 0xFF, g & 0xFF, b & 0xFF)

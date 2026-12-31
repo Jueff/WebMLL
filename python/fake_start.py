@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - fake_start.py
+# Datei-Version: 1.02 (2026-12-31) - fake_start.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_start.py
 # Path:           fake_start.py
-# Version:        1.01
-# Last Update:    2026-12-30
+# Version:        1.02
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-31  Issue 539: --no-config (ESP32/S3/Pico ohne gespeicherte Konfiguration); Standardsignatur mit 16 Zeichen
 #   1.01  2026-12-30  --commversion (Version des rechten Arduino, ohne Angabe DCC 1.62) und --inputs; ein Break der Gegenseite wird erkannt
 #   1.00  2026-12-28  Neu: startet ein Fake-Gerät an einem COM-Port eines com0com-Paares und trägt es für webMLL ein
 # ----------------------------------------------------------------------------------------------
@@ -188,7 +189,8 @@ def main(argv=None):
     parser.add_argument("--fw", default=None,
                         help="Typ der Firmware (type in ~MLLINFO), beim Pico auch ein freier Name. Standard LICHTMASCHINE; Servo-Software: PICOSERVO")
     parser.add_argument("--sig", default=None,
-                        help="Signatur der Firmware (16 Zeichen). Standard: aus Configuration/dyn/mllcfg.bin, sonst FAKE")
+                        help="Signatur der Firmware (16 Zeichen). Standard: aus Configuration/dyn/mllcfg.bin, sonst %s" % FG.STANDARD_SIG)  # v1.02
+    parser.add_argument("--no-config", action="store_true", help="ESP32/S3/Pico: keine Konfiguration gespeichert, das Fake meldet 'no configuration'")  # v1.02
     parser.add_argument("--guru", dest="absturz", action="store_true",
                         help="ESP32: nach der ersten Antwort auf ~MLLINFO/~MLLCFG eine Absturzmeldung (Guru Meditation) senden und danach stumm bleiben")
     args = parser.parse_args(argv)
@@ -223,12 +225,12 @@ def main(argv=None):
     try:
         dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
                             startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, learn=args.learn,
-                            commversion=args.commversion, eingaenge=[b == "1" for b in args.inputs])  # v1.01
+                            commversion=args.commversion, eingaenge=[b == "1" for b in args.inputs], konfiguriert=not args.no_config)  # v1.01  # v1.02
     except ValueError as e:
         parser.error("%s" % e)
     dev.melden = lambda text: print(text, flush=True)
     if dev.cfg:
-        print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard FAKE"), flush=True)
+        print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard"), flush=True)  # v1.02
     try:
         seite = serial.Serial(args.port, 115200, timeout=0.05, write_timeout=0.5)  # write_timeout, siehe senden()
     except serial.SerialException as e:  # Klartext statt Traceback (Port belegt, nicht vorhanden)

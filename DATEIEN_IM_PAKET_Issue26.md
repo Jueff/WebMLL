@@ -1,5 +1,5 @@
-Datei-Version: 1.03 (2026-12-28) - DATEIEN_IM_PAKET_Issue26.md
-Gilt für Version 6.92
+Datei-Version: 1.04 (2026-12-30) - DATEIEN_IM_PAKET_Issue26.md
+Gilt für Version 7.29
 
 # Issue 26: Welche Dateien müssen nicht ins Paket?
 
@@ -17,7 +17,7 @@ Grundlage ist die Liste von Jürgen und die Prüfung gegen den Code (Stand 4.25)
 | `LEDs_AutoProg/LEDs_AutoProg.h` | wird bei jeder Erzeugung von `M06_Write_Header.py` neu geschrieben; die minimale Firmware (ESP32 OTA) bringt ihre eigene mit |
 | `Configuration/Configuration.cpp.d`, `.cpp.o`, `Configuration.elf`, `*.bin` | Ergebnisse des Simulators (`M39_Simulator.py` erzeugt sie bei Bedarf) |
 | `Configuration/x64/Finished.txt` | nur als Konstante `FINISH_FILE` vorhanden, nichts liest sie |
-| `LEDs_AutoConfig/*.txt`, `LEDs_AutoConfig/*.dl.*`, `LEDs_AutoProg_20250517_big1.h`, `cpip.css` | keine Zugriffe im Code (Testreste). Der Ordner `LEDs_AutoConfig` selbst bleibt, das Programm schreibt dort |
+| `LEDs_AutoProg_20250517_big1.h` | keine Zugriffe im Code (Testreste). Der Ordner `LEDs_AutoConfig` ist seit 7.29 ganz entfernt: seit 6.84 (WLAN-Pico entfernt) schreibt und liest das Programm dort nichts mehr |
 | `platformio.ini.ota` | keine Zugriffe im Code |
 | `hex-files/_old`, `hex-files_test` | keine Zugriffe im Code |
 
@@ -44,7 +44,7 @@ Grundlage ist die Liste von Jürgen und die Prüfung gegen den Code (Stand 4.25)
 
 - Das Release wird aus dem Ordnerinhalt gebaut. Die Prüfliste (`release_manifest.json`) folgt automatisch, es muss nichts angepasst werden.
 - Ein **Update** auf das neue Release löscht die entfernten Dateien auf den Rechnern der Anwender, außer den „flüchtigen“ Pfaden (`LEDs_AutoProg/LEDs_AutoProg.h`, `LEDs_AutoProg/*.cmd`, `platformio.ini`). Werden mehr als 20 Dateien gelöscht, fragt das Programm vor dem Update ausdrücklich nach (Hinweis in der Update-Anzeige). Das ist hier der Fall: Der Anwender sieht die Rückfrage und bestätigt sie.
-- Update, Prüfung und Reparatur behandeln die Ordner `LEDs_AutoProg`, `LEDs_AutoConfig`, `Configuration` und `processed_output` schon jetzt als „vom Programm beschrieben“: fehlende Vorlagen werden gemeldet, abweichende Inhalte nicht.
+- Update, Prüfung und Reparatur behandeln die Ordner `LEDs_AutoProg`, `Configuration` und `processed_output` schon jetzt als „vom Programm beschrieben“: fehlende Vorlagen werden gemeldet, abweichende Inhalte nicht.
 
 ## Vorschlag zum Vorgehen
 

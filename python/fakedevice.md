@@ -1,4 +1,4 @@
-*Datei-Version: 1.03 (2026-12-30), gilt für Version 7.13*
+*Datei-Version: 1.05 (2026-12-31), gilt für Version 7.29*
 
 # Fake-Gerät (Testwerkzeug für webMLL)
 
@@ -131,7 +131,7 @@ Was die Stände bedeuten:
 
 Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 
-Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Arduino (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.62 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Arduino die Firmware mit Right_Arduino_Serial.h (DCC 1.62, Selectrix 1.60, LNet 1.30; Versionen aus den HEX-Dateien): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62` auf `#?` und `~MLLINFO`. Die Firmware davor (DCC 1.61, Selectrix 1.5, LNet 1.2) nennt beim Start auch die Version, beantwortet aber nichts: `--bootmessage=V1 --ver 1.61 --fault no_mllinfo`. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
+Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Arduino (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.63 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Arduino die Firmware mit Right_Arduino_Serial.h (DCC 1.63, Selectrix 1.60, LNet 1.30; Versionen aus den HEX-Dateien): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.63` auf `#?` und `~MLLINFO`. Die Firmware davor (DCC 1.61, Selectrix 1.5, LNet 1.2) nennt beim Start auch die Version, beantwortet aber nichts: `--bootmessage=V1 --ver 1.61 --fault no_mllinfo`. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 der LichtMaschinen ist in `main` (6.87). Beim Sicherungsverteiler sendet die Firmware in `main` noch kein `hw=`. Ändert sich ein Wortlaut, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 
@@ -148,7 +148,7 @@ Ab dem ersten Upload meldet sich das Fake wie das hochgeladene Programm, bei V0,
 Einzelheiten:
 
 - Erkannt werden die LichtMaschine und beim Nano auch der rechte Arduino (DCC, Selectrix, LNet), unabhängig davon, als was das Fake gestartet wurde. Beim Tiny-UniProg, bei den Pico-Modulen und beim Pico mit V0 gibt es `--learn` nicht.
-- ESP32 mit schnellem Update: Nach dem Upload meldet das Fake `LEDs_AutoProg: no configuration`, bis die Konfiguration übertragen ist. Kommt ein Programm mit anderer Signatur, ist die gespeicherte Konfiguration weg.
+- ESP32 mit schnellem Update: Nach dem Upload meldet das Fake `LEDs_AutoProg: no configuration` (auf `#?` mit `,0` LEDs), bis die Konfiguration übertragen ist. Kommt ein Programm mit anderer Signatur, ist die gespeicherte Konfiguration weg.
 - Die Kennung des Bootloaders, zum Beispiel `AM328(DA:O)`, steht nicht in der Datei, die Firmware fügt sie beim Start ein. Das Fake fügt sie nur ein, wenn das Programm das High-Fuse liest; sie richtet sich nach `--bootloader`.
 - Fehlt im Programm der Text mit den LEDs je Kanal, bleibt `#?` ohne Antwort, wie bei der echten Firmware.
 - Findet das Fake keine bekannte Meldung, meldet es sich wie bisher und gibt einen Hinweis aus.
@@ -177,7 +177,7 @@ Nach dem Verbinden bildet das Fake nach, was webMLL an die LichtMaschine sendet:
 | `?*` | Rückmeldung der Eingänge (`0xD0`), wenn `--inputs` angegeben ist, zum Beispiel `--inputs 10000011` |
 | `!...` und Break | Nano und Uno ab V2 geben die Version des rechten Arduino weiter |
 
-`--commversion` legt die Meldung des rechten Arduino fest. Ohne Angabe ist es `!DCCA1.62` (DCC 1.62, Taste loslassen „Automatisch“). Weitere Beispiele: `--commversion !DCCO1.61`, `--commversion "!SX  1.60"`, `--commversion "!LN  1.30"`, `--commversion none` (keiner meldet sich). In PowerShell braucht die Meldung mit Leerzeichen Anführungszeichen. Den Break erkennt `fake_start.py` unter Windows; com0com überträgt ihn (geprüft über COM58/COM59 mit `break_condition`).
+`--commversion` legt die Meldung des rechten Arduino fest. Ohne Angabe ist es `!DCCA1.63` (DCC 1.63, Taste loslassen „Automatisch“). Weitere Beispiele: `--commversion !DCCO1.61`, `--commversion "!SX  1.60"`, `--commversion "!LN  1.30"`, `--commversion none` (keiner meldet sich). In PowerShell braucht die Meldung mit Leerzeichen Anführungszeichen. Den Break erkennt `fake_start.py` unter Windows; com0com überträgt ihn (geprüft über COM58/COM59 mit `break_condition`).
 
 ### Tiny-UniProg
 
@@ -219,7 +219,8 @@ Weitere Schalter:
 - `--ver 6.36`: gemeldete Version. Ohne Angabe die Version des Firmwarestands.
 - `--leds 20,1`: LEDs je Kanal in der Startmeldung.
 - `--learn`: nach einem Upload die Meldungen des hochgeladenen Programms übernehmen (siehe „Vom Upload lernen“).
-- `--sig <16 Zeichen>`: Signatur der Firmware (ESP32/S3/Pico). Ohne Angabe wird sie beim Start aus `Configuration/dyn/mllcfg.bin` gelesen (Offset 36), sonst `FAKE`. Ohne `--sig` übernimmt das Fake die Signatur aus der Datei erneut, **nachdem ein Upload Flash beschrieben hat** (beim RTS-Reset danach); die gespeicherte Konfiguration ist dann gelöscht. Mit `--learn` kommt sie nach dem Upload aus dem Programm selbst, auch wenn `--sig` angegeben ist. Das blosse Öffnen durch webMLL ändert die Signatur nicht. Die Firmware verlangt dieselbe Signatur im Konfigurationskopf. Stimmt sie nicht, lädt webMLL das ganze Programm hoch oder meldet „Konfiguration nicht übertragen“. Beim Start zeigt das Fake die verwendete Signatur an. **Weg „Firmware weicht ab, Programm wird hochgeladen“ prüfen:** Fake mit `--sig` und einer anderen Signatur starten (zum Beispiel `--sig 0000000000000000`) oder die Datei `mllcfg.bin` nach dem Start des Fake neu erzeugen lassen und das Fake nicht neu starten.
+- `--no-config`: ESP32/S3/Pico ohne gespeicherte Konfiguration. Ohne den Schalter hat das Fake schon eine gültige Konfiguration (`valid=1`) und meldet die Texte seines Firmwarestands. Ohne Konfiguration meldet es wie die Firmware `LEDs_AutoProg: no configuration`, `#?` mit `,0` LEDs und `valid=0`.
+- `--sig <16 Zeichen>`: Signatur der Firmware (ESP32/S3/Pico). Ohne Angabe wird sie beim Start aus `Configuration/dyn/mllcfg.bin` gelesen (Offset 36), sonst `FAKEFAKEFAKEFAKE`. Ohne `--sig` übernimmt das Fake die Signatur aus der Datei erneut, **nachdem ein Upload Flash beschrieben hat** (beim RTS-Reset danach); die gespeicherte Konfiguration ist dann gelöscht. Mit `--learn` kommt sie nach dem Upload aus dem Programm selbst, auch wenn `--sig` angegeben ist. Das blosse Öffnen durch webMLL ändert die Signatur nicht. Die Firmware verlangt dieselbe Signatur im Konfigurationskopf. Stimmt sie nicht, lädt webMLL das ganze Programm hoch oder meldet „Konfiguration nicht übertragen“. Beim Start zeigt das Fake die verwendete Signatur an. **Weg „Firmware weicht ab, Programm wird hochgeladen“ prüfen:** Fake mit `--sig` und einer anderen Signatur starten (zum Beispiel `--sig 0000000000000000`) oder die Datei `mllcfg.bin` nach dem Start des Fake neu erzeugen lassen und das Fake nicht neu starten.
 - `--fw <Typ>`: Typ der Firmware (`type=` in `~MLLINFO`). Bekannte Typen haben den Wortlaut ihrer Firmware. Beim Pico geht auch ein freier Name, der ungeprüft übernommen wird: `--fw MEINGERAET` meldet `~MLLINFO type=MEINGERAET platform=PICO hw=RP2040 ver=6.36`. Der Name darf kein Leerzeichen enthalten.
 - `--boot`: Pakete des Bootloaders als Hex ausgeben. Ohne den Schalter erscheint der übrige Verkehr, der Bootloader bleibt still.
 - `--guru`: ESP32 (nur die ESP32-Arten) meldet nach der ersten Antwort auf `~MLLINFO`/`~MLLCFG` eine Absturzmeldung (Guru Meditation) und bleibt danach stumm. Zum Test der Fehlerbehandlung.
@@ -301,7 +302,7 @@ Nicht geprüft sind die Oberfläche von webMLL mit den neuen Fakes und `--learn`
 Die Tests prüfen:
 - Nano: Identifikation (alter, neuer und Full-Bootloader), Verbinden, STK500-Programmierbefehle, Signatur, LEAVE.
 - ESP32 und S3: `~MLLINFO`, `~MLLCFG`, ROM-Protokoll (Sync, Chip-Erkennung, Flash, MD5, falsche Prüfsumme).
-- Konfigurationsübertragung: `~MLLCFG BEGIN`, `DATA`, `END`, `ABORT` mit Länge, CRC32 und Signatur im Kopf. Danach liefert `~MLLCFG INFO` die gespeicherte Konfiguration (`cfg`, `valid`). Der Test `KonfigurationUebertragung` nutzt `DC.send_blob` aus `headless_dyn_config.py`.
+- Konfigurationsübertragung: `~MLLCFG BEGIN`, `DATA`, `END`, `ABORT` mit Länge, CRC32 und Kopf (Kennung, Version, Signatur, Summe der Längen). CRC der Nutzdaten und Parameter werden wie in der Firmware erst beim Laden nach dem Neustart geprüft; schlägt das fehl, ist `valid=0` (`KonfigurationPruefung`). Danach liefert `~MLLCFG INFO` die gespeicherte Konfiguration (`cfg`, `valid`). Der Test `KonfigurationUebertragung` nutzt `DC.send_blob` aus `headless_dyn_config.py`.
 - ESP32-Download mit dem echten esptool, mit und ohne Stub (über `socket://`, ohne COM-Paar).
 - Lernen aus dem Upload (`MeldungAusDemUpload`, `LernenMitSchnellemUpdate`): Nano, ESP32 und Pico, mehrere Uploads nacheinander, unbekanntes Programm, die mitgelieferten HEX-Dateien des rechten Arduino, und dass ohne `--learn` alles bleibt.
 - Treue zur Firmware (`LEDs_AutoProg/MLLAdminCommunication.h`, `MLLDynConfig.h`): Befehle werden exakt verglichen (`~MLLINFO ` mit Leerzeichen ergibt `~MLLERR cmd`), Zeilen über 259 Zeichen ergeben `~MLLERR line`, `~MLLIDENT` nur mit 1 oder 0, ohne Konfiguration beantwortet jede `~MLLCFG`-Zeile `MLLCFG not supported`, `BEGIN`/`DATA` lesen Zahlen wie `strtoul` und prüfen in der Reihenfolge der Firmware, der Neustart nach `END` meldet `SW_CPU_RESET`.
@@ -321,9 +322,9 @@ Die Tests prüfen:
 - Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen. Der Anlauf von 1,5 s bei ESP32/S3 und Pico ist ebenfalls nicht gemessen.
 - Flash-Größe und Fuses sind vereinfacht: Fuses und Locks liefert das Fake als 0.
 - Der Pico-Upload über das Laufwerk `RPI-RP2` fehlt. Der Pico-Neustart mit verschwindendem USB-Anschluss fehlt über com0com.
-- Zeitverhalten der Firmware fehlt: die Zeilenzeitgrenze (1 s ohne Zeilenende ergibt `~MLLERR line`) und die Neustartverzögerung des ESP32 nach `~MLLCFG OK` (750 ms). Der Anlauf nach dem Reset (1,5 s) ist eine Schätzung.
+- Zeitverhalten der Firmware: die Zeilenzeitgrenze (1 s ohne Zeichen ergibt `~MLLERR line`) ist nur bei der LichtMaschine nachgebildet. Es fehlt die Neustartverzögerung des ESP32 nach `~MLLCFG OK` (750 ms). Der Anlauf nach dem Reset (1,5 s) ist eine Schätzung.
 - Boot-Meldungen sind vereinfacht (ESP32 `rst:0x1 (POWERON)` und `rst:0xc (SW_CPU_RESET)`, auch beim S3; nicht mit echter Hardware verglichen).
-- Die Konfigurationsübertragung prüft nur Länge, CRC32 und Signatur. Die Prüfung der Kopffelder in der Firmware (`MllCfgParseHeader`) fehlt. Ein Kopf mit richtiger Signatur, aber falschen Feldern wird angenommen.
+- Die Prüfungen der Konfiguration (CRC, Kopf, Parameter) sind aus `MLLDynConfig.h` abgeschrieben, nicht aus ihr übersetzt: Bei Änderungen dort muss `fake_geraete.py` nachgezogen werden. Automatisch verglichen werden nur Formatversion und Text ohne Konfiguration.
 - Speicher: Die Konfiguration bleibt beim Reset erhalten. Freier Platz im Dateisystem ist mit 1310720 Bytes angenommen, nicht gemessen.
 - Der Stub von esptool ist nur so weit nachgebildet, wie es Chip-Erkennung und `write_flash` brauchen; andere Befehle wie `erase_flash` fehlen.
 - Mit `--learn` liest das Fake nur die Meldungen. Es führt weder das Programm noch die Konfiguration aus: DCC-Befehle (`@`) werden nur vermerkt und schalten nichts.

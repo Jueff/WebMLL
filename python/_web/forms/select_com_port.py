@@ -1,12 +1,13 @@
-# Datei-Version: 1.83 (2026-12-29) - select_com_port.py
+# Datei-Version: 1.84 (2026-12-31) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.83
-# Last Update:    2026-12-29
+# Version:        1.84
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.84  2026-12-31  type PICOSOUNDPRO wird als 'Sound Pro', PICO2X3PRO als '2x3 Pro' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.84'
 #   1.83  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, zeigt die Liste „Gerätefehler“ statt „blockiert“, mit eigener Meldung und höchstens drei Abfragen. Zeilen mit '# v1.83'
 #   1.82  2026-12-29  Issue 330: Fehlt unter Linux das Recht auf den Anschluss, zeigt die Liste „keine Rechte“ und die Meldung nennt den Befehl für die Gruppe. Zeilen mit '# v1.82'
 #   1.81  2026-12-28  Vorauswahl: ein Gerät, das sich erst nach dem Öffnen als anderes herausstellt (LichtMaschine beim rechten Arduino), bleibt nicht gewählt. Zeilen mit '# v1.81'
@@ -41,9 +42,6 @@
 #   1.55  2026-11-28  Geraeteauswahl der Lichtmaschine: Bild der Lichtmaschine des Blattes (devices.image, web_form_options.sheet_device_key/device_image; bei Uno vorher das
 #                     Bild der Classic); anderes MobaLedLib Geraet gewaehlt: Bild seiner Plattform. Ohne Bild leere Flaeche, kein Rueckfall auf das Bild des Aufrufers.
 #                     Bildflaeche immer gleich gross (w-48 x 9rem), Bild eingepasst. Pico mit WLAN wie bisher. Zeilen mit '# v1.55'
-#   1.54  2026-11-27  Lichtmaschine Pico: andere MobaLedLib Geraete sind waehlbar (Gruppe heisst nur noch 'Andere MobaLedLib Geraete'); OK fragt dann nach (Sicherheitsabfrage
-#                     'Anderes MobaLedLib Gerät verwenden?', Vorgabe Nein, Nein laesst den Dialog offen). Sie werden nie von selbst gewaehlt (neu angesteckt, Vorauswahl).
-#                     Neu: _needs_confirm, confirm_other. Zeilen mit '# v1.54'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -77,8 +75,8 @@ logger = logging.getLogger(__name__)
 
 IMAGES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "images")
 
-OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3", "LICHTMASCHINE": "LichtMaschine", "SICHERUNGSVERTEILER": "Sicherungsverteiler",
-                    "DCC_INTERFACE": "DCC Arduino", "SX_INTERFACE": "Selectrix Arduino", "LNET_INTERFACE": "LNet Arduino"}  # v1.41  # v1.73: rechter Arduino  # v1.64: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
+OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3", "PICOSOUNDPRO": "Sound Pro", "PICO2X3PRO": "2x3 Pro", "LICHTMASCHINE": "LichtMaschine", "SICHERUNGSVERTEILER": "Sicherungsverteiler",
+                    "DCC_INTERFACE": "DCC Arduino", "SX_INTERFACE": "Selectrix Arduino", "LNET_INTERFACE": "LNet Arduino"}  # v1.41  # v1.84  # v1.73: rechter Arduino  # v1.64: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
 
 def _possible_devices(cp):  # v1.61: LichtMaschinen (key, Name, Haupttyp) laut devices.detect (Schluessel wie Spalte 'LichtMaschinen' der Liste der USB Geraete, web_usb_list._row); Name und Reihenfolge wie im Menue der Hardware Optionen (web_form_options.device_groups); leer = unbekannt
     from headless import headless_usb_detect as UD

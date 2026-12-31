@@ -72,24 +72,26 @@ uint8_t random8()
     return (uint8_t)random(256);  // v6.28: 0..255
 }
 
-uint8_t random8(int high)
+// v7.29: wie FastLED: Grenze und Spanne (lim - low) werden in 8 bzw. 16 Bit gerechnet. Bei low > lim laeuft der Bereich
+// ueber 255 nach 0 weiter (Kerze mit MinHue > MaxHue), vorher kam immer low heraus. low == lim liefert weiter low.
+uint8_t random8(uint8_t lim)
 {
-    return (uint8_t)random(high);  // v6.28: 0..high-1
+    return (uint8_t)random(lim);                     // v7.29: 0..lim-1
 }
 
-uint8_t random8(int low, int high)
+uint8_t random8(uint8_t low, uint8_t lim)
 {
-    return (uint8_t)random(low, high);  // v6.28: low..high-1
+    return low + random8((uint8_t)(lim - low));      // v7.29
 }
 
-uint16_t random16(int high)
+uint16_t random16(uint16_t lim)
 {
-    return (uint16_t)random(high);  // v6.28: 0..high-1
+    return (uint16_t)random(lim);                    // v7.29: 0..lim-1
 }
 
-uint16_t random16(int low, int high)
+uint16_t random16(uint16_t low, uint16_t lim)
 {
-    return (uint16_t)random(low, high);  // v6.28: low..high-1
+    return low + random16((uint16_t)(lim - low));    // v7.29
 }
 
 void cleanup_R1()

@@ -10,7 +10,6 @@ class SoundPlayer
 
 public:
   virtual void process(const uint8_t command, const uint8_t* arguments) = 0;
-virtual void loop() {};
   bool available() 
   {
 #if (DEBUG_SOUND_CHANNEL&0x01)==0x01

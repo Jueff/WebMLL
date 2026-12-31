@@ -1,5 +1,5 @@
-Datei-Version: 1.338 (2026-12-31) - HOC_intern.md
-Stand: Version 7.28
+Datei-Version: 1.340 (2026-12-31) - HOC_intern.md
+Stand: Version 7.30
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,74 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.30 (2026-12-31): Verwaltungszeilen ohne Warten
+
+**Anlass.** Pull Request 577 von Jueff (Issue 535, 6.2), von ihm als Entwurf gekennzeichnet, bis der Test auf Hardware erfolgt ist. Deshalb eine eigene Version.
+
+**Umsetzung.** `MllAdminReceive` wartete nach einem `~` bis zu 1 s auf das Zeilenende. In dieser Zeit standen LEDs und Muster, beim Pico auch die Auswertung des DCC-Signals. `MllAdminRead` sammelt die Zeichen jetzt je Verbindung in einer `MllAdminLine` und holt je Durchlauf nur, was schon da ist. Eine angefangene Zeile verfällt wie bisher nach 1 s ohne Zeichen mit `~MLLERR line`. Der Nano ist nicht betroffen.
+
+**Hinweis.** Beim schnellen Update hat eine Datenzeile rund 210 Byte und muss in den Empfangspuffer von 256 Byte passen. Das ist gerechnet, nicht gemessen. Punkt 861 der Checkliste ist deshalb vor der Freigabe wichtig.
+
+**Prüfung.** Gesamtlauf aller Tests ohne Fehler (ohne Firmware-Build). Firmware übersetzt: ESP32 und ESP32-S3 mit schnellem Update, Pico, Nano. **Nicht geprüft:** Hardware.
+
+**Neue Punkte für die Checkliste:** 861 bis 863, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.10 | Zeile ohne Warten sammeln |
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.04 | neue Anmeldung verwirft eine angefangene Zeile |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | – | Lesefunktion benutzt `MllAdminRead` |
+| `test_millis_ueberlauf.py` | 1.01 | neue Prüfungen |
+| `webmobaledlib.py` | 7.30 | VERSION |
+| `install/BETATEST_Checkliste.md` | 5.18 | neue Punkte |
+
+## 7.29 (2026-12-31): Pull Requests 567 bis 581
+
+**Anlass.** Neue Pull Requests von Jueff und moosbewohner, auf Wunsch von Harold am 2026-12-31 noch für V4.1.0. Übernommen sind 567 bis 576, 578, 579 und 581. 577 folgt als 7.30, 109 bleibt für später.
+
+**Umsetzung.**
+- **Zellbereiche (567):** Ein Skript (`_web/cell_ranges.js`) für Programm Generator und Timeline Editor: Bereiche markieren, kopieren, einfügen, ausfüllen, löschen. Geschrieben wird gesammelt über die vorhandene Rückgängig-Verarbeitung, höchstens 50000 Zellen auf einmal.
+- **Abweichung von 567:** Eine einzelne Zelle läuft im Programm Generator weiter über die Befehle der Tabelle, sonst gingen beim Kopieren die Feldfarben verloren. Zu große Bereiche werden gemeldet, der Text landet nicht mehr in einem einzelnen Feld. Das Blättern am Rand klappt auch mit AG Grid 35 (NiceGUI 4).
+- **Geändertes Verhalten:** Strg oder Umschalt mit Klick auf eine Zelle markiert jetzt Zellen, nicht mehr ganze Zeilen. Ganze Zeilen markiert man über die Zeilennummer.
+- **Timeline Editor (567):** Bilder an einer Spalte einfügen und gemeinsam verschieben, formatierte Beschreibungen (gespeichert als HTML), Muster-Ausgabe mit Zeilenumbruch, Zeitangaben werden vor der Blattberechnung in eine gültige Schreibweise gebracht.
+- **Soundmodul Pro (572):** Makro `SOUND_PRO_DEFINITON` für ESP32, ESP32-S3 und Pico, beim Nano kommt eine Fehlermeldung. Je `FastLED.show()` geht ein Kommando über den LED-Bus. `SoundProcessorPro.h` ist entfallen.
+- **DCC Arduino 1.63 (578, Issue 535, 6.7):** `AddToSendBuffer()` prüft den freien Platz, eine neue Meldung wird als Ganzes verworfen.
+- **Bibliothek (568, 571, 579, Issue 535):** `toggle()` am Pico schaltet um. `random8` und `random16` rechnen am Pico und im Simulator wie FastLED, Werte über 255 werden wie auf dem Nano abgeschnitten. `Servo5` benutzt `ServoT`, `MobaLedLibPtr_Create` ruft den richtigen Namen auf.
+- **Simulator (581, Issue 535):** Die Kopie der vorigen Konfiguration wird freigegeben, `Update_LED2Var` bleibt im LED-Feld. Die Windows-DLL (x64) ist mit den Änderungen aus 571 neu gebaut (MinGW 13.2, `build_snapshot.py`), sie ersetzt die aus dem Pull Request.
+- **Hochladen (573, 574, 576):** `Compile_and_Upload_Prog_to_Arduino` ist in Teilfunktionen je Schritt aufgeteilt, `Create_HeaderFile` meldet ein gescheitertes Hochladen, die Prüfung der Schalter A bis D ist eine Schleife.
+- **Aufräumen und Tests (569, 570, 575):** Ordner `LEDs_AutoConfig` entfernt (14 Dateien). `run_tests.py` baut die Firmware nur mit `--firmware`. Das Fake-Gerät prüft die Konfiguration selbst (Issue 539, N10.1 und N10.2).
+
+**Hinweis.** `LEDs_AutoProg.ino`, `MLLDynConfig.h` und die Bibliothek sind geändert: Beim nächsten „Setup übertragen“ wird einmal das ganze Programm hochgeladen. Die Issues 535 und 539 bleiben offen (Sammel-Issues).
+
+**Prüfung.** Im Container: Gesamtlauf aller Tests ohne Fehler (ohne Firmware-Build). Zellbereiche im Browser mit NiceGUI 4.1.0 und 3.19.0 (Programm Generator) und 4.1.0 (Timeline Editor). Firmware übersetzt: ESP32 und ESP32-S3 mit schnellem Update, Pico, jeweils mit Soundmodul Pro, dazu Nano; der Stand enthielt schon 577. Die drei HEX-Dateien des DCC Arduino nachgebaut: gleich. Die neue DLL lädt unter Wine und rechnet das Beispiel. **Nicht geprüft:** Hardware, Soundmodul Pro, DCC Arduino, Simulator unter Windows, iPad, der vollständige Firmware-Build-Test.
+
+**Neue Punkte für die Checkliste:** 847 bis 860, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/cell_ranges.js` | 1.01 | neu: Zellbereiche (567, mit Abweichung) |
+| `_web/main/editing.py`, `_web/main/table.py` | 1.04, 1.02 | Bereiche schreiben, Blattkennung (567) |
+| `_web/timeline_editor.py`, `_web/timeline_bridge.py`, `_web/timeline_pictures.py`, `_web/web_timeline.py` | 1.17, 1.06, 1.02, 1.22 | 567 |
+| `_web/forms/select_com_port.py`, `proggen/M02_Public.py`, `proggen/M12_Copy_Prog.py` | 1.84, 1.11, 1.03 | 572 |
+| `proggen/M06_Write_Header.py` | 1.51 | 574, 572 |
+| `proggen/M06_Write_Header_SW.py`, `proggen/M06_Write_Header_Sound.py` | 1.27, 1.03 | 576, 572 |
+| `proggen/M08_ARDUINO.py` | 1.94 | 573 |
+| `LEDs_AutoProg/LEDs_AutoProg.ino`, `SoundPlayer.h`, `SoundPlayerProTiny.h`, `SoundProcessor.h` | – | 572 |
+| `LEDs_AutoProg/SoundProcessorPro.h` | – | gelöscht (572) |
+| `LEDs_AutoProg/MLLDynConfig.h` | – | nur Kommentare (575) |
+| `libraries/MobaLedLib/src/MobaLedLib.h`, `PicoFastLED.cpp`, `PicoFastLED.h`, `PicoFastpin.h` | – | 579, 571, 568 |
+| `libraries/MobaLedLib/examples/23_A.DCC_Interface/23_A.DCC_Interface.ino`, `firmware/23_A.DCC_Interface*.hex` | DCC 1.63 | 578 |
+| `simulator_linux/wrapper_linux.cpp`, `Arduino-stub/FastLEDStub.*` | 1.03, – | 581, 571 |
+| `Configuration/default/x64/MobaLedLibWrapper.dll` | – | neu gebaut |
+| `csv/Languages.csv`, `csv/Lib_Macros.csv`, `csv/Par_Description.csv` | – | neue Texte, Makro Soundmodul Pro |
+| `LEDs_AutoConfig/` | – | gelöscht (569, 14 Dateien) |
+| `release_tools.py`, `repair.py`, `run_tests.py` | 1.12, 1.07, 1.03 | 569, 570 |
+| `fake_firmware.py`, `fake_geraete.py`, `fake_start.py`, `fakedevice.md` | – | 575, 578 |
+| `test_*.py` | – | neue und angepasste Tests zu den Pull Requests |
+| `webmobaledlib.py` | 7.29 | Skript einbinden, VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.17 | neue Punkte |
+| `../wiki/webmobaledlib/pg_tabelle.txt`, `patterngenerator.txt`, `seiten_update.txt` | 1.28, 1.11, 1.63 | Zellbereiche, Bilder, Beschreibung |
 
 ## 7.28 (2026-12-31): Als App installieren
 

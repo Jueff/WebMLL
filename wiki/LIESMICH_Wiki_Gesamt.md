@@ -1,9 +1,13 @@
-Datei-Version: 1.69 (2026-12-31) - LIESMICH_Wiki_Gesamt.md
+Datei-Version: 1.70 (2026-12-31) - LIESMICH_Wiki_Gesamt.md
 Gilt für Version 6.20
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
+
+## Neu seit Stand 7.28 (Stand 7.29)
+
+* **Mehrere Zellen (ab 7.29):** `pg_tabelle` (1.28), `patterngenerator` (1.11, dazu Bilder und Beschreibung). `seiten_update` (1.63).
 
 ## Neu seit Stand 6.20 (Stand 7.28): Als App einrichten
 

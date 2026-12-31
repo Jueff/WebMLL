@@ -1,8 +1,8 @@
-# Datei-Version: 1.11 (2026-12-30) - release_tools.py
+# Datei-Version: 1.12 (2026-12-30) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
-# Version:        1.11
+# Version:        1.12
 # Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -19,6 +19,7 @@
 #   1.08  2026-11-08  Alte Schreibweisen von Dateinamen (install/legacy_names.txt, Zeilen 'alter Name = neuer Name'): Pruefliste und ZIP enthalten sie als zusaetzliche Eintraege mit dem Inhalt der neuen Datei. Das Update einer aelteren Version (deren Update-Code Dateien in anderer Schreibweise loescht) loescht unter Windows und macOS sonst die neu geschriebenen Symbole und bricht mit 'nach dem Schreiben nicht lesbar' ab
 #   1.09  2026-11-18  START_HIER.txt liegt im ZIP neben dem Ordner python (zip: weitere Dateien als 3. Argument ab, check: ROOT_FILES sind ausserhalb von python erlaubt)
 #   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.12  2026-12-30  Ordner LEDs_AutoConfig entfernt (nichts benutzt ihn). Zeilen mit '# v1.12'
 # ----------------------------------------------------------------------------------------------
 """Pruefliste (Manifest) und Pruefungen fuer das Release von webMobaLedLib. Nur Standardbibliothek: laeuft auch, wenn das Programm selbst nicht mehr startet.
 
@@ -59,10 +60,10 @@ SKIP_FILES = ("MobaLedTest_param.json", "MobaLedTest_config.json", "web_password
 # Nur diese Pfade; andere .cmd-Dateien wie Restart_ProgGen.cmd, hex-files/*.cmd oder Configuration/build.cmd werden wie alle Dateien behandelt.
 VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd", "platformio.ini")  # v1.05
 # Beim Pruefen einer Installation (Start, quick, full) zaehlen nur Dateien, die sich zur Laufzeit nicht aendern. Das Programm schreibt erzeugte Dateien
-# (LEDs_AutoProg.h, LEDs_CONFIG.txt, Finished.txt, .MLL_pgf ...) in die Ordner LEDs_AutoProg, LEDs_AutoConfig, Configuration und processed_output; Vorlagen
+# (LEDs_AutoProg.h, LEDs_CONFIG.txt, Finished.txt, .MLL_pgf ...) in die Ordner LEDs_AutoProg, Configuration und processed_output; Vorlagen
 # und Hilfsdateien zum Kompilieren (.h, .ino, .cpp, .txt, .cmd) koennen so auch erzeugt sein. Bei diesen Dateien wird nur geprueft, ob sie da sind.
 STATIC_SUFFIXES = (".py", ".csv", ".xlsm", ".bat", ".sh", ".command", ".service", ".md", ".json", ".png", ".jpg", ".ico", ".icns", ".uf2", ".hex")
-MUTABLE_DIRS = ("LEDs_AutoProg/", "LEDs_AutoConfig/", "Configuration/", "processed_output/")
+MUTABLE_DIRS = ("LEDs_AutoProg/", "Configuration/", "processed_output/")  # v1.12
 # Aeltere Dateien des Projekts, die nicht geladen werden und sich nicht kompilieren lassen (kein Fehler beim Pruefen und beim Update)
 LEGACY_UNCOMPILABLE = ("proggen/clsTreeView.py", "vb2py/basesource.py", "pattgen/M00_Revision_History.py", "pattgen/UserForm_Move_Shapes.py", "pattgen/Test_Select_from_Sheet_Form.py")
 MIN_FILES = 200                              # ein vollstaendiges Release hat deutlich mehr Dateien (zurzeit rund 1700)

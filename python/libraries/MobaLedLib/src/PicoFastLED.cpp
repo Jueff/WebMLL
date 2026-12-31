@@ -27,6 +27,7 @@
  a minimum implementation for Raspberry Pico being compatible to FastLED library
  only implementing FastLED functions needed for MobaLedLib to work
 Changes:
+2026-12-30: random8/random16 calculate like FastLED (8/16 bit limits, range wraps if low > lim), version 7.29
 2025-09-15: increase reset time because newer WS2812B need at least 280us reset time, older one just needed 50us
  
 */
@@ -72,24 +73,26 @@ uint8_t random8()
     return random();
 }
 
-uint8_t random8(int high)
+// v7.29: wie FastLED: Grenze und Spanne (lim - low) werden in 8 bzw. 16 Bit gerechnet. Bei low > lim laeuft der Bereich
+// ueber 255 nach 0 weiter (Kerze mit MinHue > MaxHue), vorher kam immer low heraus. low == lim liefert weiter low.
+uint8_t random8(uint8_t lim)
 {
-    return random(high);
+    return (uint8_t)random(lim);                     // v7.29: 0..lim-1
 }
 
-uint8_t random8(int low, int high)
+uint8_t random8(uint8_t low, uint8_t lim)
 {
-    return random(low, high);
+    return low + random8((uint8_t)(lim - low));      // v7.29
 }
 
-uint16_t random16(int high)
+uint16_t random16(uint16_t lim)
 {
-    return random(high);
+    return (uint16_t)random(lim);                    // v7.29: 0..lim-1
 }
 
-uint16_t random16(int low, int high)
+uint16_t random16(uint16_t low, uint16_t lim)
 {
-    return random(low, high);
+    return low + random16((uint16_t)(lim - low));    // v7.29
 }
 
 void cleanup_R1()

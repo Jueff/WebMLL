@@ -184,7 +184,6 @@ python/_web/web_esp32_ota.py
 python/_web/web_colorcheck.py
 python/mlpyproggen/Prog_Generator.py
 python/mlpyproggen/named_ranges.csv
-python/LEDs_AutoConfig/include_dir/MobaLedLib.h
 python/test_dblclick_setting.py
 DATENUEBERTRAGUNG.md
 HOC_Anwender.md
@@ -754,3 +753,18 @@ python/_web/mll_js/app_install.js
 python/_web/web_app_install.py
 python/install/mobaledlib_192.png
 python/test_app_install.py
+python/libraries/MobaLedLib/src/PicoFastLED.cpp
+python/test_random_fastled.py
+python/LEDs_AutoProg/SoundPlayerProTiny.h
+python/_web/cell_ranges.js
+python/test_cell_range_write.py
+python/test_compile_upload_ablauf.py
+python/test_doppelbelegung_sound.py
+python/test_servo_ptr_makros.py
+python/test_simulator_speicher.py
+python/test_soundplayer_pro.py
+python/test_timeline_description_editor.py
+python/test_timeline_duration_placeholders.py
+python/test_timeline_picture_slots.py
+python/test_timeline_time_export.py
+python/test_upload_ergebnis.py
