@@ -1,12 +1,13 @@
-# Datei-Version: 7.31 (2026-12-31) - webmobaledlib.py
+# Datei-Version: 7.32 (2026-12-31) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.31
+# Version:        7.32
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.32  2026-12-31  Version 7.32: Frage 'Überlappende Kanäle' nur noch, wenn sie nötig ist. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.32'
 #   7.31  2026-12-31  Version 7.31: Baustellenlicht 3-15x öffnen, ändern und duplizieren. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.31'
 #   7.30  2026-12-31  Version 7.30: Pull Request 577 (Jueff): LichtMaschine Pro und Pico lesen die '~'-Zeile ohne Warten (Issue 535, 6.2). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.30'
 #   7.29  2026-12-31  Version 7.29: Pull Requests 567 bis 576, 578, 579 und 581 (moosbewohner, Jueff). Zellbereiche der Tabelle (cell_ranges.js) einbinden, VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
@@ -36,7 +37,6 @@
 #   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
 #   7.04  2026-12-28  Version 7.04: kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457): Meldungen zu Dateien in der eingestellten Sprache, REQUIRED_FILES mit einem Eintrag je Datei, VERSION. Zeilen mit '# v7.04'
 #   7.03  2026-12-28  Version 7.03: Issues 416 bis 419 (Datenverlust): Meldungen zu unlesbaren Dateien beim Start, VERSION und REQUIRED_FILES. Zeilen mit '# v7.03'
-#   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -368,7 +368,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
-    "proggen/M09_Select_Macro.py": "1.09",  # v7.31
+    "proggen/M09_Select_Macro.py": "1.10",  # v7.32
     "proggen/M10_Par_Description.py": "1.04",
     "proggen/M12_Copy_Prog.py": "1.03",  # v7.29
     "proggen/M17_Import_old_Data.py": "1.09",
@@ -1016,7 +1016,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
 # VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
 # VERSION = "7.29 (2026-12-31)"  # v7.29  # v7.30 (entfallen)
-VERSION = "7.31 (2026-12-31)"  # v7.31
+VERSION = "7.32 (2026-12-31)"  # v7.32
+# VERSION = "7.31 (2026-12-31)"  # v7.31
 # VERSION = "7.30 (2026-12-31)"  # v7.30
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):

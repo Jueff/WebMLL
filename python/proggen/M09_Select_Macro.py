@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.09 (2026-12-31) - M09_Select_Macro.py
+# Datei-Version: 1.10 (2026-12-31) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.09
+# Version:        1.10
 # Last Update:    2026-12-31
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-31  Version 7.32: Frage 'Überlappende Kanäle' nicht mehr beim Bearbeiten einer Zeile mit unveränderten Kanälen und nicht bei mehr als drei Kanälen. Zeilen mit '# v1.10'
 #   1.09  2026-12-31  Version 7.31: Baustellenlicht 3-15x (ConstrWarnLight12 in der Tabelle, ConstrWarnLight in Lib_Macros) wird gefunden, die Pause zwischen zwei Lichtern (WaitT) bleibt erhalten. Zeilen mit '# v1.09'
 #   1.08  2026-12-30  Issue 533 (4.9): Text aus der Tabelle wird nicht mehr mit eval ausgewertet. Zeilen mit '# v1.08'
 #   1.07  2026-12-29  Find_Macro_in_Lib_Macros_Sheet liest die Zellen direkt: Laden einer .MLL_pgf und Erzeugen der Kopfdatei schneller. Zeilen mit '# v1.07'
@@ -317,6 +318,16 @@ def __Proc_General(LEDs, Macro, Description, LedChannels, LED_Channel, Def_Chann
     return _ret
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Row - ByRef 
+def Ask_Same_Channels(LEDs, OldLEDs):  # v1.10
+    """Soll SelectMacros fragen, ob die Zeile die gleichen LEDs wie die Zeile davor ansteuert? Rückgabe: (fragen, LEDs für die Zeile).
+
+    Nicht beim Bearbeiten einer Zeile, deren Kanäle gleich bleiben: Die Antwort steht schon in der Zeile ('^' = gleiche LEDs) und bleibt erhalten.
+    Nicht bei mehr als drei Kanälen (Baustellenlicht 3-15x): Die Zeile davor belegt mehrere WS2811, '^' führt dort nicht auf ihre erste LED zurück."""
+    Old = Trim(OldLEDs)
+    if Trim(Replace(Old, '^', '')) == LEDs:
+        return False, Old
+    return M20.Update_LastUsedChannel(LEDs, 0) <= 3, LEDs
+
 def __Get_PriorLine_LEDs(Row):
     _ret = P01.Cells(M02.FirstDat_Row, M25.LEDs____Col)
     #-----------------------------------------------------
@@ -611,7 +622,12 @@ def __SelectMacros_Sub():
                         PriorLeds = ""
                     PriorChan = P01.val(P01.Cells(PriorLine, M25.LED_Cha_Col))
                     if M20.Check_IsSingleChannelCmd(PriorLeds):
-                        if PriorLeds == LEDs and PriorChan == P01.val(LED_Channel):
+                        # if PriorLeds == LEDs and PriorChan == P01.val(LED_Channel):  # v1.10 (entfallen)
+                        Ask = False  # v1.10
+                        if PriorLeds == LEDs and PriorChan == P01.val(LED_Channel):  # v1.10
+                            OldLEDs = str(P01.Cells(DstRow, M25.LEDs____Col).Value or '') if Act_Channel == P01.val(LED_Channel) else ''  # v1.10
+                            Ask, LEDs = Ask_Same_Channels(LEDs, OldLEDs)  # v1.10
+                        if Ask:  # v1.10
                             Answ = P01.MsgBox(Replace(M09.Get_Language_Str('Achtung: Die LED Kanäle sind gleich wie der vorangegangenen Zeile (#1#)!' + vbCr + 'Das kann zu ungewollten Effekten führen.' + vbCr + 'Bei Funktionen welche einen Kanal nur kurzzeitig ansteuern kann das sinnvoll sein.' + vbCr + 'Ein Beispiel dafür ist die Ansteuerung von Sound Modulen. Hier steuern mehrere Tasten ' + 'den gleichen Kanal mit unterschiedlichen Werten an. Je nach abzuspielendem Sound wird ' + 'eine andere \'Helligkeit\' gesendet. Da die Tasten werden aber nicht gleichzeitig betätigt ' + 'werden ist das unproblematisch.' + vbCr + vbCr + 'Soll der neue Befehl die gleiche LED Adressieren wie der Vorangegangene Befehl?'), "#1#", str(PriorLine)), vbQuestion + vbYesNoCancel, M09.Get_Language_Str('Überlappende Kanäle entdeckt'))
                             _select5 = Answ
                             if (_select5 == vbYes):

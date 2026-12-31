@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-31) - test_baustellenlicht.py
+# Datei-Version: 1.01 (2026-12-31) - test_baustellenlicht.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_baustellenlicht.py
 # Path:           test_baustellenlicht.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-31
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-31  Version 7.32: Frage 'Überlappende Kanäle' bei zwei gleichen Zeilen hintereinander
 #   1.00  2026-12-31  Neu (Version 7.31): Baustellenlicht 3-15x, die Zahl der LEDs steht im Makronamen (ConstrWarnLight12)
 # ----------------------------------------------------------------------------------------------
 """Baustellenlicht 3-15x: Anlegen, wieder Öffnen, Makrotext von Hand eintragen und Duplizieren, mit der echten Arbeitsmappe ohne Oberfläche."""
@@ -152,6 +153,35 @@ class TabelleTest(unittest.TestCase):
             self.assertEqual(self.cell(5, col), self.cell(4, col))
         self.assertEqual(self.cell(5, self.M25.DCC_or_CAN_Add_Col), "101")
         self.assertEqual(int(self.cell(5, self.M25.LED_Nr__Col)) - int(self.cell(4, self.M25.LED_Nr__Col)), 4)    # 12 einzelne LEDs sind 4 WS2811
+
+    def test_zwei_baustellenlichter_ohne_frage(self):
+        """Harold: Beim Bearbeiten des zweiten kam 'Überlappende Kanäle entdeckt', obwohl es eigene LEDs hat. edit() scheitert bei jeder Meldung."""
+        import proggen.M02_Public as M02
+        for row in (4, 5):
+            self.ws.tksheet.data[row - 1][M02.Enable_Col - 1] = chr(M02.Hook_CHAR)
+            self.edit(row, LEDcnt="12")
+        self.edit(5, WaitT="2 Sek", MinBrightness="101")
+        self.assertIn("ConstrWarnLightFlash12(", self.cell(5, self.M25.Config__Col))
+        self.assertEqual([self.cell(r, self.M25.LEDs____Col) for r in (4, 5)], ["C1-12", "C1-12"])
+        self.assertEqual(int(self.cell(5, self.M25.LED_Nr__Col)) - int(self.cell(4, self.M25.LED_Nr__Col)), 4)
+
+    def test_frage_bei_bis_zu_drei_kanaelen(self):
+        """Neue Zeile: fragen, 'Ja' schreibt '^'. Beim Bearbeiten bleibt die Antwort ohne neue Frage stehen."""
+        import proggen.M02_Public as M02
+        for row in (4, 5, 6):
+            self.ws.tksheet.data[row - 1][M02.Enable_Col - 1] = chr(M02.Hook_CHAR)
+        self.edit(4, LEDcnt="3")
+        for row, answer, leds in ((5, "vbYes", "^ C1-3"), (6, "vbNo", "C1-3")):
+            asked = []
+            import vb2py.vbconstants as C
+            with mock.patch.object(self, "fail", lambda a: asked.append(a) or getattr(C, answer)):
+                self.edit(row, LEDcnt="3")
+            self.assertEqual(len(asked), 1)
+            self.assertEqual(self.cell(row, self.M25.LEDs____Col), leds)
+            self.edit(row, MinBrightness="60")
+            self.assertEqual(self.cell(row, self.M25.LEDs____Col), leds)
+        numbers = [int(self.cell(r, self.M25.LED_Nr__Col)) for r in (4, 5, 6)]
+        self.assertEqual((numbers[1] - numbers[0], numbers[2] - numbers[0]), (0, 1))
 
     def test_generator(self):
         """Mit und ohne Pause: ohne Fehler und Rückfragen, Adresse als Eingang, die LED-Nummer der zweiten Zeile um 4 weiter."""

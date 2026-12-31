@@ -1,5 +1,5 @@
-Datei-Version: 1.341 (2026-12-31) - HOC_intern.md
-Stand: Version 7.31
+Datei-Version: 1.342 (2026-12-31) - HOC_intern.md
+Stand: Version 7.32
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,25 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.32 (2026-12-31): Frage „Überlappende Kanäle“
+
+**Anlass.** Harold: Zwei Baustellenlichter 3-15x stehen hintereinander. Beim Bearbeiten des zweiten kommt „Überlappende Kanäle entdeckt“, obwohl die LED-Nummern 7 und 11 sich nicht überschneiden.
+
+**Ursache.** `SelectMacros` vergleicht nur den Text der Spalte LEDs mit dem der Zeile davor (`C1-12` und `C1-12`), nicht die LED-Nummern. Die Frage kommt so aus dem Excel-Programm und betrifft alle Makros mit einzelnen Kanälen (`C…`), auch bei jedem Bearbeiten einer vorhandenen Zeile. Bei mehr als drei Kanälen ist sie sinnlos: „Ja“ setzt ein `^`, `Update_Start_LedNr` geht damit aber nicht zur ersten LED der Zeile davor zurück. Bei `C1-12` ändert „Ja“ nichts, bei `C1-4` überschneidet sich danach das zweite WS2811.
+
+**Umsetzung.** `Ask_Same_Channels` entscheidet. Bleiben Kanäle und LM-Ausgang der Zeile gleich, kommt keine Frage und ein vorhandenes `^` bleibt stehen (bisher ging es ohne „Ja“ verloren). Bei mehr als drei Kanälen kommt nie eine Frage. Bei neuen Zeilen mit bis zu drei Kanälen (Sound Module) fragt das Programm wie bisher. Die Berechnung der LED-Nummern ist unverändert.
+
+**Prüfung.** `test_baustellenlicht.py` mit zwei neuen Tests. **Nicht geprüft:** Hardware.
+
+**Neuer Punkt für die Checkliste:** 867, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M09_Select_Macro.py` | 1.10 | `Ask_Same_Channels` |
+| `test_baustellenlicht.py` | 1.01 | zwei neue Tests |
+| `install/BETATEST_Checkliste.md` | 5.20 | Punkt 867 |
+| `webmobaledlib.py` | 7.32 | VERSION, REQUIRED_FILES |
 
 ## 7.31 (2026-12-31): Baustellenlicht 3-15x
 
