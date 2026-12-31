@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-31) - editing.py
+# Datei-Version: 1.05 (2026-12-31) - editing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           editing.py
 # Path:           _web/main/editing.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-31  Version 7.31: Parameterzahl des Baustellenlichts 3-15x (ConstrWarnLight12) prüfen. Zeilen mit '# v1.05'
 #   1.04  2026-12-31  Meldung, wenn ein Zellbereich zu groß ist. Zeilen mit '# v1.04'
 #   1.03 2026-12-30 Zellbereiche mit den Rückgängig-Korrekturen aus main zusammenführen.
 #   1.02  2026-12-30  Issue 532 (3.8): Rückgängig eines Zeilenbefehls nimmt spätere Änderungen ohne eigenen Schritt zuerst einzeln zurück. Zeilen mit '# v1.02'
@@ -370,7 +371,8 @@ class Editing:
                 raise macro_edit.MacroSyntaxError(tr(error[0], **error[1]))  # v5.61
             return  # v5.61
         types = {str(r[0]).strip(): str(r[2]).strip() for r in param_sheet.tksheet.data if len(r) > 2}
-        count = macro_edit.expected_argument_count(template, types)
+        # count = macro_edit.expected_argument_count(template, types)  # v1.05 (entfallen)
+        count = macro_edit.library_argument_count(parsed[0]) or macro_edit.expected_argument_count(template, types)  # v1.05
         if count is not None and len(parsed[1]) != count:
             raise macro_edit.MacroSyntaxError(tr("Das Makro erwartet {expected} Parameter, angegeben wurden {actual}.",
                                                   expected=count, actual=len(parsed[1])))

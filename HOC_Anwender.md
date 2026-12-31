@@ -1,9 +1,23 @@
-Datei-Version: 1.329 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.30
+Datei-Version: 1.331 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.32
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.32 (2026-12-31): Frage „Überlappende Kanäle“
+
+Korrekturen:
+- Beim Bearbeiten einer vorhandenen Zeile kommt die Frage „Überlappende Kanäle entdeckt“ nicht mehr, wenn die Kanäle gleich bleiben. Deine frühere Antwort bleibt erhalten.
+- Bei Makros mit mehr als drei Kanälen, zum Beispiel dem Baustellenlicht 3-15x, kommt die Frage nicht mehr. Jede Zeile bekommt dort eigene LEDs.
+
+## Version 7.31 (2026-12-31): Baustellenlicht 3-15x
+
+Korrekturen:
+- Baustellenlicht 3-15x: Beim Öffnen zeigt der Dialog wieder die Werte der Zeile, auch die Zahl der LEDs.
+- Baustellenlicht 3-15x: Eine eingetragene, kopierte oder duplizierte Zeile behält ihre Adresse.
+- Baustellenlicht 3-15x: Die Pause zwischen zwei Lichtern geht nicht mehr verloren.
+- Fehlen in einer vorhandenen Zeile Adresse oder LEDs: Zeile einmal öffnen, mit OK bestätigen und die Adresse eintragen.
 
 ## Version 7.30 (2026-12-31): LEDs laufen beim Empfang weiter
 

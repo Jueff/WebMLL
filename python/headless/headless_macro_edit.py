@@ -1,8 +1,8 @@
-# Datei-Version: 1.03 (2026-12-24) - headless_macro_edit.py  # v1.02
+# Datei-Version: 1.04 (2026-12-31) - headless_macro_edit.py
 # Name: headless_macro_edit.py
 # Path: headless/headless_macro_edit.py
-# Version: 1.03  # v1.02
-# Last Update: 2026-12-24
+# Version: 1.04
+# Last Update: 2026-12-31
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
@@ -10,6 +10,7 @@
 #   1.01  2026-11-19  Felder der Tabellenzeile (LEDs, InCnt, LocInCh) aus dem Makrotext ableiten wie der Auswahldialog
 #   1.02  2026-11-27  Makros der Extensions (EX.IRReceiverNEC): Name mit Punkt wird akzeptiert, Argumente werden wie im Extension-Dialog nach Typ, Min und Max der Metadaten geprueft (check_extension_arguments)
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.04  2026-12-31  Version 7.31: Baustellenlicht 3-15x: Die Zahl der LEDs steht im Makronamen (ConstrWarnLight12). library_name und library_call liefern Name und Aufruf wie in Lib_Macros. Zeilen mit '# v1.04'
 """Syntax checks for manually edited configuration cells and the row fields derived from the macro."""  # v1.01
 from __future__ import annotations
 
@@ -19,6 +20,43 @@ import re
 
 class MacroSyntaxError(ValueError):
     pass
+
+
+# Baustellenlicht 3-15x: In Lib_Macros steht ConstrWarnLight(LED, InCh, LEDcnt, ..., OnT, WaitT, WaitE). In der Tabelle steht die Zahl der LEDs im Namen:  # v1.04
+# ConstrWarnLight12(LED, InCh, Min, Max, OnT, WaitE) oder, mit einer Wartezeit zwischen den Lichtern, ConstrWarnLightFlash12(LED, InCh, Min, Max, OnT, WaitT, WaitE)  # v1.04
+_WARN_LIGHT = re.compile(r"ConstrWarnLight(Flash)?([3-9]|1[0-5])")  # v1.04
+
+
+def library_name(name: str) -> str:  # v1.04
+    """Name des Makros in Lib_Macros: 'ConstrWarnLight12' -> 'ConstrWarnLight'; alle anderen Namen bleiben."""  # v1.04
+    return "ConstrWarnLight" if _WARN_LIGHT.fullmatch(name) else name  # v1.04
+
+
+def library_argument_count(name: str) -> int | None:  # v1.04
+    """Zahl der Parameter in der Tabelle, wenn sie von Lib_Macros abweicht (Baustellenlicht 3-15x), sonst None."""  # v1.04
+    match = _WARN_LIGHT.fullmatch(name)  # v1.04
+    return None if match is None else 7 if match.group(1) else 6  # v1.04
+
+
+def library_call(text: str) -> str:  # v1.04
+    """Makrotext der Tabelle mit den Parametern aus Lib_Macros, die Umkehrung von __Special_ConstrWarnLight in M09_Select_Macro.
+
+    'ConstrWarnLight12(#LED, #InCh, 5, 255, 100 ms, 500 ms)' -> 'ConstrWarnLight(#LED, #InCh, 12, 5, 255, 100 ms, 0 ms, 500 ms)'.
+    Andere Makros und Texte, die sich nicht zerlegen lassen, bleiben unveraendert."""  # v1.04
+    text = str(text)  # v1.04
+    match = _WARN_LIGHT.match(text.strip())  # v1.04
+    if match is None:  # v1.04
+        return text  # v1.04
+    try:  # v1.04
+        name, args = parse_call(text)  # v1.04
+    except MacroSyntaxError:  # v1.04
+        return text  # v1.04
+    if len(args) != library_argument_count(name):  # v1.04
+        return text  # v1.04
+    if not match.group(1):  # v1.04
+        args.insert(5, "0 ms")  # v1.04: ohne Wartezeit zwischen den Lichtern
+    args.insert(2, match.group(2))  # v1.04
+    return "ConstrWarnLight(" + ", ".join(args) + ")"  # v1.04
 
 
 def parse_call(text: str) -> tuple[str, list[str]] | None:
@@ -244,6 +282,9 @@ def led_spec(lib_leds, template: str, args: list[str], led_channels, parameter_t
     if spec.startswith("LedCnt"):
         value = named_argument(template, args, spec, parameter_types)
         return value if value is not None and re.fullmatch(r"\d+", value) else None
+    if spec == "C1-n":  # v1.04: einzelne LEDs, ihre Zahl steht im Parameter LEDcnt (Baustellenlicht 3-15x)
+        value = named_argument(template, args, "LEDcnt", parameter_types)  # v1.04
+        return "C1-" + value if value is not None and re.fullmatch(r"\d+", value) else None  # v1.04
     if spec == "Cx":
         cx = named_argument(template, args, "Cx", parameter_types) or named_argument(template, args, "B_LED_Cx", parameter_types)
         try:
@@ -282,6 +323,7 @@ def macro_row_fields(lib: dict, text: str, parameter_types: dict[str, str], coun
     """
     if cell_text(lib.get("typ")) in HOUSE_LIKE_TYPES:
         return None
+    text = library_call(text)  # v1.04
     parsed = parse_call(text)
     if parsed is None:
         return None
