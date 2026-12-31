@@ -1,7 +1,16 @@
-# Datei-Version: 1.02 (2026-12-11) - fast_paths.py
+# Datei-Version: 1.03 (2026-12-31) - fast_paths.py
+# ----------------------------------------------------------------------------------------------
+# Name:           fast_paths.py
+# Path:           fast_paths.py
+# Version:        1.03
+# Last Update:    2026-12-31
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# ----------------------------------------------------------------------------------------------
 # History: 1.01 2026-11-16 Makrosuche: Eintraege mit '// ' (// Next_LED(, // Reserve LEDs( usw.) werden gefunden, bisher wurde das Praefix vor der Suche entfernt (Tabelle reparieren setzte alle auf Muster Pattern_Configurator)
 #          1.02 2026-12-11 Makrosuche: Makros ohne Parameter, deren Text nicht zum Suchnamen passt (// Use_DMX512(), ESP32-Erweiterung #ifdef ESP32 ...), werden ueber den ganzen Text
 #                          (Suchname oder Makro-Spalte) gefunden; bisher wechselte das Symbol nach Tabelle neu berechnen/reparieren auf Muster Pattern_Configurator oder verschwand
+#          1.03 2026-12-31 Version 7.31: Baustellenlicht 3-15x (ConstrWarnLight12 in der Tabelle, ConstrWarnLight in Lib_Macros) wird gefunden. Zeilen mit '# v1.03'
 """Beschleunigung einzelner, oft aufgerufener Funktionen des uebersetzten VBA-Codes (nur Python-Seite).
 
 Der uebersetzte Code bleibt unveraendert (er wird mit dem VBA-Master verglichen); hier werden zur Laufzeit
@@ -15,6 +24,8 @@ Funktionen durch gleichwertige, schnellere ersetzt:
 from __future__ import annotations
 
 import logging
+
+from headless.headless_macro_edit import library_name  # v1.03
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +41,7 @@ def normalize_macro_name(p_str, keep_prefix: bool = False) -> str:  # v1.01
         p_str = p_str.split("(")[0] + "("
         if p_str[:3] == "// " and not keep_prefix:  # v1.01
             p_str = p_str[3:]
+        p_str = library_name(p_str[:-1]) + "("  # v1.03
     return p_str
 
 

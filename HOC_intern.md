@@ -1,5 +1,5 @@
-Datei-Version: 1.340 (2026-12-31) - HOC_intern.md
-Stand: Version 7.30
+Datei-Version: 1.341 (2026-12-31) - HOC_intern.md
+Stand: Version 7.31
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,31 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.31 (2026-12-31): Baustellenlicht 3-15x
+
+**Anlass.** Harold: Das Baustellenlicht 3-15x öffnet mit Kanal 7, vier LEDs und den Grundeinstellungen statt mit den Werten der Zeile, der Makrobaum steht auf einem anderen Makro, und beim Duplizieren fehlt die Adresse.
+
+**Ursache.** In der Tabelle steht die Zahl der LEDs im Makronamen (`ConstrWarnLight12`, mit Pause zwischen den Lichtern `ConstrWarnLightFlash12`), in `Lib_Macros.csv` steht `ConstrWarnLight` mit dem Parameter `LEDcnt`. Die Suche verlangt den genauen Namen und fand die Zeile nicht. Dadurch fehlten auch LEDs, InCnt und LocInCh, wenn der Makrotext eingetragen oder kopiert wurde, und ohne InCnt löscht `Update_TestButtons` Adresse und Typ. Der Vergleich steht so schon in V0.1.0, der Fehler ist also so alt wie die Web-Version. Andere Makros betrifft er nicht: Nur `__Special_ConstrWarnLight` bildet Namen, die nicht in `Lib_Macros.csv` stehen.
+
+**Umsetzung.** `library_name` und `library_call` in `headless_macro_edit.py` liefern Name und Aufruf wie in Lib_Macros. Beide Suchen, der Parameterdialog, die Prüfung von Hand eingetragener Makros und die Felder der Zeile benutzen sie. Außerdem ging die Pause zwischen zwei Lichtern (WaitT) beim Anlegen verloren, weil `val("50 ms")` 0 liefert.
+
+**Hinweis.** 12 einzelne LEDs belegen 4 WS2811 (je drei Ausgänge). In der Spalte LEDs steht deshalb `C1-12`, die nächste Zeile beginnt vier LED-Nummern später. Das ist richtig so.
+
+**Prüfung.** `test_baustellenlicht.py` (Anlegen, Öffnen, Ändern, Eintragen, Duplizieren), im Browser Eintragen, Öffnen, Duplizieren und Kopieren einer Zeile, Gesamtlauf aller Tests (ohne Firmware-Build). Die Muster für 3 bis 15 LEDs in `MobaLedLib.h` sprechen alle LEDs an. **Nicht geprüft:** Hardware.
+
+**Neue Punkte für die Checkliste:** 864 bis 866, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_macro_edit.py` | 1.04 | `library_name`, `library_argument_count`, `library_call`, LEDs `C1-n` |
+| `fast_paths.py` | 1.03 | schnelle Suche findet das Makro |
+| `proggen/M09_Select_Macro.py` | 1.09 | Suche findet das Makro, Pause mit Einheit bleibt erhalten |
+| `_web/forms/macro_params.py` | 1.35 | Parameterdialog zeigt die Werte der Zeile |
+| `_web/main/editing.py` | 1.05 | Parameterzahl von Hand eingetragener Makros |
+| `test_baustellenlicht.py` | 1.00 | neu |
+| `install/BETATEST_Checkliste.md` | 5.19 | Punkte 864 bis 866 |
+| `webmobaledlib.py` | 7.31 | VERSION, REQUIRED_FILES |
 
 ## 7.30 (2026-12-31): Verwaltungszeilen ohne Warten
 

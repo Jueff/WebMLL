@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.08 (2026-12-30) - M09_Select_Macro.py
+# Datei-Version: 1.09 (2026-12-31) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.08
-# Last Update:    2026-12-30
+# Version:        1.09
+# Last Update:    2026-12-31
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-31  Version 7.31: Baustellenlicht 3-15x (ConstrWarnLight12 in der Tabelle, ConstrWarnLight in Lib_Macros) wird gefunden, die Pause zwischen zwei Lichtern (WaitT) bleibt erhalten. Zeilen mit '# v1.09'
 #   1.08  2026-12-30  Issue 533 (4.9): Text aus der Tabelle wird nicht mehr mit eval ausgewertet. Zeilen mit '# v1.08'
 #   1.07  2026-12-29  Find_Macro_in_Lib_Macros_Sheet liest die Zellen direkt: Laden einer .MLL_pgf und Erzeugen der Kopfdatei schneller. Zeilen mit '# v1.07'
 #   1.06  2026-12-27  Issue 332: Parameter CV_Adress und CV_used (Patch zum WLAN-Pico) entfernt
@@ -75,6 +76,7 @@ from vb2py.vbconstants import *
 # fromx ExcelAPI.X02_Workbook import *
 
 import re  # v1.08
+import headless.headless_macro_edit as ME  # v1.09
 import proggen.M02_Public as M02
 #import proggen.M03_Dialog as M03
 #import proggen.M06_Write_Header as M06
@@ -158,7 +160,8 @@ def __Special_ConstrWarnLight(Res, LEDs):
     LED_Channel = Split(Res, '$')(1)
     Parts = Split(Replace(Split(Res, '$')(0), ')', ''), '(')
     Param = Split(Parts(1), ',')
-    if P01.val(Param(6)) > 0:
+    # if P01.val(Param(6)) > 0:  # v1.09 (entfallen)
+    if any(c in '123456789' for c in Param(6)):  # val() liefert bei '50 ms' 0, die Pause ging verloren  # v1.09
         FlashFunct = True
         Ret = 'ConstrWarnLightFlash'
     else:
@@ -708,6 +711,7 @@ def Find_Macro_in_Lib_Macros_Sheet(p_str):
         p_str = Split(p_str, '(')(0) + '('
         if p_str[:3]=="// ":
             p_str=p_str[3:]
+        p_str = ME.library_name(p_str[:-1]) + '('  # v1.09
     # r = _with3.Range(_with3.Cells(M02.SM_DIALOGDATA_ROW1, M02.SM_Name__COL), _with3.Cells(M30.LastUsedRowIn(PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)), M02.SM_Name__COL))  # v1.07 (entfallen)
     # for c in r.Rows: #*HL  # v1.07 (entfallen)
         # # Find the line  # v1.07 (entfallen)

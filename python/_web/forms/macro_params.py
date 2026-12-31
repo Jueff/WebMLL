@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-30) - macro_params.py
+# Datei-Version: 1.35 (2026-12-31) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.34
-# Last Update:    2026-12-30
+# Version:        1.35
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-31  Version 7.31: Baustellenlicht 3-15x (ConstrWarnLight12) öffnet mit den Werten der Zeile. Zeilen mit '# v1.35'
 #   1.34  2026-12-30  Issue 534: Obergrenze für den LM-Ausgang, Meldung bei Kommazahlen. Zeilen mit '# v1.34'
 #   1.33  2026-12-30  Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück. Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Nummer der LED (Mainboard_LED): Pin-Alias wie KEY80_P1 und auf ESP32 und Pico GPIO17 sind erlaubt, wenn der Pin auf der eingestellten Plattform ein Ausgang sein kann. Zeilen mit '# v1.32'
@@ -60,6 +61,7 @@ import proggen.M30_Tools as M30
 from _web import web_dialogs as wd
 from _web import web_logic_builder as LB  # v1.15
 from _web.web_i18n import tr
+from headless import headless_macro_edit as macro_edit  # v1.35
 from vb2py.vbconstants import vbCr, vbCritical, vbInformation
 from vb2py.vbclasses import Debug
 from vb2py.vbfunctions import (Boolean, CStr, InStr, Int, IsNumeric, LCase, Left, Len, Like, Long, Mid, Replace, Round, Split, String, Trim, UBound, Variant,
@@ -810,7 +812,8 @@ class UserForm_Other:
         led_options = available_led_options(LedChannels) if uses_cx else None
         led_initial = led_options[0] if led_options else "1"
 
-        OldCmdLine = P01.Cells(P01.ActiveCell().Row, M25.Config__Col)
+        # OldCmdLine = P01.Cells(P01.ActiveCell().Row, M25.Config__Col)  # v1.35 (entfallen)
+        OldCmdLine = macro_edit.library_call(P01.Cells(P01.ActiveCell().Row, M25.Config__Col).Value or '')  # die Zahl der LEDs steht im Makronamen (ConstrWarnLight12)  # v1.35
         UseOldParams = False
         OldParams = None
         if Len(OldCmdLine) > Len(Name) and Left(OldCmdLine, Len(Name) + 1) == Name + "(":

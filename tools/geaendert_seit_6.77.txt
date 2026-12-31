@@ -428,3 +428,6 @@ python/test_timeline_picture_slots.py
 python/test_timeline_time_export.py
 python/test_upload_ergebnis.py
 wiki/webmobaledlib/pg_tabelle.txt
+python/fast_paths.py
+python/headless/headless_macro_edit.py
+python/test_baustellenlicht.py

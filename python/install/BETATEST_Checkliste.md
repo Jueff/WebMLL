@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.18 (2026-12-31), gilt für Version 7.30*
+*Datei-Version: 5.19 (2026-12-31), gilt für Version 7.31*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -970,3 +970,6 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 861. **Schnelles Update (7.30, zu prüfen):** LichtMaschine Pro (USB und WLAN) und Pico: „Setup übertragen“, danach etwas ändern und noch einmal übertragen, möglichst mit vielen LEDs. Das schnelle Update läuft durch, ohne die Meldung „Keine Antwort auf DATA“.
 862. **Einzelnes Zeichen `~` (7.30, zu prüfen):** Im Seriellen Monitor `~` ohne Zeilenende senden: Die Muster laufen weiter.
 863. **Geräteerkennung (7.30, zu prüfen):** Verbinden und die Geräteauswahl öffnen: Die LichtMaschine wird erkannt und blinkt beim Auswählen.
+864. **Baustellenlicht 3-15x öffnen (7.31, zu prüfen):** Baustellenlicht 3-15x mit 12 LEDs und eigenen Werten anlegen und wieder öffnen: Der Makrobaum steht auf Baustellenlicht 3-15x, der Dialog zeigt 12 LEDs und die eigenen Werte.
+865. **Baustellenlicht 3-15x duplizieren (7.31, zu prüfen):** Die Zeile mit einer Adresse duplizieren: Adresse, Typ, LEDs und Makro stehen auch in der neuen Zeile.
+866. **Baustellenlicht 3-15x übertragen (7.31, zu prüfen):** Mit 12 einzelnen LEDs an vier WS2811 übertragen und einschalten: Alle 12 leuchten nacheinander. Mit einer Pause zwischen zwei Lichtern sind dazwischen kurz alle aus.
