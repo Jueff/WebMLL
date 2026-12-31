@@ -1,17 +1,32 @@
-Datei-Version: 1.54 (2026-12-30) - RELEASE_Hinweise_7.27.md
-Gilt für MobaLedLib Studio 7.27 (Test-Release V4.1.0)
+Datei-Version: 1.55 (2026-12-31) - RELEASE_Hinweise_7.34.md
+Gilt für MobaLedLib Studio 7.34 (Test-Release V4.1.0)
 
-# MobaLedLib Studio 7.27 (Test-Release V4.1.0)
+# MobaLedLib Studio 7.34 (Test-Release V4.1.0)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.13 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.27) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.15).
-Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.27` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.13 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.md` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.34) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.23).
+Installation: siehe `START_HIER.md` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.34` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
 
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 6.61 (bis 7.27)
+## Neu seit Version 6.61 (bis 7.34)
+
+**Neu seit 7.27 (7.28 bis 7.34), achtes Test-Release V4.1.0:**
+- **Firmware neu übertragen (7.29 bis 7.34):** Nach dem Update bitte einmal „Setup übertragen“. ESP32 und Pico übertragen dabei einmal das ganze Programm. Wer von 7.19 oder früher kommt, beachtet auch die Hinweise unter „Neu seit 7.19“ und „Neu seit 7.02“.
+- **DCC-Arduino aktualisieren (7.29, Issue 535):** Das Programm für den DCC-Arduino hat jetzt die Version 1.63. Kommen sehr viele Schaltbefehle auf einmal, gehen nicht mehr alle wartenden Befehle verloren. Installiert wird es über Hardware Optionen, Reiter DCC Arduino, „DCC Programm installieren“.
+- **Umfang:** Gegenüber dem siebten Test-Release (7.27) sind im Programmordner 21 Dateien neu und 76 geändert, 15 nicht mehr benötigte Dateien entfallen. Von V4.0.1 aus löscht das Update weiter über 200 Dateien des alten Programms und fragt vorher nach (siehe „Neu seit 7.02“).
+- **Als App installieren (7.28):** Der neue Knopf „Als App installieren“ oben rechts und im Menü „Hilfe“ öffnet in Chrome und Edge das Installationsfenster des Browsers. Für andere Browser zeigt er eine kurze Anleitung.
+- **Mehrere Zellen (7.29):** Im Programm Generator und im Timeline Editor lassen sich mehrere Zellen wie in Excel mit der Maus markieren, gemeinsam kopieren, einfügen, löschen und ausfüllen. Strg oder Umschalt mit einem Klick auf eine Zelle markiert jetzt Zellen, ganze Zeilen markiert man über die Zeilennummer.
+- **Timeline Editor (7.29):** Bilder lassen sich an einer bestimmten Spalte einfügen und zusammen mit allen folgenden verschieben. Beschreibungen können formatiert werden. Zeiten wie „500 s“ werden richtig übernommen.
+- **Soundmodul Pro (7.29):** Neues Makro für bis zu drei Soundmodule an einer LED-Nummer, für ESP32 und Pico.
+- **Baustellenlicht 3-15x (7.31 und 7.32):** Beim Öffnen zeigt der Dialog wieder die Werte der Zeile. Kopierte und duplizierte Zeilen behalten ihre Adresse. Die Frage „Überlappende Kanäle entdeckt“ kommt nur noch, wenn sie nötig ist. Fehlen in einer vorhandenen Zeile Adresse oder LEDs: Zeile einmal öffnen, mit OK bestätigen und die Adresse eintragen.
+- **Pico Zero und MoLLi erkennen (7.33):** Beim Auswählen des COM-Ports blinkt auch die RGB-LED auf der Platine, bei der MoLLi zusätzlich die LED am LED-Bus 0. Die auf der Startseite gewählte LichtMaschine wird im Blatt gespeichert.
+- **Goto- und PingPong-Muster (7.34, aus Issue 535):** Goto-Muster zeigen bei einem Wert ohne passende Startmarke keine zufälligen Farben mehr. PingPong-Muster mit mehr als 128 Zuständen zeigen alle Zustände, sie laufen dann nur vorwärts.
+- **Weitere Korrekturen (7.29 und 7.30):** Beim Servo mit 5 Positionen wirkt die eingestellte Zeit. Zufallswerte rechnen auf dem Pico und im Simulator wie auf Nano und ESP32. Der Simulator belegt beim wiederholten Simulieren nicht mehr immer mehr Speicher. Ein einzelnes Zeichen `~` hält die LEDs von LichtMaschine Pro und Pico nicht mehr an.
+- **Geprüft:** Von Harold: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico. Mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico, auch nach einer kleinen Änderung, und das Markieren von Zellen. Das Baustellenlicht 3-15x (7.32). Mit 7.34 der Pico Zero, ein Goto-Muster ohne Startmarke und der Simulator unter Windows. Ein Tester hat das siebte Test-Release geprüft: ESP32 nach einer Funkpause, Sound am Pico und die Spaltenbreiten am iPad. Die Firmware lässt sich für Nano, Pico, ESP32 und ESP32-S3 übersetzen (17 von 17 Varianten). Noch zu prüfen: „Als App installieren“ unter Windows mit Chrome und Edge, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC-Arduino 1.63, Windows hinter einem Proxy, Safari am Mac, Arch und Manjaro (Checkliste, Punkte zu 7.20 bis 7.34).
+- Die Änderungen in 7.30, 7.33 und 7.34 und die meisten in 7.29 stammen von Jürgen (Jueff), die Zellbereiche und die Neuerungen im Timeline Editor von moosbewohner.
 
 **Neu seit 7.19 (7.20 bis 7.27), siebtes Test-Release V4.1.0:**
 - **Firmware neu übertragen (7.27):** Nach dem Update bitte einmal „Setup übertragen“ (nicht nur das schnelle Update). Die Software zum Übersetzen hat jetzt überall denselben geprüften Stand. Beim ersten Übertragen auf Nano oder Pico wird sie einmal neu geladen, das braucht Internet und dauert einige Minuten. Wer von 7.02 oder früher kommt, beachtet auch die Hinweise unter „Neu seit 7.02“.
@@ -111,5 +126,7 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Timeline Editor (6.65):** Beim Export verschwindet das Hinweisband der Zeilenauswahl nach „Abbrechen“.
 - **Python:** Python 3.10 wird in V4.1.0 weiter unterstützt. Eine spätere Version wird Python 3.11 oder neuer brauchen.
 - **Version der Bibliothek:** Die Bibliothek MobaLedLib bleibt bei 3.6.0, deshalb steht im Programm und in der Startmeldung der LichtMaschine weiter 3.6.0.
+
+Ältere Änderungen: siehe HOC_Anwender.md.
 
 Ältere Änderungen: siehe HOC_Anwender.md.

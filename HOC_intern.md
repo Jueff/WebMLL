@@ -1,4 +1,4 @@
-Datei-Version: 1.344 (2026-12-31) - HOC_intern.md
+Datei-Version: 1.345 (2026-12-31) - HOC_intern.md
 Stand: Version 7.34
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -30,6 +30,17 @@ Pfade beziehen sich auf den Ordner `python`.
 | `test_analogpattern_goto.py` | 1.00 | neu |
 | `install/BETATEST_Checkliste.md` | 5.22 | Punkte 871 bis 873 |
 | `webmobaledlib.py` | 7.34 | VERSION |
+
+**Test-Release V4.1.0-7.34 (2026-12-31, „ja,testrelease“ von Harold).** Achtes Test-Release, enthält 7.28 bis 7.34, kein neuer Programmcode. Harold hat geprüft: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico; mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico samt schnellem Update und das Markieren von Zellen; das Baustellenlicht 3-15x mit 7.32; mit 7.34 Pico Zero, Goto-Muster ohne Startmarke und den Simulator mit der neuen DLL unter Windows. Ein Tester hat mit 7.27 den ESP32 nach zwei Minuten Funkpause, Sound am Pico und die Spaltenbreiten am iPad geprüft. Offen: „Als App installieren“ unter Windows, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC Arduino 1.63, Proxy, Safari, Arch und Manjaro.
+
+**Prüfung des Pakets.** Gesamtlauf: alle 238 Testdateien bestanden. Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.27 geprüft. Eingespielt mit dem Update-Code der alten Version: auf 7.27 (15 Löschungen, ohne Rückfrage), 7.19 und V4.0.1 (259 Löschungen, mit Rückfrage), jeweils danach die Prüfliste ohne Abweichung. Die Warnung „15 Dateien des vorherigen Releases fehlen“ in `zip_erstellen.bat` ist richtig: Es sind `LEDs_AutoConfig/` und `SoundProcessorPro.h` (7.29).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `install/BETATEST_Checkliste.md` | 5.23 | Prüfungen von Harold und Testern, Punkt 874 |
+| `install/ANLEITUNG_Installation.md` | 7.34 | nur Stand |
+| `../RELEASE_Ablauf.md` | 1.15 | vier Anhänge, auch `START_HIER.md` |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.64 | Stand 7.34, Test-Release |
 
 ## 7.33 (2026-12-31): Pico Zero und MoLLi identifizieren
 
