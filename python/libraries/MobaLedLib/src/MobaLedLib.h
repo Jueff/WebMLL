@@ -26,6 +26,10 @@
 
  This is the main header file for the MobaLedLib.
 
+ v7.28: Servo5 verwendet den Parameter ServoT (vorher fest 10 Sec),
+        MobaLedLibPtr_Create ruft MobaLedLibPtr_CreateEx auf (vorher den nicht
+        vorhandenen Namen MobaLedLib_CreatePtrEx). Issue 535.
+
 */
 #ifndef _MOBALEDLIB_H_
 #define _MOBALEDLIB_H_
@@ -618,7 +622,7 @@ struct CRGB;  // v6.36
 
 #define Servo5(LED, InCh, Single_Cx, Servo1, Servo2, Servo3, Servo4, Servo5, ServoT)                                  \
             InCh_to_TmpVar1(InCh, 5)                                                                                  \
-            PatternT1(LED,_Cx2StCh(Single_Cx)+28,SI_LocalVar,1,0,255,0,0,10 Sec,0,Servo1,Servo2,Servo3,Servo4,Servo5  ,127,129,129,129,129,129)
+            PatternT1(LED,_Cx2StCh(Single_Cx)+28,SI_LocalVar,1,0,255,0,0,ServoT,0,Servo1,Servo2,Servo3,Servo4,Servo5  ,127,129,129,129,129,129)   // v7.28: ServoT statt fest 10 Sec
 
 // Herzstueck for the PCB Ver. 1.0 where the Red and Green Channels are swapped ;-(                           // 25.07.20:
 #define Herz_BiRelais_V1_AB(LED, InCh, DelayHerz1)                                                                    \
@@ -945,21 +949,21 @@ struct CRGB;  // v6.36
 #define MobaLedLib_Create(leds)   MobaLedLib_CreateEx(leds, NULL, NULL)
 #define MobaLedLib_CreateEx(leds, callback, processor)   uint8_t Config_RAM[__COUNTER__/2]; /* RAM used for the configuration functions. The size is calculated in the macros which are used in the Config[] table.*/ \
                                             MobaLedLib_C MobaLedLib(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), callback, processor); // MobaLedLib_C class definition
-#define MobaLedLibPtr_Create(leds)   MobaLedLib_CreatePtrEx(leds, NULL, NULL)
+#define MobaLedLibPtr_Create(leds)   MobaLedLibPtr_CreateEx(leds, NULL, NULL)   // v7.28: Name berichtigt
 #define MobaLedLibPtr_CreateEx(leds, callback, processor) \
                                             pMobaLedLib = new MobaLedLib_C(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), callback, processor); // MobaLedLib_C class definition
 #elif _USE_STORE_STATUS
 #define MobaLedLib_Create(leds)   MobaLedLib_CreateEx(leds, NULL)
 #define MobaLedLib_CreateEx(leds, callback)   uint8_t Config_RAM[__COUNTER__/2]; /* RAM used for the configuration functions. The size is calculated in the macros which are used in the Config[] table.*/ \
                                             MobaLedLib_C MobaLedLib(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), callback); // MobaLedLib_C class definition
-#define MobaLedLibPtr_Create(leds)   MobaLedLib_CreatePtrEx(leds, NULL)
+#define MobaLedLibPtr_Create(leds)   MobaLedLibPtr_CreateEx(leds, NULL)   // v7.28: Name berichtigt
 #define MobaLedLibPtr_CreateEx(leds, callback) \
                                             pMobaLedLib = new MobaLedLib_C(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), callback); // MobaLedLib_C class definition
 #elif _USE_EXT_PROC
 #define MobaLedLib_Create(leds)   MobaLedLib_CreateEx(leds, NULL)
 #define MobaLedLib_CreateEx(leds, processor)   uint8_t Config_RAM[__COUNTER__/2]; /* RAM used for the configuration functions. The size is calculated in the macros which are used in the Config[] table.*/ \
                                             MobaLedLib_C MobaLedLib(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), processor); // MobaLedLib_C class definition
-#define MobaLedLibPtr_Create(leds)   MobaLedLib_CreatePtrEx(leds, NULL)
+#define MobaLedLibPtr_Create(leds)   MobaLedLibPtr_CreateEx(leds, NULL)   // v7.28: Name berichtigt
 #define MobaLedLibPtr_CreateEx(leds, processor) \
                                             pMobaLedLib = new MobaLedLib_C(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM), processor); // MobaLedLib_C class definition
 #else
