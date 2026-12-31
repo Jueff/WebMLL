@@ -1,12 +1,15 @@
-# Datei-Version: 1.25 (2026-12-24) - web_dialogs.py
+# Datei-Version: 1.28 (2026-12-30) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.25
-# Last Update:    2026-12-24
+# Version:        1.28
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-30  Issue 537 (8.2): Angaben, die der eigene Vorgang nicht kennt, kommen aus dem gemeinsamen Bezug. Zeilen mit '# v1.28'
+#   1.27  2026-12-27  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter. Es wartet nicht auf die Oberfläche (show_busy mit wait=False), sonst könnten sich Prüfung und Oberfläche gegenseitig blockieren. Zeilen mit '# v1.27'
+#   1.26  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang (set_bridge, clear_bridge), Dialoge erscheinen immer im Fenster ihres Vorgangs. Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
@@ -44,6 +47,10 @@ Pro Befehl:  web_dialogs.set_bridge(loop, client) vor dem Start des Worker-Threa
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures  # v1.27
+import contextlib  # v1.27
+import contextvars  # v1.26
+import functools  # v1.26
 import logging
 import threading
 
@@ -67,7 +74,25 @@ ICONS = {vbCritical: ("error", "negative"), vbQuestion: ("help", "primary"),
 
 DIALOG_TIMEOUT = 3600          # Sekunden; danach gilt der Dialog als abgebrochen
 
-_bridge: dict = {"loop": None, "client": None}
+# _bridge: dict = {"loop": None, "client": None}  # v1.26 (entfallen)
+_own_bridge: contextvars.ContextVar = contextvars.ContextVar("mll_dialog_bridge", default=None)      # Bezug des eigenen Vorgangs  # v1.26
+_bridges: list = []                                       # Bezüge aller laufenden Vorgänge, der neueste zuletzt  # v1.26
+
+
+class _Bridge(dict):  # v1.26
+    """Bezug zum Browserfenster: der des eigenen Vorgangs, in Threads ohne eigenen Bezug der zuletzt gesetzte"""  # v1.26
+
+    def __getitem__(self, key):  # v1.26
+        own = _own_bridge.get()  # v1.26
+        return own[key] if own is not None else dict.__getitem__(self, key)  # v1.26
+
+    def get(self, key, default=None):  # v1.26
+        own = _own_bridge.get()  # v1.26
+        # return own.get(key, default) if own is not None else dict.get(self, key, default)  # v1.26  # v1.28 (entfallen)
+        return own.get(key, default) if own is not None and key in own else dict.get(self, key, default)  # v1.26  # v1.28
+
+
+_bridge = _Bridge(loop=None, client=None)  # v1.26
 
 # Fenster am unteren Rand (seamless, position=bottom) werden vom Rand abgehoben: Auf manchen Systemen verdeckt die Taskleiste von Windows die untere Kante
 # des Browserfensters (auch im Vollbild), und das Fenster sah aus, als gehe es unten weiter. Etwa 3 rem plus 2 % der Fensterhoehe.
@@ -113,11 +138,29 @@ def default_result(msg_type: int) -> int:
 
 # --------------------------------------------------------------------------- Bruecke
 def set_bridge(loop, client):
-    _bridge["loop"], _bridge["client"] = loop, client
+    # _bridge["loop"], _bridge["client"] = loop, client  # v1.26 (entfallen)
+    """Bezug für den Vorgang, der jetzt beginnt. Den Worker mit in_own_context starten, danach clear_bridge mit der Rückgabe aufrufen."""  # v1.26
+    own = {"loop": loop, "client": client}  # v1.26
+    _bridges.append(own)  # v1.26
+    _own_bridge.set(own)  # v1.26
+    _bridge.update(own)  # v1.26
+    return own  # v1.26
 
 
-def clear_bridge():
-    _bridge["loop"] = _bridge["client"] = None
+# def clear_bridge():  # v1.26 (entfallen)
+    # _bridge["loop"] = _bridge["client"] = None  # v1.26 (entfallen)
+def clear_bridge(own=None):  # v1.26
+    """Bezug eines Vorgangs entfernen, die Bezüge anderer Vorgänge bleiben. Ohne Angabe: der des eigenen Vorgangs"""  # v1.26
+    own = own if own is not None else _own_bridge.get()  # v1.26
+    _bridges[:] = [b for b in _bridges if b is not own]  # v1.26
+    if _own_bridge.get() is own:  # v1.26
+        _own_bridge.set(None)  # v1.26
+    _bridge.update(_bridges[-1] if _bridges else {"loop": None, "client": None})  # v1.26
+
+
+def in_own_context(fn):  # v1.26
+    """fn so verpacken, dass der Bezug dieses Vorgangs auch im Worker-Thread gilt (run.io_bound gibt ihn nicht weiter)"""  # v1.26
+    return functools.partial(contextvars.copy_context().run, fn)  # v1.26
 
 
 def bridge_usable() -> bool:
@@ -180,9 +223,11 @@ def safe_delete(element) -> None:
         logger.debug("Element nicht entfernt (Seite weg?)", exc_info=True)
 
 
-def show_busy(text, title=""):  # v1.08
+# def show_busy(text, title=""):  # v1.08  # v1.27 (entfallen)
+def show_busy(text, title="", wait=True):  # v1.27
     """Hinweisfenster mit Drehzeichen und ohne Knopf, solange eine lange Aktion laeuft (zum Beispiel git installieren); nur aus dem Worker-Thread.
-    Rueckgabe: ein Handle fuer hide_busy, None wenn es keine Seite gibt."""
+    Rueckgabe: ein Handle fuer hide_busy, None wenn es keine Seite gibt.
+    wait False: nicht auf die Oberfläche warten (der Aufrufer hält vielleicht eine Sperre, auf die sie wartet)."""
     async def _go():  # v1.08
         from nicegui import ui  # v1.08
         with _bridge["client"]:  # v1.08
@@ -195,7 +240,27 @@ def show_busy(text, title=""):  # v1.08
         return dlg  # v1.08
     if not _bridge.get("loop") or not _bridge.get("client"):  # v1.08
         return None  # v1.08
+    if not wait:  # v1.27
+        return asyncio.run_coroutine_threadsafe(_go(), _bridge["loop"])  # v1.27
     return call_in_loop(_go, default=None)  # v1.08
+
+
+@contextlib.contextmanager  # v1.27
+def busy_window(text, title=""):  # v1.27
+    """show_busy als with-Block: aus jedem Thread aufrufbar, ohne Seite ohne Anzeige; eine fehlende Anzeige bricht die Aktion nie ab"""
+    handle = None  # v1.27
+    try:  # v1.27
+        if bridge_usable():  # v1.27
+            handle = show_busy(text, title, False)  # v1.27: ohne Warten, die Prüfung läuft auch unter der Verbindungssperre
+    except Exception:  # noqa: BLE001  # v1.27
+        logger.debug("Wartefenster nicht gezeigt", exc_info=True)  # v1.27
+    try:  # v1.27
+        yield handle  # v1.27
+    finally:  # v1.27
+        try:  # v1.27
+            hide_busy(handle)  # v1.27
+        except Exception:  # noqa: BLE001  # v1.27
+            logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.27
 
 
 def update_busy(handle, text) -> None:  # v1.18
@@ -217,6 +282,17 @@ def hide_busy(handle) -> None:  # v1.08
     """Das Hinweisfenster von show_busy schliessen (handle None: nichts tun)."""  # v1.08
     if handle is None:  # v1.08
         return  # v1.08
+
+    if isinstance(handle, concurrent.futures.Future):  # v1.27: von show_busy(wait=False), ebenfalls ohne Warten schließen
+        async def _close_opened():  # v1.27
+            try:  # v1.27
+                dlg = await asyncio.wrap_future(handle)  # v1.27: das Öffnen ist vielleicht noch nicht fertig
+                dlg.close()  # v1.27
+                safe_delete(dlg)  # v1.27
+            except Exception:  # noqa: BLE001  # v1.27
+                logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.27
+        asyncio.run_coroutine_threadsafe(_close_opened(), _bridge["loop"])  # v1.27
+        return  # v1.27
 
     async def _close():  # v1.08
         handle.close()  # v1.08

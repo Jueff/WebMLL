@@ -1,11 +1,12 @@
-# Datei-Version: 1.06 (2026-12-24) - headless_table_sync.py
+# Datei-Version: 1.07 (2026-12-28) - headless_table_sync.py
 # Name: headless_table_sync.py
 # Path: headless/headless_table_sync.py
-# Version: 1.06
-# Last Update: 2026-12-24
+# Version: 1.07
+# Last Update: 2026-12-28
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 437: unlesbare Einstellungen werden aufgehoben, fehlende Angaben ergänzt. Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04 2026-11-23 HTTP 403 beim Tabellenabruf als verstaendlichen Verbindungscode-Hinweis melden.
 #   1.05  2026-11-27  Version 5.55: Meldung LM-Ausgang statt LED-Kanal
@@ -32,6 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # v1.02
 from urllib.error import HTTPError  # v1.04
 from urllib.parse import urlsplit  # v1.02
 from urllib.request import Request, urlopen  # v1.02
+from headless import headless_safe_file  # v1.07
 
 log = logging.getLogger(__name__)  # v1.02
 FORMAT = "WebMLL-Tabellen-1"  # v1.02
@@ -64,9 +66,19 @@ def atomic_write(path, data):  # v1.02
 
 def read_settings(folder):  # v1.02
     path = Path(folder) / SETTINGS  # v1.02
+    settings = {"name": socket.gethostname(), "code": secrets.token_hex(8), "selected": [], "source": "", "source_code": ""}  # v1.07
     if path.is_file():  # v1.02
-        return json.loads(path.read_text(encoding="utf-8"))  # v1.02
-    return {"name": socket.gethostname(), "code": secrets.token_hex(8), "selected": [], "source": "", "source_code": ""}  # v1.02
+        # return json.loads(path.read_text(encoding="utf-8"))  # v1.02  # v1.07 (entfallen)
+    # return {"name": socket.gethostname(), "code": secrets.token_hex(8), "selected": [], "source": "", "source_code": ""}  # v1.02  # v1.07 (entfallen)
+        try:  # v1.07
+            stored = json.loads(path.read_text(encoding="utf-8"))  # v1.07
+            if not isinstance(stored, dict):  # v1.07
+                raise TypeError(type(stored).__name__)  # v1.07
+        except (OSError, TypeError, ValueError) as ex:  # v1.07
+            headless_safe_file.keep_broken(path, "sync", ex)  # v1.07
+            return settings  # v1.07
+        settings.update((key, value) for key, value in stored.items() if key not in settings or isinstance(value, type(settings[key])))  # v1.07
+    return settings  # v1.07
 
 
 def save_settings(folder, settings):  # v1.02

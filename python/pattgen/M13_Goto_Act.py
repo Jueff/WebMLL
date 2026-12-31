@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-17) - M13_Goto_Act.py
+# Datei-Version: 1.02 (2026-12-30) - M13_Goto_Act.py
 # Name: M13_Goto_Act.py
 # Path: pattgen/M13_Goto_Act.py
-# Version: 1.01
-# Last Update: 2026-12-17
+# Version: 1.02
+# Last Update: 2026-12-30
 # Author: Harold Linke, moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 534 (5.3): Falsche Parameterzahl bei Counter führt zur Meldung statt zum Absturz. Zeilen mit '# v1.02'
 #   1.01 2026-12-17 Harold Linke: Goto Mode mit nur einem Startpunkt: vorher aktives Arbeitsbuch (Programm Generator) wieder aktivieren. Sonst meldete das Übertragen aus dem Timeline Editor 'Seite gewechselt während der Eingabe in einer Zelle'.
 #   1.00 2026-12-10 moosbewohner: Goto-Startpunktanzahl bei Counter und Zufallsaktivierungen als Text einsetzen.
 from vb2py.vbfunctions import *
@@ -86,7 +87,8 @@ def Get_Counter_Act_Macro(Params, Loc_InCh):
     if UBound(Parts) != 1:
         X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in \'RandButton...()\' Funktion ;-(' + vbCr + 'Es müssen folgende zwei Parameter angegeben werden:' + vbCr + '  Flags, Timeout'), vbCritical, pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in') + ' \'RandButton...()\'')
         _fn_return_value = 'ERROR'
-        return _fn_return_value
+        # return _fn_return_value  # v1.02 (entfallen)
+        return _fn_return_value, Loc_InCh  # v1.02
     Res = 'New_Local_Var()' + vbLf + 'Counter(CF_ONLY_LOCALVAR'
     if Trim(Parts(0)) != '':
         Res = Res + ' | ' + Parts(0)

@@ -1,12 +1,14 @@
-# Datei-Version: 1.03 (2026-12-28) - headless_upload.py
+# Datei-Version: 1.05 (2026-12-30) - headless_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_upload.py
 # Path:           headless/headless_upload.py
-# Version:        1.03
-# Last Update:    2026-12-28
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 498: nach einem gescheiterten Download zweiter Versuch mit den Zertifikaten von Windows. Zeilen mit '# v1.05'
+#   1.04  2026-12-29  Setup übertragen merkt sich den eben geleerten Lauf im Log-Fenster (prepared_run), M08 leert ihn dann nicht noch einmal. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 65, Schritt 1: Starten, Lesen und Beenden der Befehle stehen in headless_process.py (alle Upload-Wege). Abbrechen wirkt auch in der Pause vor dem zweiten Versuch. Zeilen mit '# v1.03 (6.96)'
 #   1.02  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.02'
 #   1.01  2026-12-27  PlatformIO schreibt seine Ausgabe in UTF-8: Umlaute in Pfaden (C:/Users/Jürgen) erschienen als Ersatzzeichen (_pio_env). Zeilen mit '# v1.01'
@@ -31,6 +33,7 @@ import proggen.M25_Columns as M25
 import proggen.M30_Tools as M30
 import proggen.M40_ShellandWait as M40
 from headless import headless_process as HPR  # v1.03 (6.96)
+from headless import headless_certs  # v1.05
 
 
 def _tr(text, **values):  # v1.12
@@ -72,6 +75,7 @@ class UploadMethods:
     def upload_to_ARDUINO_Button_click(self, event=None):
         self.arduinoMonitorPage=self.controller.getFramebyName ("ARDUINOMonitorPage")
         self.arduinoMonitorPage.delete_text_from_textwindow()        
+        self.prepared_run = getattr(self.arduinoMonitorPage, "run_id", None)  # v1.04: M08.Begin_Upload_Log leert diesen Lauf nicht noch einmal
         # self.arduinoMonitorPage.add_text_to_textwindow("\n\n*******************************************************\n"+ "Preparation of Program Started" +"\n*******************************************************\n\n")  # v1.12 (entfallen)
         self.arduinoMonitorPage.add_text_to_textwindow("\n\n*******************************************************\n"+ _tr("Vorbereitung des Programms gestartet") +"\n*******************************************************\n\n")  # v1.12
         self.controller.showFramebyName("ARDUINOMonitorPage")
@@ -271,6 +275,9 @@ class UploadMethods:
                     # time.sleep(3)  # v1.03 (6.96, entfallen)
                     self.shell_job.wait(3)  # v1.03 (6.96): Abbrechen beendet auch die Pause
                     continue  # v1.03
+                if rc != 0 and attempt == 1 and not self.userbreak and headless_certs.use_windows_store("".join(collected)):  # v1.05
+                    self.arduinoMonitorPage.add_text_to_textwindow("\n" + M09.Get_Language_Str("PlatformIO konnte nichts herunterladen. Zweiter Versuch mit den Zertifikaten von Windows ...") + "\n")  # v1.05
+                    continue  # v1.05
                 break  # v1.03
 
             self.last_output = "".join(collected)  # v1.14: Ausgabe des letzten Versuchs

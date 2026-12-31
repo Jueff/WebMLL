@@ -1,11 +1,12 @@
-# Datei-Version: 1.04 (2026-12-25) - timeline_bridge.py
+# Datei-Version: 1.05 (2026-12-30) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.04
-# Last Update: 2026-12-25
+# Version: 1.05
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 530: Betriebsarten, die mit | verknüpft sind, werden erkannt. Zeilen mit '# v1.05'
 #   1.04 2026-12-25 moosbewohner: Einmalige Originalberechnung ohne alte Grafikereignisse; Blattformatierung erhalten und Kompatibilitätsgrafik bei Bedarf nachladen.
 #   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): TIME_UNITS aus forms/pattern_params.py
 #   1.02 2026-12-11 moosbewohner: Gemischte LED-Darstellung pro Timeline speichern und wiederherstellen.
@@ -37,6 +38,9 @@ def goto_time(value):  # v1.01
 def fingerprint(pattern):  # v1.00
     return json.dumps(asdict(pattern), ensure_ascii=False, sort_keys=True)  # v1.00
 
+def split_modes(mode):  # v1.05
+    """Einzelne Angaben der Betriebsart, verknüpft mit + oder |"""  # v1.05
+    return [x.strip() for x in str(mode).replace('|','+').split('+')]  # v1.05
 def read_pattern(page, ws):  # v1.00
     with page.activated():  # v1.00
         page.use(ws)  # v1.00
@@ -53,7 +57,8 @@ def read_pattern(page, ws):  # v1.00
         p.bits = max(1,min(8,p.bits))  # v1.00
         p.start = StartChannel(max(0,min(2,p.start)))  # v1.00
         mode = str(cell(10))  # v1.00
-        modes = mode.split('+')  # v1.00
+        # modes = mode.split('+')  # v1.00  # v1.05 (entfallen)
+        modes = split_modes(mode)  # v1.00  # v1.05
         p.mode = next((v for v in PlaybackMode if v.value in modes), PlaybackMode.NORMAL)  # v1.00
         for name, token in FLAGS.items():  # v1.00
             setattr(p,name,token in modes)  # v1.00
@@ -134,7 +139,8 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
             fields=[pattern.mode.value]+[getattr(pattern,k) for k in FLAGS]  # v1.00
             if fields!=[previous.mode.value]+[getattr(previous,k) for k in FLAGS]:  # v1.00
                 known={v.value for v in PlaybackMode}|set(FLAGS.values())|{'0',''}  # v1.00
-                other=[x for x in pattern.source.get('mode','').split('+') if x not in known]  # v1.00
+                # other=[x for x in pattern.source.get('mode','').split('+') if x not in known]  # v1.00  # v1.05 (entfallen)
+                other=[x for x in split_modes(pattern.source.get('mode','')) if x not in known]  # v1.00  # v1.05
                 put(10,5,'+'.join([pattern.mode.value]+[v for k,v in FLAGS.items() if getattr(pattern,k)]+other))  # v1.00
             put(11,5,'X' if pattern.from_current else (1 if pattern.fade else 0))  # v1.00
             # Keep disabled Goto data and unknown activation expressions until the user changes that setting.  # v1.00

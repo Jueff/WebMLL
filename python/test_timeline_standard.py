@@ -1,11 +1,12 @@
-# Datei-Version: 1.04 (2026-12-25) - test_timeline_standard.py
+# Datei-Version: 1.05 (2026-12-28) - test_timeline_standard.py
 # Name: test_timeline_standard.py
 # Path: test_timeline_standard.py
-# Version: 1.04
-# Last Update: 2026-12-25
+# Version: 1.05
+# Last Update: 2026-12-28
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.05  2026-12-28  Version 7.03 (Issue 419): build_patt merkt sich den geladenen Stand der Muster. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.75 (Issue 234): build_patt aus der Klasse TabPages laden statt aus dem Quelltext. Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.74 (Issue 234): build_patt benutzt offer_download von MainPage. Zeilen mit '# v1.03'
 #   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
@@ -52,7 +53,8 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
     def test_canonical_tab_builds_new_editor_with_shared_workbook(self):  # v1.00
         from _web import web_timeline  # v1.00
         from _web.main import tab_pages  # v1.04
-        page,main_page=object(),MagicMock()  # v1.04
+        # page,main_page=object(),MagicMock()  # v1.04  # v1.05 (entfallen)
+        page,main_page=SimpleNamespace(workbook=object()),MagicMock()  # v1.05
         view=SimpleNamespace()  # v1.01: build_patt setzt view.mux_to_generator (6.42)
         area=tab_pages.TabPages(main_page)  # v1.04
         area.patt_container=nullcontext()  # v1.04
@@ -64,6 +66,7 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
         self.assertIs(area.patt_state['view'],view)  # v1.04
         view.mux_to_generator()  # v1.04
         main_page.tabs.set_value.assert_called_once_with('pg')  # v1.04
+        main_page.saving.remember_loaded.assert_called_once_with(page.workbook)  # v1.05
         logger.exception.assert_not_called()  # v1.04
 
     def test_exchange_returns_to_canonical_tab(self):  # v1.00

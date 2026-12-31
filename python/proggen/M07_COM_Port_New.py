@@ -1,12 +1,22 @@
-# Datei-Version: 1.51 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.61 (2026-12-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.51
-# Last Update:    2026-12-27
+# Version:        1.61
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.61  2026-12-30  _Note_Open_Error setzt die drei Anschlussmengen über _Port_Opened zurück statt an mehreren Stellen. Zeilen mit '# v1.61'
+#   1.60  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, steht der Anschluss in DEVICE_ERROR_PORTS statt in BLOCKED_PORTS. No_Access_Ports. Zeilen mit '# v1.60'
+#   1.59  2026-12-29  Pico: Während die Start-Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window), bis der Pico wieder als Anschluss da ist (statt der festen Pause von 3 s). Zeilen mit '# v1.59'
+#   1.58  2026-12-29  Pico: Start-Firmware mit picotool (headless_pico.flash_uf2) statt Kopieren auf das Laufwerk RPI-RP2. Zeilen mit '# v1.58'
+#   1.57  2026-12-29  Geräteauswahl und Prüfung der Firmware: startet ein ESP32 beim Öffnen neu (Linux, macOS), wird bis zu 4 s weiter gefragt (vorher 'keine Antwort'). Zeilen mit '# v1.57'
+#   1.56  2026-12-29  Issue 330: Fehlt unter Linux oder macOS das Recht auf den Anschluss, steht er in NO_RIGHTS_PORTS statt in BLOCKED_PORTS. _Is_Blocked entfällt. Zeilen mit '# v1.56'
+#   1.55  2026-12-28  Kommunikations-Arduino: key COMM statt DCC, platform Classic. Zeilen mit '# v1.55'
+#   1.54  2026-12-27  Der rechte Arduino (DCC, Selectrix, LNet) antwortet auf '#?' mit ~MLLINFO; eine Zeile mit gestörten Zeichen wird verworfen (_Nano_Ask).
+#   1.53  2026-12-26  _Main_Ask wartet mit serial_transport.wait_for_line (gemeinsam mit der Abfrage des rechten Arduino). Zeilen mit '# v1.53'
+#   1.52  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
@@ -37,17 +47,6 @@
 #   1.33  2026-12-14  Abfragen der Geräteauswahl halten die Sperre nicht mehr ewig: flush() und close() laufen mit Frist (_Limited), wenn der Treiber (ESP32-S3 am nativen USB) sie nie beendet. Zeilen mit '# v1.33'
 #   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
-#   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
-#   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
-#   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
-#   1.26  2026-11-26  Ob ein Geraet als 'Andere MobaLedLib Geraete' (nicht als Lichtmaschine waehlbar) gilt, entscheidet das Feld isCentral der Plattform in csv/Lichtmaschinen_prop.json (Platform_Is_Central, Is_Other_Device); unbekannte Plattformen wie bisher nach type. Zeilen mit '# v1.26'
-#   1.25  2026-11-26  Eine Verbindung pro Geraet: _SERIAL_LOCK ist die gemeinsame Sperre web_serial.PORT_ACCESS_LOCK (auch Verbinden und Erkennung); die Abfragen pruefen NACH dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal oeffnen, kein falsches 'blockiert'); _Main_Connection nur bei fertigem Handshake. Zeilen mit '# v1.25'
-#   1.1.24  2026-11-26  Query_Nano_Bootloader legt das Ergebnis in M07.BOOTLOADER_CACHE ab. Zeilen mit '# v1.24'
-#   1.23  2026-11-26  Query_Nano_Bootloader(): Bootloader des Nano ermitteln (alt/neu/Full) fuer die Geraeteauswahl. Zeilen mit '# v1.23'
-#   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
-#   1.21  2026-11-26  Ohne gueltige Antwort protokolliert Query_Info alles Empfangene (repr, ungueltige Zeichen gekennzeichnet; ~MLLERR-Zeilen eingeschlossen), ebenso Query_Nano_Info. Zeilen mit '# v1.21'
-#   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -225,6 +224,8 @@ __PRINT_DEBUG = False
 __CheckCOMPort_Res = Long()
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
+NO_RIGHTS_PORTS = set()  # v1.56: Anschlüsse, auf die der Benutzer nicht zugreifen darf (Linux: Gruppe dialout fehlt)
+DEVICE_ERROR_PORTS = {}  # v1.60: Anschluss -> Windows-Fehlernummer: nicht belegt, das Gerät oder sein Treiber meldet einen Fehler
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
@@ -304,13 +305,12 @@ def Blink_Port_No_Reset(Port, Baud=50):  # v1.36
         if con is not None:  # aktive Verbindung des Hauptprogramms: nicht stoeren
             return 1
         ser = _Open_Serial(Port, "nano", 0.1, Baud)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         ser.write(b"\x00")
         _Limited(ser.flush)
         return 1
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).debug("Blinken an %s fehlgeschlagen: %s", Port, e)
         return -1
     finally:
@@ -420,14 +420,13 @@ def _Port_Session(Port, What):  # v1.47
     def Open(Board, Timeout):
         nonlocal ser
         ser = _Open_Serial(Port, Board, Timeout)
-        BLOCKED_PORTS.discard(str(Port))
+        _Port_Opened(Port)  # v1.56
         return ser
 
     try:
         yield Open
     except Exception as e:  # noqa: BLE001
-        if _Is_Blocked(e):
-            BLOCKED_PORTS.add(str(Port))
+        _Note_Open_Error(Port, e)  # v1.56
         logging.getLogger(__name__).info("%s: Fehler beim Öffnen oder Abfragen: %r", What, e)
     finally:
         if ser is not None:
@@ -548,10 +547,30 @@ def Ident_Send_Keepalive(Port):  # v1.05
     if Board:  # v1.05
         _Ident_Post(Port, Board, "~MLLIDENT 1")  # v1.11: nicht blockierend (Zeitgeber)
 
-def _Is_Blocked(e):  # v1.20
-    """Schlug das Oeffnen fehl, weil ein anderes Programm den Anschluss belegt (Windows: PermissionError 13 'Zugriff verweigert'; Linux/macOS: Errno 13/11/16)?"""
-    t = str(e)
-    return isinstance(e, PermissionError) or any(k in t for k in ("PermissionError", "Zugriff", "Access is denied", "Errno 13", "Errno 11", "Errno 16", "Permission denied", "busy"))
+def _Note_Open_Error(Port, e):  # v1.56
+    """Nach einem Fehler beim Öffnen merken, ob ein anderes Programm den Anschluss belegt, das Recht fehlt oder das Gerät einen Fehler meldet"""  # v1.60
+    import serial_transport
+    kind = serial_transport.open_error_kind(e, Port)
+    if kind not in ("busy", "rights", "device"):  # v1.61: andere Arten merken nichts
+        return
+    _Port_Opened(Port)  # v1.61: es gilt nur der letzte Grund, alle drei Mengen zurücksetzen
+    if kind == "busy":
+        BLOCKED_PORTS.add(str(Port))
+    elif kind == "rights":
+        NO_RIGHTS_PORTS.add(str(Port))
+    else:
+        DEVICE_ERROR_PORTS[str(Port)] = serial_transport.windows_error_number(e)  # v1.60
+
+
+def _Port_Opened(Port):  # v1.56
+    BLOCKED_PORTS.discard(str(Port))
+    NO_RIGHTS_PORTS.discard(str(Port))
+    DEVICE_ERROR_PORTS.pop(str(Port), None)  # v1.60
+
+
+def No_Access_Ports():  # v1.60
+    """Anschlüsse, die sich zuletzt nicht öffnen ließen: belegt, ohne Rechte oder mit einem Fehler des Geräts"""
+    return BLOCKED_PORTS | NO_RIGHTS_PORTS | set(DEVICE_ERROR_PORTS)
 
 
 def _Main_Connection(Port):  # v1.18
@@ -562,7 +581,7 @@ def _Main_Connection(Port):  # v1.18
         ser = con.arduino
         if (ser is not None and getattr(ser, "is_open", False) and str(getattr(ser, "port", "") or "").upper() == str(Port).upper() and con.is_connection_open()
                 and str(getattr(con, "ARDUINO_current_portname", "") or "").upper() == str(Port).upper()):  # v1.25: erst nach dem Handshake (sonst stoert eine Abfrage den Verbindungsaufbau)
-            BLOCKED_PORTS.discard(str(Port))  # v1.20
+            _Port_Opened(Port)  # v1.56
             return con, ser
     except Exception:  # noqa: BLE001
         logging.getLogger(__name__).debug("Hauptverbindung nicht lesbar", exc_info=True)
@@ -613,17 +632,12 @@ def _Match_Reply(line, Prefix):  # v1.47
 
 
 def _Main_Ask(con, lines, Cmd, Prefix, Timeout):  # v1.18
+    from serial_transport import wait_for_line  # v1.53
     """Schickt Cmd ueber die Hauptverbindung und wartet auf die Zeile mit Prefix (die Empfangszeilen sammelt ein rx_listener in lines). None bei '~MLLERR' oder ohne Antwort."""
     mark = len(lines)
     con.send_to_ARDUINO(Cmd + "\n")
-    deadline = time.monotonic() + Timeout
-    while time.monotonic() < deadline:
-        for line in list(lines[mark:]):
-            answer = _Match_Reply(line, Prefix)  # v1.47
-            if answer:
-                return answer[0]
-        time.sleep(0.01)
-    return None
+    answer = wait_for_line(lines, lambda line: _Match_Reply(line, Prefix), Timeout, mark)  # v1.53
+    return answer[0] if answer else None  # v1.53
 
 
 def _Finish_Info(Port, cfg_raw, fw):  # v1.18
@@ -732,9 +746,12 @@ FIRST_ASK_INTERVAL = 0.3  # v1.47: erste Abfrage eines Anschlusses: Wartezeit au
 FIRST_ASK_TIMEOUT = 5 * FIRST_ASK_INTERVAL  # v1.47: ein Versuch und vier Wiederholungen
 
 
-def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47
+# def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47  # v1.57 (entfallen)
+def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None, Boot_Timeout=None):  # v1.47  # v1.57: Boot_Timeout
     """Die eine Sende- und Leseschleife aller Abfragen: sendet Request und liest, bis Parse(Zeile als bytes) etwas anderes als None liefert oder Timeout Sekunden (ab dem Ende des ersten
-    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes)."""
+    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes).
+    Boot_Timeout (v1.57): kommt eine Bootmeldung, startet das Gerät gerade: dann gilt diese Frist, und die Anfrage wird wiederholt (während des Starts geht sie verloren)."""
+    from serial_transport import boot_seen  # v1.57
     received = bytearray()
     done = 0  # bis hierher sind die vollständigen Zeilen ausgewertet
     _Send(ser, Request, Board, Repeat)
@@ -746,6 +763,11 @@ def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None): 
             _Send(ser, Request, Board, Repeat)
             next_send = time.monotonic() + Interval
         received += ser.read(ser.in_waiting or 1)
+        if Boot_Timeout is not None and boot_seen(received[-512:]):  # v1.57
+            deadline = max(deadline, now + Boot_Timeout)  # v1.57
+            Interval = Interval or FIRST_ASK_INTERVAL  # v1.57
+            next_send = next_send or time.monotonic() + Interval  # v1.57
+            Boot_Timeout = None  # v1.57: nur einmal verlängern
         end = received.find(b"\n", done)
         while end >= 0:
             result = Parse(bytes(received[done:end + 1]))
@@ -772,10 +794,14 @@ def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None, first=False):  # v1.1
         return answer
 
     ser.reset_input_buffer()
+    from serial_transport import RESET_ANSWER_TIMEOUT  # v1.57
+    boot = RESET_ANSWER_TIMEOUT if "esp32" in str(Board or "").lower() else None  # v1.57
     if first:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)  # v1.57 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1, Boot_Timeout=boot)  # v1.57
     else:
-        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)
+        # answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)  # v1.57 (entfallen)
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout, Boot_Timeout=boot)  # v1.57
     if seen is not None:  # v1.21: alles Empfangene merken (auch ungueltige Zeichen), Query_Info protokolliert es ohne Antwort
         seen.extend([_Printable(line) for line in received.splitlines(keepends=True) if line.strip()][:max(0, 10 - len(seen))])
     return answer[0] if answer else None  # '~MLLERR' ({'_err': '1'}): die Firmware kennt den Befehl nicht (antwortet aber)
@@ -833,13 +859,13 @@ START_MESSAGE_TIMEOUT = 3.0  # v1.48: Frist (s) nach dem Reset: der alte Bootloa
 
 def _Parse_Right_Arduino(text):  # v1.48
     """Startmeldung des rechten Arduino, zum Beispiel 'DCC_Rail_Decoder Serial Version 1.61', 'LNet_Decoder Serial Version 1.2' oder 'Selectrix_Interface 1.5'. Ergebnis wie bei einer Antwort auf
-    ~MLLINFO: {'type','platform','ver','start'} oder None. platform ist die identity des rechten Arduino in csv/Lichtmaschinen_prop.json, start: aus der Startmeldung (das Gerät versteht keine Befehle)."""
+    ~MLLINFO: {'type','platform','ver','start'} oder None. platform wie in der Antwort auf ~MLLINFO, start: aus der Startmeldung (das Gerät versteht keine Befehle)."""
     import re
     for line in str(text or "").split("\n")[:-1]:  # nur vollständige Zeilen
         for name, typ in RIGHT_ARDUINO_MESSAGES:
             m = re.search(re.escape(name) + r"(?:\s+Serial Version)?(?:\s+(\d[\w.]*))?(?:\s+AM328\S*)?\s*$", line)
             if m:
-                return {"type": typ, "platform": RIGHT_ARDUINO_KEY, "ver": m.group(1) or "", "start": True}
+                return {"type": typ, "platform": RIGHT_ARDUINO_PLATFORM, "ver": m.group(1) or "", "start": True}
     return None
 
 
@@ -1024,6 +1050,8 @@ def Query_Nano_Bootloader(Port):  # v1.23
         if baud and baud > 0:  # v1.24: die Pruefung nach OK (Check_If_Arduino_could_be_programmed...) nutzt dieses Ergebnis, ohne den Nano noch einmal zurueckzusetzen
             M07.BOOTLOADER_CACHE[str(Port).upper()] = (time.monotonic(), baud, fw, sig)
     board = _Nano_Board(baud, fw, sig)  # v1.40
+    if board:  # v1.52
+        M07._UD().set_verified_chip(Port, 'AM328')  # v1.52: der Typ ist jetzt bekannt
     log.info("Bootloader-Abfrage %s: Baudrate %s, Firmware '%s', Signatur 0x%06X, Board %s, %.0f ms", Port, baud, fw, sig or 0, board, (time.monotonic() - t0) * 1000)
     return board
 
@@ -1155,7 +1183,8 @@ def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
     Debug.Print('Res=' + Select_Arduino_w_Blinking_LEDs_Dialog('LED_Image"Auswahl des Com Ports', 'New Title', 'Mit diesem Dialog wird der COM Port gewählt an den der Arduino angeschlossen ist.', 'LED_Image', 'H Hallo;T Test;O O', ComPort))
     Debug.Print('ComPort=' + ComPort)
 
-RIGHT_ARDUINO_KEY = "DCC"  # v1.48: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
+RIGHT_ARDUINO_PLATFORM = "Classic"  # v1.55: platform, die der rechte Arduino auf ~MLLINFO meldet (Right_Arduino_Serial.h)
+RIGHT_ARDUINO_KEY = "COMM"  # v1.55: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
 
 
 def _Show_Right_Arduino_Dialog():  # v1.48
@@ -1289,7 +1318,6 @@ def __Test_Check_If_Arduino_could_be_programmed_and_set_Board_type():
 def Test_IsPicoInBootMode():                                                          # 28.11.2025 Juergen
     """Ist ein Pico im Bootmodus (Laufwerk RPI-RP2) angeschlossen? Dann fragen, ob er mit der Start-Firmware (Boards/Heartbeat.uf2) initialisiert werden soll."""  # v1.01
     import time  # v1.01
-    import proggen.M12_Copy_Prog as M12                                              # hier, nicht oben: sonst ein Kreis der Importe  # v1.02
     if not M08.AskBootPico:
         return
     drive_letters, drive_names, cnt = M30.enum_disk_drives(False)  # v1.01
@@ -1300,12 +1328,21 @@ def Test_IsPicoInBootMode():                                                    
             M08.AskBootPico = False  # v1.01
             return  # v1.01
         M08.AskBootPico = False                                                       # nur einmal fragen; das Laufwerk verschwindet, wenn der Pico neu startet  # v1.01
+        import headless.headless_pico as HP_  # v1.58  # hier, nicht oben: sonst ein Kreis der Importe
+        from _web import web_dialogs as wd_  # v1.59
+        from _web.web_i18n import tr  # v1.59
         try:  # v1.01
-            M12.FileCopy_with_Check(drive_letters[i] + "/", "Heartbeat.uf2", M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.01
-        except Exception as ex:                                                       # noqa: BLE001  # v1.01
+            with wd_.busy_window(tr("Die Start-Firmware wird auf den Pico geschrieben und der Pico neu gestartet. Bitte warten und den Pico nicht abziehen ..."), title):  # v1.59
+                before = set(HP_.find_pico_serial_ports())  # v1.59: ein anderer, schon laufender Pico zählt nicht
+                HP_.flash_uf2(M08.GetWorkbookPath() + "/Boards/Heartbeat.uf2")  # v1.58  picotool, sonst Kopieren auf das Laufwerk RPI-RP2  # v1.59
+                # time.sleep(3)  # v1.59 (entfallen)
+                deadline = time.monotonic() + 20  # v1.59
+                while not set(HP_.find_pico_serial_ports()) - before and time.monotonic() < deadline:  # v1.59: warten, bis der Pico neu gestartet hat
+                    time.sleep(0.25)  # v1.59
+                time.sleep(1)  # v1.59: der neue Anschluss braucht noch einen Moment, bis er sich öffnen lässt
+        except (RuntimeError, OSError) as ex:  # v1.58
             P01.MsgBox(M09.Get_Language_Str("Die Start-Firmware konnte nicht geschrieben werden: ") + str(ex), vbCritical, title)  # v1.01
             return  # v1.01
-        time.sleep(3)                                                                 # warten, bis der Pico neu gestartet hat  # v1.01
         return  # v1.01
 
       # Dim DriveLetters() As String, DriveNames() As String

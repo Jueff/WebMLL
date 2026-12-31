@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-28) - web_i18n.py
+# Datei-Version: 1.16 (2026-12-28) - web_i18n.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_i18n.py
 # Path:           _web/web_i18n.py
-# Version:        1.15
+# Version:        1.16
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-28  Issue 451: die Prüfung liest auch die Formulare in _web/forms und alle tr-Texte aus headless und proggen. Zeilen mit '# v1.16'
 #   1.15  2026-12-28  Version 6.93: der Katalog steht in csv/Languages.csv (Zeilen mit dem Typ 'Web'), Web_Languages.csv entfällt. Neu catalog_rows(); write_catalog lässt die übrigen Zeilen stehen. Zeilen mit '# v1.15'
 #   1.00  2026-10-23  Neu: Mehrsprachigkeit der Web-Oberflaeche: Katalog csv/Web_Languages.csv, Uebersetzung der Texte beim Aufbau der Seite, Auszug der Texte und Pruefung der Abdeckung, Testsprache
 #   1.01  2026-10-23  Auszug erkennt tr('... {name}', name=...) als Text; f-Strings ohne Woerter oder nur mit neutralen Woertern (webMobaLedLib, Max, Min) werden nicht gemeldet
@@ -443,9 +444,18 @@ def extract(project: str = ""):
     project = project or PROJECT
     keys, fstrings = set(), []
     files = [os.path.join(project, "webmobaledlib.py")] + [os.path.join(project, "_web", f) for f in sorted(os.listdir(os.path.join(project, "_web"))) if f.endswith(".py") and f != "web_i18n.py"]
-    main_dir = os.path.join(project, "_web", "main")  # v1.14: Bereiche der Hauptseite (Menue, Reiter ...)
-    if os.path.isdir(main_dir):  # v1.14
-        files += [os.path.join(main_dir, f) for f in sorted(os.listdir(main_dir)) if f.endswith(".py")]  # v1.14
+    # main_dir = os.path.join(project, "_web", "main")  # v1.14: Bereiche der Hauptseite (Menue, Reiter ...)  # v1.16 (entfallen)
+    # if os.path.isdir(main_dir):  # v1.14  # v1.16 (entfallen)
+        # files += [os.path.join(main_dir, f) for f in sorted(os.listdir(main_dir)) if f.endswith(".py")]  # v1.14  # v1.16 (entfallen)
+    for sub in ("main", "forms"):  # v1.16
+        folder = os.path.join(project, "_web", sub)  # v1.16
+        if os.path.isdir(folder):  # v1.16
+            files += [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith(".py")]  # v1.16
+    for sub in ("headless", "proggen"):  # dort ist nur tr(...) ein Text der Web-Oberfläche, der übersetzte VBA-Code benutzt M09  # v1.16
+        folder = os.path.join(project, sub)  # v1.16
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():  # v1.16
+            if f.endswith(".py"):  # v1.16
+                keys.update(str(k) for k in extract_file(os.path.join(folder, f))[0] if isinstance(k, ForcedKey))  # v1.16
     for path in files:
         found, fs = extract_file(path)
         keys.update(str(k) for k in found if isinstance(k, ForcedKey) or GERMAN_HINT.search(k) or k[:1].isupper())

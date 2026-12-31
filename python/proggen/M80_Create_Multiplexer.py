@@ -1,11 +1,12 @@
-# Datei-Version: 1.22 (2026-12-17) - M80_Create_Multiplexer.py
+# Datei-Version: 1.23 (2026-12-30) - M80_Create_Multiplexer.py
 # Name: M80_Create_Multiplexer.py
 # Path: proggen/M80_Create_Multiplexer.py
-# Version: 1.22
-# Last Update: 2026-12-17
+# Version: 1.23
+# Last Update: 2026-12-30
 # Author: Harold Linke, Misha van der Stam, moosbewohner
 # Licence: GPL V3
 # History of Change:
+#   1.23  2026-12-30  Issue 528: Bei „Single LEDs“ beginnt jede weitere Gruppe direkt hinter der vorigen, das Ausschalt-Muster umfasst alle LEDs der Gruppe. Zeilen mit '# v1.23'
 #   1.22 2026-12-17 Originale Makroanbindung, RandMux-Steuerung und unabhängige Playlists reparieren.
 # -*- coding: utf-8 -*-
 #
@@ -141,14 +142,30 @@ def Get_Multiplexer_Group(Res, Description, Row):
 #     LedsInGroup = val(__ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22 (entfallen)
     LedsInGroup = val(ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22
     # Added: "val" to prevent crash
+    Single = ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'LED_Type') == 'Single LEDs'  # v1.23
+    Channels = int(LedsInGroup) * (1 if Single else 3)  # v1.23
     __FirstOneInGroup = True
     for i in vbForRange(1, Groups):
-        p_str = p_str + __Create_Multiplexer(Trim(LStr), LEDCnt +  ( i - 1 )  * LedsInGroup, Description, Row)
+        # p_str = p_str + __Create_Multiplexer(Trim(LStr), LEDCnt +  ( i - 1 )  * LedsInGroup, Description, Row)  # v1.23 (entfallen)
+        p_str = p_str + __Create_Multiplexer(Trim(LStr), LEDCnt if Single else LEDCnt + (i - 1) * LedsInGroup, Description, Row, (i - 1) * int(LedsInGroup) if Single else 0, Channels)  # v1.23
         __FirstOneInGroup = False
     _ret = p_str
     return _ret
 
-def __Create_Multiplexer(Res, LEDCnt, Description, Row):
+# def __Create_Multiplexer(Res, LEDCnt, Description, Row):  # v1.23 (entfallen)
+def _shift_start(LEDCnt, Meta, Shift):  # v1.23
+    """Adresse und zweiter Parameter eines Musters, das um Shift einzelne LEDs verschoben ist (die unteren zwei Bit sind der Startkanal 0 bis 2)"""  # v1.23
+    if Shift == 0:  # v1.23
+        return str(LEDCnt), Meta  # v1.23
+    Meta = int(val(Meta))  # v1.23
+    Delta, Start = divmod(Shift + (Meta & 3), 3)  # v1.23
+    return str(LEDCnt + Delta), str(Meta - (Meta & 3) + Start)  # v1.23
+
+def _stop_pattern(Channels):  # v1.23
+    """Muster, das alle Kanäle der Gruppe ausschaltet (2 Bit je Kanal)"""  # v1.23
+    Bytes = (Channels * 2 + 7) // 8  # v1.23
+    return 'XPatternT1(#LED,' + str(4 + (Bytes * 8 - Channels * 2) * 32) + ',LOC_INCH0+0,' + str(Channels) + ',0,128,0,PM_NORMAL,1 sec' + ',0' * Bytes + ')'  # v1.23
+def __Create_Multiplexer(Res, LEDCnt, Description, Row, Shift=0, Channels=12):  # v1.23
     global MltPlxr  # v1.22
     _ret = ""
     ProgDir = Variant()
@@ -280,7 +297,8 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
     # Parts(y)        0               1                 2             3                   4               5             6          7          8 ...>
     # XPatternT1(9,4,LOC_INCH0+0,12,0,128,0,PM_NORMAL,1 sec,0,0,0)   /* 0_Pattern_to_stop_Multiplexer (pc)      ' 10.02.21: Misha: New block                                                                                                                                                    */
     OptionName = '0_Pattern_to_stop_Multiplexer (pc)'
-    OptionPattern = 'XPatternT1(#LED,4,LOC_INCH0+0,12,0,128,0,PM_NORMAL,1 sec,0,0,0)'
+    # OptionPattern = 'XPatternT1(#LED,4,LOC_INCH0+0,12,0,128,0,PM_NORMAL,1 sec,0,0,0)'  # v1.23 (entfallen)
+    OptionPattern = _stop_pattern(Channels)  # v1.23
     RdCmd = Left(OptionPattern, InStr(OptionPattern, '('))
     Parts = Split(Mid(OptionPattern, InStr(OptionPattern, '(') + 1, Len(OptionPattern)), ',')
 #     PartsCount = UBound(Parts())  # v1.22 (entfallen)
@@ -292,7 +310,9 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
             RestPartsFrom6 = RestPartsFrom6 + ','
     ReadStr = ReadStr + __Add_Description('  /* ' + OptionName + ' */ ', Description, False)
 #     ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)  # v1.22 (entfallen)
-    ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22
+    # ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22  # v1.23 (entfallen)
+    LedStr, MetaStr = _shift_start(LEDCnt, Parts(1), Shift)  # v1.23
+    ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LedStr + ',' + MetaStr + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22  # v1.23
     OptionNr = OptionNr + 1
     for Nr in vbForRange(1, 8):
 #         OptionName = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Option ' + Nr + ' Name')  # v1.22 (entfallen)
@@ -317,7 +337,9 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
 #             ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)  # v1.22 (entfallen)
 #             ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)  # v1.22 (entfallen)
             ReadStr = ReadStr + __Add_Description('  /* Option ' + str(Nr) + ' - ' + OptionName + ' */ ', Description, False)  # v1.22
-            ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22
+            # ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22  # v1.23 (entfallen)
+            LedStr, MetaStr = _shift_start(LEDCnt, Parts(1), Shift)  # v1.23
+            ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LedStr + ',' + MetaStr + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22  # v1.23
             OptionNr = OptionNr + 1
         else:
 #             ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)  # v1.22 (entfallen)

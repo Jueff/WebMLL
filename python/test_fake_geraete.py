@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-28) - test_fake_geraete.py
+# Datei-Version: 1.03 (2026-12-30) - test_fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_geraete.py
 # Path:           test_fake_geraete.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Farbtest, DCC, Rückmeldung, rechter Arduino, Anschlussfehler, RTS-Reset und Pico-Neustart; nach '#?' folgt '#X' wie bei webMLL, ein zweites Öffnen wird abgelehnt
+#   1.02  2026-12-29  ESP32: Partitionstabelle im Flash und Lesen mit esptool (READ_FLASH)
 #   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Verbinden, Identifikation und Hochladen mit den Fake-Geräten (fake_geraete.py, fake_start.py)
 # ----------------------------------------------------------------------------------------------
@@ -20,6 +22,7 @@ import os
 import socket
 import struct
 import sys
+import threading  # v1.03
 import zlib
 import time
 import types
@@ -33,6 +36,8 @@ import serial  # noqa: E402
 import fake_firmware as FF  # noqa: E402
 import fake_geraete as FG  # noqa: E402
 import fake_start as FS  # noqa: E402
+import headless.headless_right_arduino as RA  # noqa: E402  # v1.03
+import serial_transport as ST  # noqa: E402  # v1.03
 import headless.headless_dyn_config as DC  # noqa: E402
 import proggen.M02_Public as M02  # noqa: E402
 import proggen.M07_COM_Port as M07  # noqa: E402
@@ -250,7 +255,11 @@ class LernTest(unittest.TestCase):
 
     def frage(self, dev, befehl):
         dev.receive(befehl + b"\n", 115200)
-        return dev.nimm()
+        antwort = dev.nimm()
+        if befehl == b"#?":                        # wie webMLL: den Farbmodus wieder verlassen  # v1.03
+            dev.receive(b"#X\n", 115200)           # v1.03
+            dev.nimm()                             # v1.03
+        return antwort
 
 
 class MeldungAusDemUpload(LernTest):
@@ -478,6 +487,77 @@ class EsptoolDownload(unittest.TestCase):
         """Wie PlatformIO und die Chip-Pruefung von webMLL: esptool laedt den Stub und wartet auf dessen 'OHAI'."""
         self.assertIn("Stub running", self._download(460800)[1])
 
+    def test_read_flash_mit_stub(self):
+        """webMLL liest die Partitionstabelle mit read_flash (Stub, READ_FLASH 0xD2): der Inhalt muss dem Geschriebenen entsprechen."""
+        import subprocess
+        dev, _text = self._download(460800)
+        bruecke = FG.TcpBruecke(dev)
+        self.addCleanup(bruecke.schliessen)
+        aus = os.path.join(self.ordner, "lese.bin")
+        befehl = [sys.executable, str(self.esptool), "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port, "--baud", "460800",
+                  "--before", "no_reset", "--after", "no_reset", "read_flash", "0x1000", str(5000), aus]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
+        text = (ergebnis.stdout + ergebnis.stderr).decode("utf-8", errors="replace")
+        self.assertEqual(ergebnis.returncode, 0, text)
+        with open(aus, "rb") as f:
+            gelesen = f.read()
+        self.assertEqual(gelesen, bytes(dev.esp_flash[0x1000:0x1000 + 5000]))
+        self.assertEqual(gelesen[:256], bytes(range(256)))
+
+    def test_read_flash_ohne_stub_abgelehnt(self):
+        """Das ROM kennt READ_FLASH nicht: esptool meldet einen Fehler statt Daten."""
+        import subprocess
+        dev = FG.FakeDevice("esp32")
+        dev.rx.clear()
+        bruecke = FG.TcpBruecke(dev)
+        self.addCleanup(bruecke.schliessen)
+        aus = os.path.join(self.ordner, "rom.bin")
+        befehl = [sys.executable, str(self.esptool), "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port, "--baud", "115200",
+                  "--before", "no_reset", "--after", "no_reset", "--no-stub", "read_flash", "0x8000", "0xC00", aus]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
+        self.assertNotEqual(ergebnis.returncode, 0)
+        self.assertFalse(os.path.isfile(aus) and os.path.getsize(aus) == 0xC00)
+
+    def test_standard_partitionstabelle(self):
+        """ESP32 liefert die Standard-Partitionstabelle (OTA: otadata, app0, app1); partitions=False: leerer Flash."""
+        import headless.headless_esp32_ota as OTA
+        tabelle = bytes(FG.FakeDevice("esp32").esp_flash[FG.ESP_PTABLE_OFFSET:FG.ESP_PTABLE_OFFSET + 0xC00])
+        slots = OTA.ota_partitions(tabelle)
+        self.assertEqual(len(slots), 3)
+        self.assertEqual(slots[(1, 0)][:2], (0xE000, 0x2000))
+        self.assertEqual(slots[(0, 0x10)][0], 0x10000)
+        self.assertEqual(slots[(0, 0x11)][0], 0x150000)
+        leer = FG.FakeDevice("esp32", partitions=False)
+        self.assertEqual(OTA.ota_partitions(bytes(leer.esp_flash[FG.ESP_PTABLE_OFFSET:FG.ESP_PTABLE_OFFSET + 0xC00])), {})
+
+    def test_partitionstabelle_wie_im_boardpaket(self):
+        """Byte für Byte gleich mit der Tabelle, die das ESP32-Boardpaket aus default.csv erzeugt."""
+        import subprocess
+        import headless.headless_esp32_ota as OTA
+        werkzeuge = OTA.platformio_packages() / "framework-arduinoespressif32" / "tools"
+        if not (werkzeuge / "gen_esp32part.py").is_file():
+            self.skipTest("kein ESP32-Boardpaket gefunden")
+        aus = os.path.join(self.ordner, "partitions.bin")
+        subprocess.run([sys.executable, str(werkzeuge / "gen_esp32part.py"), "-q", str(werkzeuge / "partitions" / "default.csv"), aus], check=True, capture_output=True, timeout=60)
+        with open(aus, "rb") as f:
+            self.assertEqual(FG.esp_partitionstabelle(), f.read())
+
+    def test_abgebrochenes_lesen_stoert_danach_nicht(self):
+        """Bricht esptool das Lesen des Flash ab (keine Bestätigungen), antwortet das Gerät nach dem Reset sofort wieder auf SYNC und auf ~MLLINFO."""
+        def rahmen(op, daten):
+            return b"\xc0" + FG._slip_encode(struct.pack("<BBHI", 0, op, len(daten), 0) + daten) + b"\xc0"
+        for anfrage, antwort in ((rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32), b"\xc0\x01\x08"), (b"~MLLINFO\n", b"~MLLINFO type=")):
+            dev = FG.FakeDevice("esp32")
+            dev.esp_rom = dev.esp_stub = True
+            dev.receive(rahmen(0xD2, struct.pack("<IIII", 0x8000, 0xC00, 0x1000, 64)), 115200)
+            dev.reset()
+            dev.anlauf_bis = 0.0  # Anlauf nach dem Reset nicht abwarten
+            dev.takt()
+            dev.rx.clear()
+            dev.receive(anfrage, 115200)
+            dev.takt()
+            self.assertIn(antwort, bytes(dev.rx))
+
 
 class LernenMitSchnellemUpdate(LernTest):
     """ESP32 lernt Programm und Konfiguration, der Pico nur die Konfiguration."""
@@ -608,6 +688,7 @@ class KonfigurationUebertragung(unittest.TestCase):
         link = self._link()
         self.assertEqual(DC.query_info(link, 5.0)["cfg"], "00000000")
         DC.send_blob(link, self.blob)
+        link.ser.close()                           # v1.03
         info = DC.query_info(self._link(), 5.0)
         self.assertEqual(info["valid"], "1")
         self.assertEqual(info["cfg"], "%08x" % DC.blob_crc(self.blob))
@@ -816,6 +897,9 @@ class FakeAnschlussWieSerial(unittest.TestCase):
         self.assertEqual((port.baudrate, port.timeout, port.name), (115200, 0.1, "COM7"))
         self.assertTrue(port.dtr and port.rts)                     # pyserial: nach dem Oeffnen an
         self.assertEqual(dev.resets, 2)                            # Einschalten und DTR-Flanke beim Oeffnen
+        with self.assertRaisesRegex(serial.SerialException, "PermissionError"):  # v1.03
+            bus.make_port("COM7", 9600)            # v1.03
+        port.close()                               # v1.03
         with bus.make_port("COM7", 9600) as zweiter:
             self.assertTrue(zweiter.is_open)
         self.assertFalse(zweiter.is_open)
@@ -955,6 +1039,176 @@ class AnlaufNachReset(unittest.TestCase):
         dev.rx.clear()
         dev.receive(_esp_rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32, 0), 115200)
         self.assertEqual(len(_esp_antworten(dev)), 8)
+
+
+class _Rechnersteuerung:  # v1.03
+    """Das, was headless_right_arduino.query vom Controller braucht: Senden und Break über serial_transport, Empfangszeilen aus dem FakePort."""
+
+    def __init__(self, port):
+        self.port, self.rx_listeners = port, []
+
+    def _empfangen(self):
+        while zeile := self.port.readline():
+            for listener in self.rx_listeners:
+                listener(zeile.decode("ascii"))
+
+    def send_to_ARDUINO(self, text):
+        ST.write_item(ST.TxItem(self.port, text), sleep=lambda s: None)
+        self._empfangen()
+
+    def send_break(self):
+        ST.write_item(ST.TxItem(self.port, "", break_time=0.05), sleep=lambda s: None)
+        self._empfangen()
+
+
+class Laufzeitbefehle(unittest.TestCase):  # v1.03
+    """Was webMLL nach dem Verbinden an die LichtMaschine sendet."""
+
+    def setUp(self):
+        self.uhr = 1000.0
+        self.bus = FG.FakeBus()
+
+    def geraet(self, art="nano_new", **kwargs):
+        dev = self.bus.add("COM7", art, clock=lambda: self.uhr, **kwargs)
+        self.uhr += 10
+        dev.takt()
+        dev.rx.clear()
+        return dev
+
+    def sende(self, dev, text):
+        dev.receive(text.encode("ascii"), 115200)
+        return dev.nimm()
+
+    def test_farbtest(self):
+        dev = self.geraet()
+        self.assertTrue(self.sende(dev, "#?\n").startswith(b"#?LEDs_AutoProg"))
+        self.assertTrue(dev.farbmodus)
+        self.assertEqual(self.sende(dev, "#L 01 ff 80 00 2\n"), b"")
+        self.assertEqual(dev.farben, {1: (255, 128, 0), 2: (255, 128, 0)})
+        self.sende(dev, "#L 00 00 00 00 7FFF\n")              # webMLL: alle LEDs aus
+        self.assertEqual(dev.farben, {})
+        self.sende(dev, "#L1 64 0 0 1\n")                     # Form des Servo-Tests
+        self.assertEqual(dev.farben, {1: (100, 0, 0)})
+        self.sende(dev, "#X\n")
+        self.assertFalse(dev.farbmodus)
+        self.assertEqual(dev.zeilen()[-1], "#X")
+
+    def test_farbtest_fehler(self):
+        dev = self.geraet()
+        self.assertEqual(self.sende(dev, "#L 01 02\n"), b"#Wrong Cnt:'L 01 02':2\r\n")
+        self.assertEqual(self.sende(dev, "~MLLINFO\n"), b"#Unknown cmd:'~MLLINFO'\r\n")
+        self.assertFalse(dev.farbmodus)
+
+    def test_dcc_befehl(self):
+        dev = self.geraet()
+        befehl = "@" + (str(319) + "   ")[:4] + " " + (str(1) + " ")[:2] + " 00\n"   # wie _web/main/dcc_buttons.py
+        for zeichen in befehl:
+            self.sende(dev, zeichen)
+        self.assertEqual(dev.dcc, [(319, 1, 0)])
+        self.assertEqual(self.sende(dev, "@319  1  00 zu lang\n"), b" Length Error\r\n")
+
+    def test_rueckmeldung(self):
+        dev = self.geraet(eingaenge=[1, 0, 0, 0, 0, 0, 1, 1])
+        antwort = self.sende(dev, "?*\n")
+        self.assertEqual(antwort[:4], bytes([0xD0, 3, 0x41, 0x40]))
+        summe = 0
+        for wert in antwort:
+            summe ^= wert
+        self.assertEqual(summe, 0xFF)                           # Prüfung in web_serial._read_feedback
+        dev.setze_eingaenge([0] * 8)
+        self.assertEqual(dev.nimm()[:4], bytes([0xD0, 3, 0, 0]))  # Änderung ohne Frage
+        self.bus = FG.FakeBus()
+        self.assertEqual(self.sende(self.geraet(), "?*\n"), b"")  # ohne Eingänge keine Antwort
+
+    def test_rechter_arduino(self):
+        for stand, rechts, erwartet in (("V2", "!DCC 1.62", RA.VERSION), ("V2", None, RA.NO_ANSWER), ("V1", "!DCC 1.62", RA.LED_OLD)):
+            self.bus = FG.FakeBus()
+            self.geraet(stand=stand, commversion=rechts)
+            port = self.bus.make_port()
+            port.port, port.dtr = "COM7", False
+            port.open()
+            self.uhr += 10
+            port.in_waiting
+            port.reset_input_buffer()
+            with mock.patch.object(RA, "ANSWER_TIMEOUT", 0.02):
+                gefunden = RA.query(_Rechnersteuerung(port))
+            self.assertEqual(gefunden.state, erwartet, (stand, rechts))
+
+
+class Anschlussfehler(unittest.TestCase):  # v1.03
+    """FakePort: belegt, abgezogen, hängt; Reset des ESP32 über RTS; Neustart des Pico."""
+
+    def setUp(self):
+        self.uhr = 1000.0
+        self.bus = FG.FakeBus()
+
+    def geraet(self, art, **kwargs):
+        return self.bus.add("COM7", art, clock=lambda: self.uhr, **kwargs)
+
+    def test_von_fremdem_programm_belegt(self):
+        dev = self.geraet("nano_new")
+        dev.belegt = True
+        with self.assertRaisesRegex(serial.SerialException, "PermissionError"):
+            self.bus.make_port("COM7", 115200)
+        dev.belegt = False
+        self.bus.make_port("COM7", 115200).close()
+
+    def test_abziehen_und_anstecken(self):
+        dev = self.geraet("nano_new")
+        port = self.bus.make_port("COM7", 115200)
+        dev.abziehen()
+        for zugriff in (lambda: port.read(1), lambda: port.write(b"x"), lambda: port.in_waiting, port.reset_input_buffer):
+            self.assertRaises(serial.SerialException, zugriff)
+        self.assertEqual(self.bus.anschluesse(), [])
+        self.assertRaises(serial.SerialException, self.bus.make_port, "COM7", 115200)
+        dev.anstecken()
+        self.assertRaises(serial.SerialException, port.read, 1)     # der alte Anschluss bleibt ungültig
+        neu = self.bus.make_port("COM7", 115200)                    # und sperrt den neuen nicht
+        neu.write(b"x")
+        port.close()
+        neu.close()
+
+    def test_schreiben_haengt(self):
+        dev = self.geraet("nano_new")
+        port = self.bus.make_port("COM7", 115200, write_timeout=0.01)
+        dev.schreibt_nicht = True
+        self.assertRaises(serial.SerialTimeoutException, port.write, b"#?\n")
+        ohne_grenze = threading.Thread(target=port.flush, daemon=True)
+        ohne_grenze.start()
+        ohne_grenze.join(0.1)
+        self.assertTrue(ohne_grenze.is_alive())
+        port.close()                                               # Schließen beendet das Warten
+        ohne_grenze.join(1)
+        self.assertFalse(ohne_grenze.is_alive())
+
+    def test_esp32_reset_ueber_rts(self):
+        dev = self.geraet("esp32")
+        port = self.bus.make_port()
+        port.port, port.dtr, port.rts = "COM7", False, False
+        port.open()
+        vorher = dev.resets
+        ST.pulse_esp32_reset(port, sleep=lambda s: None)
+        self.assertEqual(dev.resets, vorher + 1)
+        self.assertIn(b"rst:", port.read(200))
+
+    def test_pico_verschwindet_beim_neustart(self):
+        dev = self.geraet("pico")
+        port = self.bus.make_port("COM7", 115200)
+        port.write(b"~MLLRESET\n")
+        self.assertEqual(port.readline(), b"~MLLRESET OK\r\n")
+        self.uhr += FG.PICO_NEUSTART
+        self.assertRaises(serial.SerialException, port.read, 1)
+        self.assertEqual(self.bus.anschluesse(), [])
+        self.uhr += FG.PICO_USB_PAUSE
+        self.assertEqual(self.bus.anschluesse(), ["COM7"])
+        port.close()
+        neu = self.bus.make_port("COM7", 115200)
+        self.uhr += FG.ANLAUF
+        neu.reset_input_buffer()
+        neu.in_waiting                                             # die Anwendung startet und meldet sich
+        neu.reset_input_buffer()
+        neu.write(b"~MLLINFO\n")
+        self.assertIn(b"platform=PICO", neu.readline())
 
 
 if __name__ == "__main__":

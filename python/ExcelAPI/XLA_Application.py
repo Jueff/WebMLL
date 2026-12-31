@@ -1,12 +1,16 @@
-# Datei-Version: 1.35 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.39 (2026-12-30) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.35
-# Last Update:    2026-12-28
+# Version:        1.39
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.39  2026-12-30  Issues 516, 517, 530: Löschen und Verschieben mehrerer Zeilen trotz ausgeblendeter Zeilen, Laden leert die Datenblätter vorher, Selection.Rows und Match zählen ab 1. Zeilen mit '# v1.39'
+#   1.38  2026-12-29  CRange: Vergleiche mit None über 'is' statt '==' (Anlegen und Schleife); '==' las über __eq__ jedes Mal den ganzen Bereich. Laden einer .MLL_pgf und Erzeugen der Kopfdatei deutlich schneller. Zeilen mit '# v1.38'
+#   1.37  2026-12-28  Issues 444 und 446: Zwischensicherung ohne zweite Kopie und ohne Einrückung schneller, saved_text liefert den Inhalt der Datei ohne sie zu schreiben. Zeilen mit '# v1.37'
+#   1.36  2026-12-28  Issues 416 und 417: SaveWorkbook gibt Fehler weiter, LoadWorkbook hebt eine unlesbare Datei auf (load_error). Zeilen mit '# v1.36'
 #   1.35  2026-12-28  CSV-Leser: die zweite Datei (Filename2, second_csv_file) entfällt, neu SkipType (Zeilen mit diesem Typ in der ersten Spalte überspringen, für Languages.csv). Zeilen mit '# v1.35'
 #   1.34  2026-12-28  Excel-Datei abgelöst: Blätter werden beim Anlegen nicht mehr aus .xlsm geladen (Zweig entfernt). LoadSheetfromExcelWorkbook bleibt für 'Importieren v. altem Programm'
 #   1.33  2026-12-28  Issues 400 bis 404: CSV-Leser (importCSV_int) ohne BOM in der ersten Zelle, fehlende Zellen leer statt None, Spalten über Fieldnames hinaus, zweite Datei (Filename2). CEntireRow.Delete löschte die Zeile darunter. Zeilen mit '# v1.33'
@@ -16,8 +20,6 @@
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.06  2026-10-18  SaveWorkbook: in eine Hilfsdatei schreiben und ersetzen, nicht serialisierbare Werte (Command der Steuerelemente) weglassen; ein Formularknopf im Blatt hat die ganze JSON-Datei abgebrochen
-#   1.07  2026-10-19  Zeilenhoehen nach Datenzeile (RowHeight von CRange und CRow, Sichern und Laden: row_heights); bei Tk unveraendert
 #   1.08  2026-10-19  Pruefung auf die Zeilenhoehen nach Datenzeile ueber die Klasse (hasattr(type(...))): HeadlessSheet liefert fuer jede unbekannte Methode ein No-Op, bei einer veralteten headless_sheet.py war hasattr immer wahr
 #   1.09  2026-10-19  Versteckte Zeilen mit dem Blatt sichern und wiederherstellen (hidden_rows); getCellCoords fuer versteckte Zeilen: Hoehe 0 an der naechsten angezeigten Zeile; nach einem Neustart war die Goto-Zeile 47 wieder versteckt und die Pfeile lagen unten
 #   1.10  2026-10-21  LoadSheetfromExcelWorkbook: benannte Bereiche mit ungueltigem Bezug (#REF!) und Bereiche werden uebersprungen statt mit IndexError abzubrechen (die Excel-Datei 3.5.0K hat viele Namen mit #REF!)
@@ -35,8 +37,6 @@
 #   1.22  2026-11-17  Vom Anwender versteckte Blaetter (user_hidden): mit der Arbeitsmappe sichern (HiddenSheets) und laden
 #   1.23  2026-11-18  ESP-Einstellungen je Blatt sichern und laden (Beitrag von moosbewohner, Pull Request 11)
 #   1.24  2026-11-21  Manuell gesetzte Feldfarben werden mit dem Blatt gesichert und geladen (TKSHEET_manual_cells/rows) und von apply_formatting (Tabelle faerben) nicht geloescht
-#   1.25  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen und Zeilen verschieben (Quelle und Ziel) geschuetzt (_first_data_row0)
-#   1.26  2026-12-07  CRowDict merkt sich das aktive Blatt nicht mehr beim ersten Zugriff (Rows[...] = Wert schrieb immer in das Blatt, in dem zuerst Zeilen dupliziert wurden); CSheetsDict ebenso, Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -88,6 +88,7 @@ import json
 import copy
 import openpyxl
 from _web import web_dialogs  # v1.30
+from headless import headless_safe_file  # v1.36
 from .headless_sheet import HeadlessSheet  # v1.30
 
 from vb2py.vbconstants import *
@@ -296,6 +297,10 @@ class Worksheet(object):
 
 # https://learn.microsoft.com/en-us/office/vba/api/excel.workbook
 
+class OldWorkbookError(ValueError):  # v1.36
+    """Die Datei hat eine ältere DataVersion, als das Programm lesen kann"""  # v1.36
+
+
 class CWorkbook(object):
     def __init__(self, path=None,pyProgPath=None,workbookName=None, workbookFilename=None, workbookdict=None,init_workbook=None,open_workbook=None,start_sheet=None,controller=None,width=None,height=None, application=None):
         global Workbooks,pyProgfile_dir,Worksheets, DefaultFont
@@ -317,6 +322,7 @@ class CWorkbook(object):
             self.Name = "PyProgramWorkbook"
         Workbooks.append(self)
         self.workbookfilename = None
+        self.load_error = ""  # v1.36: warum das letzte LoadWorkbook die Tabellen nicht (vollständig) laden konnte
         self.Path = path
         self.pyProgPath = pyProgPath
         self.init_workbook_proc=init_workbook
@@ -679,39 +685,43 @@ class CWorkbook(object):
             # the destinations attribute contains a list of ranges in the definitions
         return        
     
+    @staticmethod  # v1.37
+    def _json_default(obj):  # v1.06  # v1.37
+        # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen  # v1.37
+        logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06  # v1.37
+        return None  # v1.06  # v1.37
+
+    def saved_text(self, allsheets=False) -> str:  # v1.37
+        """Inhalt der Datei von SaveWorkbook als Text, ohne sie zu schreiben"""  # v1.37
+        return json.dumps(self._save_data(allsheets), ensure_ascii=False, default=self._json_default)  # v1.37
+
     def SaveWorkbook(self,filename,allsheets=False):
+        """Schreibt die Arbeitsmappe. Bei einem Fehler bleibt die alte Datei, und der Fehler geht an den Aufrufer."""  # v1.36
+        try:  # v1.37
+            headless_safe_file.write_json(filename, self._save_data(allsheets), default=self._json_default, compact=str(filename).endswith(".autosave.json"))  # v1.37
+            logger.debug("Save Workbook: %s", filename)  # v1.37
+        except BaseException:  # v1.36: Issue 416  # v1.37
+            logger.exception("Workbook: Save Workbook Error: %s", filename)  # v1.36  # v1.37
+            raise  # v1.36  # v1.37
+
+    def _save_data(self, allsheets=False) -> dict:  # v1.37
+        """Die zu sichernden Daten der Arbeitsmappe als eigene Kopie"""  # v1.37
         workbookdata = {}
         for sheet in self.sheets:
             if sheet.Datasheet or sheet.Configsheet or allsheets:
                 sheetdata = sheet.getData()
                 workbookdata[sheet.Name] = copy.deepcopy(sheetdata)
-        #fd = open(filename,'wb')
-        try:
-            saveData={}
-            saveData["Version"]=self.controller.ProgVersion
-            saveData["DataVersion"] = self.controller.DataVersion
-            saveData["Workbookdata"]= copy.deepcopy(workbookdata)
-            saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
-            saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
-            saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
-            saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
-            saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
-            def _json_default(obj):  # v1.06
-                # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen
-                logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06
-                return None  # v1.06
-            tmpname = filename + ".tmp"                                  # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Sicherung nicht  # v1.06
-            with open(tmpname, 'w', encoding='utf8') as outfile:  # v1.06
-                json.dump(saveData, outfile, ensure_ascii=False, indent=4, default=_json_default)  # v1.06
-            os.replace(tmpname, filename)  # v1.06
-            logger.debug("Save Workbook:" + filename)            
-            #pickle.dump(saveData,fd)
-            #fd.close()
-        except BaseException as e:
-            logger.debug(e,  exc_info=True)            
-            logger.debug("Workbook: Save Workbook Error: "+filename)            
-        return
-    
+        saveData={}
+        saveData["Version"]=self.controller.ProgVersion
+        saveData["DataVersion"] = self.controller.DataVersion
+        saveData["Workbookdata"]= workbookdata  # v1.37
+        saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
+        saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
+        saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
+        saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
+        saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
+        return saveData  # v1.37
+
     def apply_sheet_layout(self, savedData):  # v1.14
         """Reihenfolge (SheetOrder) und Farben (TabColors) der Reiter aus einer gesicherten Arbeitsmappe anwenden. Fehlt eines davon (Datei aus aelteren Versionen), bleibt alles, wie es ist."""  # v1.14
         colors = savedData.get("TabColors") or {}  # v1.14
@@ -755,27 +765,17 @@ class CWorkbook(object):
         if not self.controller.loaddatafile:
             logger.debug("Load Workbook: arg loaddatafile=False - "+filename+" not loaded")
             return
-        jsondata={}
-        file_not_found=True
+        # v1.36 (Issue 417): Ein Fehler beim Lesen wurde verschluckt, das Beenden überschrieb die Datei dann mit leeren Tabellen.
+        self.load_error = ""  # v1.36
+        applying = False  # v1.36: True, sobald Tabellen geändert werden
         try:
-            try:
-                with open(filename, "r", encoding='utf8') as read_file:
-                    file_not_found=False
-                    jsondata = json.load(read_file)
-                    if keep_filename:
-                        self.workbookfilename = filename
-            except ValueError as err:
-                logger.error ("ERROR: JSON Error in Config File %s",filename)
-                logger.error(err)
-            except:
-                if file_not_found:
-                    logger.warning ("Warning: Config File %s not found",filename)
-                else:
-                    logger.error ("ERROR: JSON Error in Config File %s",filename)
-                    logger.error(jsondata)
-                    jsondata = {}                
-            #savedData = pickle.load(read_file)
-            savedData = jsondata
+            if not os.path.exists(filename):  # v1.36: erster Start
+                logger.warning("Warning: Config File %s not found", filename)  # v1.36
+                return  # v1.36
+            with open(filename, "r", encoding='utf8') as read_file:  # v1.36
+                savedData = json.load(read_file)  # v1.36
+            if not isinstance(savedData, dict) or not isinstance(savedData.get("Workbookdata"), dict):  # v1.36
+                raise ValueError("Workbookdata fehlt")  # v1.36
             logger.debug("Load Workbook:"+filename)
             logger.debug("FileVersion:"+savedData.get("Version","000"))
             dataversion = savedData.get("DataVersion","000")
@@ -783,12 +783,15 @@ class CWorkbook(object):
             if workbookname=="ProgGenerator":
                 from_sheet = "DCC"
                 if int(dataversion) < int(self.controller.ProgGenMinDataVersion):
-                    return
+                    raise OldWorkbookError(f"Die Datei stammt aus einer zu alten Version (DataVersion {dataversion}).")  # v1.36
             elif workbookname =="PatternWorkbook":
                 from_sheet = "Main"
                 copyshapes = False
                 if int(dataversion) < int(self.controller.PattGenMinDataVersion):
-                    return                    
+                    raise OldWorkbookError(f"Die Datei stammt aus einer zu alten Version (DataVersion {dataversion}).")  # v1.36
+            applying = True  # v1.36
+            if keep_filename:  # v1.36
+                self.workbookfilename = filename  # v1.36
             workbookdata=savedData["Workbookdata"]
             for sheetname in workbookdata.keys():
                 sheet = self.Sheets(sheetname)
@@ -816,6 +819,8 @@ class CWorkbook(object):
                                 #newrow2.append(cellvalue)
                             #tksheet_data[1] = newrow2
                                     
+                    if sheet.Datasheet and data.get("TKSHEET_data"):  # v1.39
+                        sheet.clear_before_load(copyshapes and "shapelist" in data)  # Issue 517  # v1.39
                     sheet.setData(data, copyshapes=copyshapes)
                     #sheet.EventWScalculate(Cells(5,5))
                     Application.Caller="Update"
@@ -829,9 +834,16 @@ class CWorkbook(object):
             if workbookname == "ProgGenerator":  # v1.32: alte Dateien mit dem WLAN-Pico
                 import proggen.M28_Diverse as M28_  # v1.32
                 M28_.Replace_WLAN_Pico(self.sheets)  # v1.32
-        except BaseException as e:
-            logger.debug(e, exc_info=True)            
-            logger.debug("Workbook: Load Workbook Error"+filename)
+        # except BaseException as e:  # v1.36 (entfallen)
+        #     logger.debug(e, exc_info=True)  # v1.36 (entfallen)
+        #     logger.debug("Workbook: Load Workbook Error"+filename)  # v1.36 (entfallen)
+        except Exception as e:  # v1.36
+            logger.exception("Workbook: Load Workbook Error %s", filename)  # v1.36
+            self.load_error = str(e) or type(e).__name__  # v1.36
+            if not keep_filename:  # v1.36: vom Anwender gewählte Datei: der Befehl meldet den Fehler, die Datei bleibt, wie sie ist
+                raise  # v1.36
+            kind = "old" if isinstance(e, OldWorkbookError) else "patterns" if workbookname == "PatternWorkbook" else "tables"  # v1.36
+            headless_safe_file.keep_broken(filename, kind, self.load_error, copy=applying)  # v1.36
         return
     
     def install_Betatest(self):
@@ -1832,8 +1844,10 @@ class CWorksheet(object):
     def deleterows(self):
         try:
             cur_row = self.getSelectedRow()
-            rows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)
-            if cur_row is None or cur_row < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in rows):  # v1.25 (Issue 77): Zeilen 1 und 2 nicht loeschen
+            # rows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)  # v1.39 (entfallen)
+            rows = self.getSelectedRows()  # Datenindizes, die Auswahl zählt nur die angezeigten Zeilen (Issue 516)  # v1.39
+            # if cur_row is None or cur_row < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in rows):  # v1.25 (Issue 77): Zeilen 1 und 2 nicht loeschen  # v1.39 (entfallen)
+            if cur_row is None or cur_row < self._first_data_row0() or any(int(r_) < self._first_data_row0() for r_ in rows):  # Zeilen 1 und 2 nicht löschen (Issue 77)  # v1.39
                 logger.warning("Zeilen loeschen abgelehnt: die Zeilen 1 und 2 sind geschuetzt (aktuelle Zeile %s)", cur_row)  # v1.25
                 return  # v1.25
             if len(rows) == 1:
@@ -1848,11 +1862,14 @@ class CWorksheet(object):
                 maxY1 = scrow2_y2
                 deltaY = scrow2_y2 - scrow_y1
                 self.moveShapesVertical(minY1, y2=maxY1, deltaY=deltaY)
-        except BaseException as e:
-            logger.debug("deleterows:", e, exc_info=True)
+        # except BaseException as e:  # v1.39 (entfallen)
+        except Exception:  # v1.39
+            # logger.debug("deleterows:", e, exc_info=True)  # v1.39 (entfallen)
+            logger.exception("Zeilen löschen fehlgeschlagen")  # v1.39
         
     def int_moveRows(self, sc_rowlist, destrow):
-        if destrow is None or int(destrow) < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in sc_rowlist):  # v1.25 (Issue 77): Zeilen 1 und 2 weder verschieben noch als Ziel
+        # if destrow is None or int(destrow) < self._first_data_row0() or any(int(self.displayed_row_to_data(r_)) < self._first_data_row0() for r_ in sc_rowlist):  # v1.25 (Issue 77): Zeilen 1 und 2 weder verschieben noch als Ziel  # v1.39 (entfallen)
+        if destrow is None or int(destrow) < self._first_data_row0() or any(int(r_) < self._first_data_row0() for r_ in sc_rowlist):  # sc_rowlist: Datenindizes; Zeilen 1 und 2 weder verschieben noch als Ziel (Issue 77)  # v1.39
             logger.warning("Zeilen verschieben abgelehnt: die Zeilen 1 und 2 sind geschuetzt (Ziel %s)", destrow)  # v1.25
             return  # v1.25
         self.tksheet.move_rows(move_to=destrow, to_move=sc_rowlist, move_data=True, create_selections=False)
@@ -1868,7 +1885,8 @@ class CWorksheet(object):
         return
     
     def prepare_moveRows(self):
-        self.lastselectedRows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)
+        # self.lastselectedRows = self.tksheet.get_selected_rows(get_cells_as_rows=True, return_tuple=True)  # v1.39 (entfallen)
+        self.lastselectedRows = self.getSelectedRows()  # Datenindizes (Issue 516)  # v1.39
         
     def do_moveRows(self):
         self.Flag_move=True
@@ -2549,6 +2567,21 @@ class CWorksheet(object):
         data["Persistent_Controls"]=copy.deepcopy(self.persistent_controls_dict)
         return data
     
+    def clear_before_load(self, shapes=True):  # v1.39
+        """Datenblatt vor dem Laden leeren: setData schreibt ab A1, sonst bleiben überzählige Zeilen, Farben und Symbole stehen (Issue 517)"""  # v1.39
+        if shapes:  # v1.39
+            for shape in list(self.shapelist or []):  # v1.39
+                try:  # v1.39
+                    self.deleteshape(shape)  # v1.39
+                except Exception:  # v1.39
+                    logger.debug("Symbol vor dem Laden nicht entfernt", exc_info=True)  # v1.39
+            self.shapelist = []  # v1.39
+        sheet = self.tksheet  # v1.39
+        sheet.data = []  # v1.39
+        for name in ("_cell_hl", "_row_hl", "_manual_cells", "_manual_rows"):  # v1.39
+            value = getattr(sheet, name, None)  # v1.39
+            if value is not None:  # v1.39
+                value.clear()  # v1.39
     def setData(self,data, copyshapes=True):
         self.view_layout = copy.deepcopy(data.get("view_layout")) if data.get("view_layout") else None       # Anlagenansicht der grafischen Ansicht  # v1.12
         sheet_data = copy.deepcopy(data.get("TKSHEET_data", {}))
@@ -2968,7 +3001,8 @@ class CRange(str):
         obj=str.__new__(cls,value)
         obj.ws = ws
         obj.Worksheet = obj.ws
-        if parent==None:
+        # if parent==None:  # v1.38 (entfallen)
+        if parent is None:  # v1.38
             obj.Parent = obj.ws
         else:
             obj.Parent=parent
@@ -2987,8 +3021,8 @@ class CRange(str):
         obj.CountLarge = (obj.end[0]-obj.start[0]+1)*(obj.end[1]-obj.start[1]+1)
         obj.Font = CFont(obj.Parent.default_font[0],obj.Parent.default_font[1], parent=obj)
         obj.default_font = obj.Parent.default_font
-        if obj == None:
-            logger.debug("CRange -New: Error in Obnject creation")
+        # if obj == None:  # v1.38 (entfallen): str.__new__ liefert nie None, der Vergleich las über __eq__ den ganzen Bereich
+            # logger.debug("CRange -New: Error in Obnject creation")  # v1.38 (entfallen)
         return obj
 
     # Attributes
@@ -3310,7 +3344,8 @@ class CRange(str):
     
     def __next__(self):
         currentresult = CRange(self.ws.Cells(self.currentcell[0],self.currentcell[1]),parent=self,ws=self.ws)
-        if currentresult == None:
+        # if currentresult == None:  # v1.38 (entfallen)
+        if currentresult is None:  # v1.38: "== None" verglich über __eq__ den Inhalt und las dafür je Schritt den ganzen Bereich
             raise StopIteration
         if self.stopiteration:
             raise StopIteration
@@ -3667,7 +3702,8 @@ class CSelection(object):
         selectedrows = self._selectedRow()
         selectedcrows = []
         for row in selectedrows:
-            selectedcrows.append(CRow(row))
+            # selectedcrows.append(CRow(row))  # v1.39 (entfallen)
+            selectedcrows.append(CRow(row + 1))  # v1.39
         return selectedcrows
 
     def set_RowRange(self, newval):
@@ -4329,7 +4365,8 @@ class CWorksheetFunction(object):
         if res == None:
             return 0
         else:
-            return res.Row
+            # return res.Row  # v1.39 (entfallen)
+            return res.Row - Lookup_array.Row + 1  # v1.39
     
     def Min(self,*args):
         return min(*args)    

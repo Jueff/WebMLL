@@ -1,12 +1,13 @@
-# Datei-Version: 1.24 (2026-12-28) - web_startpage.py
+# Datei-Version: 1.25 (2026-12-29) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.24
-# Last Update:    2026-12-28
+# Version:        1.25
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-28  identity eines Geräts darf mehrere Namen enthalten (identity_names): der rechte Arduino meldet seinen type je Protokoll. Zeilen mit '# v1.25'
 #   1.24  2026-12-28  Issue 65, Schritt 6: transports der Geräte (wlan_allowed). Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-21  Die Erkennung der LichtMaschinen haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18): devices.detect entfaellt, load_platforms liefert group (Uno gehoert zur Gruppe AM328), neu group_map und platform_group. protocols_for_platform und machine_for_port_type rechnen mit der Gruppe der Plattform. Zeilen mit '# v1.22'
@@ -134,6 +135,11 @@ def load_devices(base_dir) -> list:  # v1.21
     return result
 
 
+def identity_names(dev) -> set:  # v1.25
+    """Namen (klein), unter denen sich das Geraet meldet: devices.identity, mehrere durch Leerzeichen getrennt"""
+    return set(str(dev.get("identity") or "").lower().split())
+
+
 def device_for_identity(*names, base_dir=None):  # v1.21
     """Erstes Geraet aus devices, dessen identity zu einem der Namen passt (Gross-/Kleinschreibung egal), sonst None. Namen sind type und platform aus der Antwort auf ~MLLINFO
     (LichtMaschinen melden type LICHTMASCHINE, die anderen Geraete ihre platform, zum Beispiel ZZA)."""
@@ -141,7 +147,7 @@ def device_for_identity(*names, base_dir=None):  # v1.21
     if not wanted:
         return None
     for d in load_devices(base_dir or _own_base_dir()):
-        if d["identity"] and d["identity"].lower() in wanted:
+        if identity_names(d) & wanted:  # v1.25
             return d
     return None
 
@@ -229,8 +235,8 @@ def platform_entry(platform, base_dir=None):  # v1.13
         if m["platform"].lower() == wanted:
             return m
     for d in load_devices(base_dir or _own_base_dir()):  # v1.21: andere MobaLedLib Geraete (Kennung = identity) stehen in devices
-        if d["type"] != "lichtmaschine" and d["identity"].lower() == wanted:  # v1.21
-            return {"platform": d["identity"], "name": d["name"], "text": d["text"], "image": d["image"], "defaultDevice": "", "sortPriority": d["sortPriority"], "board": {"AM328": "Nano", "ESP32": "ESP32", "PICO": "Pico"}.get(d["platform"].upper(), "")}  # v1.21: board wie bei LichtMaschinen
+        if d["type"] != "lichtmaschine" and wanted in identity_names(d):  # v1.25  # v1.21
+            return {"platform": d["key"], "name": d["name"], "text": d["text"], "image": d["image"], "defaultDevice": "", "sortPriority": d["sortPriority"], "board": {"AM328": "Nano", "ESP32": "ESP32", "PICO": "Pico"}.get(d["platform"].upper(), "")}  # v1.21: board wie bei LichtMaschinen
     return None
 
 

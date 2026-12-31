@@ -1,12 +1,15 @@
-# Datei-Version: 1.31 (2026-12-27) - macro_params.py
+# Datei-Version: 1.34 (2026-12-30) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.31
-# Last Update:    2026-12-27
+# Version:        1.34
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-30  Issue 534: Obergrenze für den LM-Ausgang, Meldung bei Kommazahlen. Zeilen mit '# v1.34'
+#   1.33  2026-12-30  Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück. Zeilen mit '# v1.33'
+#   1.32  2026-12-28  Nummer der LED (Mainboard_LED): Pin-Alias wie KEY80_P1 und auf ESP32 und Pico GPIO17 sind erlaubt, wenn der Pin auf der eingestellten Plattform ein Ausgang sein kann. Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.30  2026-12-24  Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.29  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -48,6 +51,7 @@ import time  # v1.26
 import ExcelAPI.XLA_Application as P01
 import mlpyproggen.Prog_Generator as PG
 import proggen.M02_Public as M02
+import proggen.M06_Write_Header_SW as M06SW  # v1.32
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
 import proggen.M10_Par_Description as M10
@@ -282,6 +286,24 @@ def hue_led_message(hue: int, version: int = 2, offset: int = 0) -> str:  # v1.2
 
 
 
+_HUE_DIRECT = {"on": False}  # v1.33
+
+
+def _hue_direct(on):  # v1.33
+    """Direktmodus für „An LED zeigen“ (Issue 515): ohne ihn überschreibt die laufende Konfiguration die Farbe sofort. Nur bei offener Verbindung"""  # v1.33
+    if on == _HUE_DIRECT["on"]:  # v1.33
+        return  # v1.33
+    ctrl = _main_ctrl()  # v1.33
+    try:  # v1.33
+        if ctrl is None or on and (not ctrl.is_connection_open() or getattr(ctrl, "direct_mode_active", False)):  # v1.33
+            return  # nicht verbunden, oder eine andere Seite hat den Direktmodus schon eingeschaltet  # v1.33
+        _HUE_DIRECT["on"] = on  # v1.33
+        if on:  # v1.33
+            ctrl.ARDUINO_begin_direct_mode()  # v1.33
+        else:  # v1.33
+            ctrl.ARDUINO_end_direct_mode()  # v1.33
+    except Exception:  # noqa: BLE001  # v1.33
+        logger.debug("Direktmodus für den Farbton nicht umgeschaltet", exc_info=True)  # v1.33
 def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
@@ -329,9 +351,13 @@ def _add_hue_row(ui, p, cur):  # v1.08
 
     def led_toggle():  # v1.26
         led_state["on"] = not led_state["on"]  # v1.26
+        if led_state["on"]:  # v1.33
+            _hue_direct(True)  # v1.33
         led_btn.props("color=amber-9" if led_state["on"] else "color=grey-7")  # v1.26
         if led_state["on"]:  # v1.26
             led_send(num.value, force=True)  # v1.26
+        else:  # v1.33
+            _hue_direct(False)  # v1.33
     led_btn.on_click(led_toggle)  # v1.26
 
     def show(v):  # v1.08
@@ -622,11 +648,14 @@ async def _other_async(spec: dict, values: dict):
             if spec["channel"]:
                 cval = values.get("channel", spec["channel"]["value"])  # v1.09
                 if parse_int(cval) is not None:  # v1.09: Zahl: Feld wie die anderen Zahlenfelder
-                    cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-48")  # v1.20: breiter, Beschriftung wurde abgeschnitten
+                    # cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-48")  # v1.20: breiter, Beschriftung wurde abgeschnitten  # v1.34 (entfallen)
+                    last = M02.LED_CHANNELS - 1  # v1.34
+                    cnum = _stepper(ui, min(parse_int(cval), last), 0, last, 1, "w-48")  # v1.34
                     cnum.props("label=\"%s\"" % spec["channel"]["label"])  # v1.09
                     if spec["channel"].get("tooltip"):  # v1.20
                         cnum.tooltip(spec["channel"]["tooltip"])  # v1.20
-                    chan = _Holder(lambda: str(int(cnum.value or 0)))  # v1.09
+                    # chan = _Holder(lambda: str(int(cnum.value or 0)))  # v1.09  # v1.34 (entfallen)
+                    chan = _Holder(lambda: str(min(max(int(cnum.value or 0), 0), last)))      # die Grenzen des Feldes gelten sonst nur beim Verlassen, nicht bei Enter  # v1.34
                 else:  # v1.09
                     chan = ui.input(label=spec["channel"]["label"], value=cval).props("outlined dense").classes("w-40")  # v1.09
                     if spec["channel"].get("tooltip"):  # v1.20
@@ -685,7 +714,11 @@ async def _other_async(spec: dict, values: dict):
                         return  # v1.15
                     dlg.submit(("ok", collect()))  # v1.15
                 ui.button("Ok", on_click=try_ok).classes("mll-default")  # v1.15
-        res = await dlg
+        # res = await dlg  # v1.33 (entfallen)
+        try:  # v1.33
+            res = await dlg  # v1.33
+        finally:  # v1.33
+            _hue_direct(False)  # v1.33
         wd.safe_delete(dlg)
     return res
 
@@ -949,7 +982,8 @@ class UserForm_Other:
             Msg = M09.Get_Language_Str('leer.') + ValidRangeTxt
         elif not IsNumeric(Value):
             Msg = M09.Get_Language_Str('keine gültige Zahl.') + ValidRangeTxt
-        elif CStr(Round((int(Value)), 0)) != CStr(Value):
+        # elif CStr(Round((int(Value)), 0)) != CStr(Value):  # v1.34 (entfallen)
+        elif not re.fullmatch(r'-?(0|[1-9][0-9]*)', CStr(Value)):          # int("1.5") bricht ab  # v1.34
             Msg = M09.Get_Language_Str('nicht Ganzzahlig.') + ValidRangeTxt
         elif self.MinA(ParNr - 1) != '' and int(Value) < P01.val(self.MinA(ParNr - 1)):
             Msg = M09.Get_Language_Str('zu klein!' + vbCr + 'Der Minimal zulässiger Wert ist: ') + self.MinA(ParNr - 1)
@@ -1114,8 +1148,9 @@ class UserForm_Other:
                 P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Vergleichsoperatoren enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', M02.L2V_COM_OPERATORS), vbCritical, M09.Get_Language_Str('Ungültiger Vergleichsoperator'))
                 return fn_return_value
         elif (select_1 == 'MB_LED'):
-            if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and int(InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + value + ' ')) == 0 ) :
-                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Werte enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', '0 - 16, D2 - D5, D7 - D13, A0 - A5'), vbCritical, M09.Get_Language_Str('Ungültige LED Bezeichnung'))
+            # if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and int(InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + value + ' ')) == 0 ) :  # v1.32 (entfallen)
+            if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and value not in M02.MB_LED_NR_STR.split() and M06SW.Alias_To_Output_Pin(value) == '' ) :  # v1.32
+                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Werte enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', '0 - 16, D2 - D5, D7 - D13, A0 - A5, ' + M09.Get_Language_Str('Pin-Alias (zum Beispiel KEY80_P1) oder auf ESP32 und Pico GPIO17')), vbCritical, M09.Get_Language_Str('Ungültige LED Bezeichnung'))  # v1.32
                 return fn_return_value
         elif (select_1 == M02.VT_LEDOrName):
             # Either a LED number or a LED variable name                              01.02.26: Juergen

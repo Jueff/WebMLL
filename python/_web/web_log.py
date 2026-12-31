@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-12-27) - web_log.py
+# Datei-Version: 1.30 (2026-12-30) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.29
-# Last Update:    2026-12-27
+# Version:        1.30
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30  2026-12-30  Issue 537: Die Einstellung „nie“ gilt auch nach einem Erfolg. Zeilen mit '# v1.30'
 #   1.29  2026-12-27  Fenster Kompilieren und Hochladen auf schmalen Bildschirmen (Handy) nicht breiter als die Seite, sonst liegt der Knopf Schliessen ausserhalb. Zeile mit '# v1.29'
 #   1.28  2026-12-27  Zwei Browserfenster: startet ein Lauf in einem anderen Fenster, wird das alte Log-Fenster geschlossen (sonst blieb es mit veralteten Knoepfen offen, Vorgang abbrechen und Schliessen wirkten nicht mehr). Zeilen mit '# v1.28'
 #   1.26  2026-12-27  Fenster Kompilieren und Hochladen ist in der Groesse veraenderbar (Ecke rechts unten, CSS resize); das Log fuellt die Hoehe der Karte. Die Groesse wird im Browser gemerkt (wie die Position, window.__mllLogSize), bis die Seite neu geladen wird. Zeilen mit '# v1.26'
@@ -449,7 +450,10 @@ class WebLog:
         self.mark_finished()  # v1.17: der Befehl ist fertig: Schliessen sofort aktiv, nicht erst nach der Wartezeit von set_running
         self._finish_progress_by_result()  # v1.23: Fortschrittsleiste gruen oder rot
         if self.last_result == "OK":
-            self.close_later(self._close_delay_for("SetupCloseOnSuccess", self.close_delay))
+            # self.close_later(self._close_delay_for("SetupCloseOnSuccess", self.close_delay))  # v1.30 (entfallen)
+            delay = self._close_delay_for("SetupCloseOnSuccess", self.close_delay)  # v1.30
+            if delay is not None:  # v1.30
+                self.close_later(delay)  # v1.30
         elif on_error:
             delay = self._close_delay_for("SetupCloseOnError", 30)
             if delay is not None:

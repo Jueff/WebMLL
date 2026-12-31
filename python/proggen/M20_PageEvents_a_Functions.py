@@ -1,12 +1,14 @@
-# Datei-Version: 1.23 (2026-12-24) - M20_PageEvents_a_Functions.py
+# Datei-Version: 1.25 (2026-12-30) - M20_PageEvents_a_Functions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M20_PageEvents_a_Functions.py
 # Path:           proggen/M20_PageEvents_a_Functions.py
-# Version:        1.23
-# Last Update:    2026-12-24
+# Version:        1.25
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-30  Issue 534: ungültiger LM-Ausgang in einer Zeile stoppt die Berechnung der LED-Nummern nicht mehr. Zeilen mit '# v1.25'
+#   1.24  2026-12-30  Issues 509, 530 (1.10): Erster Klick in eine LED-Spalte schaltet die Ereignisse nicht mehr ab, erster LED-Kanal bei mehreren Zeilen. Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-14  Clear_LED_Nr_Columns: die LED-Nummer einer inaktiven Zeile wird geleert (.Formula = '=""' aendert den Zellwert in der Web-Umsetzung nicht, die alte Nummer blieb stehen)
 #   1.21  2026-12-01  Version 5.90 (Fehlermeldung): Get_LEDNr_from_Set_LEDNrMacro lieferte '15)' statt 15 (die Klammer des Makros // Set_LEDNr(15) blieb im Text, Val der Excel-Fassung ignoriert Text nach der Zahl); die Anzahl der LEDs wurde falsch berechnet. Jetzt nur der Text vor der schliessenden Klammer
@@ -199,7 +201,8 @@ def Get_FirstUsedChannel(LEDs):
         fn_return_value = 99
         for Line in Split(LEDs, vbLf):
             val = Get_Parameter_from_Leds_Line(Line, 0)
-            if val < Get_FirstUsedChannel():
+            # if val < Get_FirstUsedChannel():  # v1.24 (entfallen)
+            if val < fn_return_value:  # v1.24
                 fn_return_value = val
     else:
         fn_return_value = Get_Parameter_from_Leds_Line(LEDs, 0)
@@ -327,7 +330,8 @@ def Update_Start_LedNr(FirstRun=True):
         #*HL P01.set_statusmessage(M09.Get_Language_Str("Headerfile wird erstellt. Max LEDs Channel: "+str(r)))
         if r >= M02.FirstDat_Row:
             if Row_is_Achtive(r):
-                if P01.val(P01.Cells(r, M25.LED_Cha_Col)) > Max_LEDs_Channel:
+                # if P01.val(P01.Cells(r, M25.LED_Cha_Col)) > Max_LEDs_Channel:  # v1.25 (entfallen)
+                if Max_LEDs_Channel < P01.val(P01.Cells(r, M25.LED_Cha_Col)) < M02.LED_CHANNELS:  # v1.25
                     Max_LEDs_Channel = P01.val(P01.Cells(r, M25.LED_Cha_Col))
     
     for row in P01.ActiveSheet.UsedRange_Rows():
@@ -338,6 +342,10 @@ def Update_Start_LedNr(FirstRun=True):
         if r >= M02.FirstDat_Row:
             if Row_is_Achtive(r):
                 LEDs_Channel = P01.val(P01.Cells(r, M25.LED_Cha_Col))
+                if not 0 <= LEDs_Channel < M02.LED_CHANNELS:      # die Meldung dazu kommt beim Erzeugen der Kopfdatei  # v1.25
+                    Clear_LED_Nr_Columns(r, M25.LED_Nr__Col)  # v1.25
+                    P01.Cells(r, M25.LED_Nr__Col).Value = ''  # v1.25
+                    continue  # v1.25
                 LEDs = Trim(P01.Cells(r, M25.LEDs____Col))
                 IsSingleChannelCmd = Check_IsSingleChannelCmd(LEDs)
                 # Check if the privious lines adress single channels
@@ -890,7 +898,17 @@ def Complete_Addr_Column_with_InCnt(r):
                 Target.Value = Addr
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Target - ByVal 
-def Global_Worksheet_SelectionChange(Target):
+# def Global_Worksheet_SelectionChange(Target):  # v1.24 (entfallen)
+def Global_Worksheet_SelectionChange(Target):  # v1.24
+    """Ein Fehler darf die Ereignisse der Tabelle nicht abgeschaltet lassen (Issue 509)"""  # v1.24
+    old_events = P01.Application.EnableEvents  # v1.24
+    try:  # v1.24
+        _Worksheet_SelectionChange(Target)  # v1.24
+    except Exception:  # v1.24
+        P01.Application.EnableEvents = old_events  # v1.24
+        raise  # v1.24
+
+def _Worksheet_SelectionChange(Target):  # v1.24
     global PriorCell
     #-----------------------------------------------------------------------
     # Is called by event if the worksheet selection has changed
@@ -919,7 +937,8 @@ def Global_Worksheet_SelectionChange(Target):
             elif (M25.LED_Nr__Col <= Target.Column <= M25.LED_Nr__Col + M02.INTERNAL_COL_CNT - 1):
                 # The LEDs, InCnt, ... columns should not be changed easyly It's only possible if it is selected from the right side
                 # VB2PY (UntranslatedCode) On Error Resume Next
-                PriorCol = PriorCell.Column
+                # PriorCol = PriorCell.Column  # v1.24 (entfallen)
+                PriorCol = PriorCell.Column if PriorCell is not None else 0  # v1.24
                 # VB2PY (UntranslatedCode) On Error GoTo 0
                 if PriorCol <= Target.Column:
                     #P01.Range(P01.ActiveCell.Address).Offset(0, M25.LEDs____Col - Target.Column - 1).Activate() #*HL

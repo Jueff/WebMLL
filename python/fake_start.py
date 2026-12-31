@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - fake_start.py
+# Datei-Version: 1.01 (2026-12-30) - fake_start.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_start.py
 # Path:           fake_start.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  --commversion (Version des rechten Arduino, ohne Angabe DCC 1.62) und --inputs; ein Break der Gegenseite wird erkannt
 #   1.00  2026-12-28  Neu: startet ein Fake-Gerät an einem COM-Port eines com0com-Paares und trägt es für webMLL ein
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug: startet ein Fake-Gerät an einem COM-Port (z. B. COM40 eines com0com-Paares). Das Gegenstück (webMLL, avrdude oder esptool) öffnet das andere Ende (COM41).
@@ -125,6 +126,21 @@ def sig_nach_flash(dev, sig_fest, laden=None):
     return None
 
 
+CE_BREAK = 0x10  # ClearCommError: auf der Empfangsleitung lag ein Break  # v1.01
+
+
+def leitung(seite):  # v1.01
+    """(Break gemeldet, Zahl der wartenden Bytes). pyserial verwirft die Fehlerbits in in_waiting, unter Windows deshalb ClearCommError selbst aufrufen."""
+    if sys.platform != "win32" or not hasattr(seite, "_port_handle"):
+        return False, seite.in_waiting
+    import ctypes
+    from serial import win32
+    flags, stand = win32.DWORD(), win32.COMSTAT()
+    if not win32.ClearCommError(seite._port_handle, ctypes.byref(flags), ctypes.byref(stand)):
+        raise serial.SerialException("ClearCommError fehlgeschlagen")
+    return bool(flags.value & CE_BREAK), stand.cbInQue
+
+
 def liste():
     """Uebersicht fuer --list: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""
     zeilen = ["Geräte (--device), USB-Kennung (--usbid), --bootmessage (* = ohne Angabe, dahinter die Version) und weitere Argumente:"]
@@ -141,6 +157,7 @@ def liste():
 
 
 def main(argv=None):
+    # Regel: alle Argumente (Namen, Werte, Platzhalter) sind englisch  # v1.01
     parser = argparse.ArgumentParser(description="Fake-Geraet an einem COM-Port starten")
     parser.add_argument("--type", dest="art", default=None, choices=sorted(FG.KINDS),
                         help="Art des Geraets (Standard: nach --device, sonst nano_new)")
@@ -158,6 +175,9 @@ def main(argv=None):
     parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")
     parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")
+    parser.add_argument("--commversion", metavar="MESSAGE", default=FF.RECHTS_STANDARD,  # v1.01
+                        help="Versionsmeldung des rechten Arduino, die die LichtMaschine (Nano/Uno, V2) nach einem Break weitergibt, z. B. !DCCO1.62, '!SX  1.60', '!LN  1.30'; none = keine (Standard %(default)s)")
+    parser.add_argument("--inputs", metavar="BITS", default="", help="Zustände der Eingänge für die Rückmeldung an den PC, z. B. 10000011 (ohne Angabe keine Rückmeldung)")  # v1.01
     parser.add_argument("--learn", action="store_true", help="Sich nach einem Upload wie das hochgeladene Programm und die uebertragene Konfiguration melden (Pico: nur Konfiguration)")
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
@@ -193,6 +213,8 @@ def main(argv=None):
         parser.error("%s" % e)
     if args.boot_window is not None:
         FG.BOOT_WINDOW = args.boot_window
+    if set(args.inputs) - {"0", "1"}:  # v1.01
+        parser.error("--inputs braucht eine Folge aus 0 und 1")  # v1.01
     sig = args.sig or _sig_aus_blob()
     if sig and len(sig) != DC.SIG_LEN:
         parser.error("--sig braucht genau %d Zeichen" % DC.SIG_LEN)
@@ -200,7 +222,8 @@ def main(argv=None):
         parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_no_cfg)")
     try:
         dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
-                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, learn=args.learn)
+                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, learn=args.learn,
+                            commversion=args.commversion, eingaenge=[b == "1" for b in args.inputs])  # v1.01
     except ValueError as e:
         parser.error("%s" % e)
     dev.melden = lambda text: print(text, flush=True)
@@ -231,6 +254,7 @@ def main(argv=None):
         letzter_dsr = False
         letzter_cts = False
         boot_antwort = True  # die Boot-ROM-Zeile 'rst:...' beim Start gehoert zu den Boot-Meldungen
+        im_break = False  # v1.01
         while not beenden.is_set():
             # DTR der Gegenseite (COM41) erscheint hier als DSR: steigende Flanke = Reset wie beim echten Nano (Bootloader-Fenster).
             # Nur Geraete mit Auto-Reset (Nano, ESP32/S3) reagieren, der Pico nicht.
@@ -252,7 +276,12 @@ def main(argv=None):
                 boot_antwort = True
             letzter_cts = cts
             # pyserial read(n) wartet auf n Bytes oder den Timeout: nur lesen, was schon da ist (sonst 50 ms je Paket)
-            wartend = seite.in_waiting
+            gebrochen, wartend = leitung(seite)  # v1.01
+            if gebrochen and not im_break:  # v1.01
+                print("Break erkannt", flush=True)  # v1.01
+                dev.brk()  # v1.01
+                boot_antwort = False  # v1.01
+            im_break = gebrochen  # v1.01
             data = seite.read(wartend if wartend else 1)
             if data and abgestuerzt[0]:
                 continue  # nach dem Absturz antwortet das Geraet nicht mehr

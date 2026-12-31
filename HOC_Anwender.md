@@ -1,9 +1,246 @@
-Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.02
+Datei-Version: 1.326 (2026-12-30) - HOC_Anwender.md
+Stand: Version 7.27
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.27 (2026-12-30): Firmware
+
+Korrekturen:
+- ESP32 im WLAN: Geht der PC in den Ruhezustand, lässt sich der ESP32 nach etwa 30 Sekunden wieder verbinden. Bisher half nur ein Neustart.
+- Raspberry Pico: Soundbefehle kommen zuverlässiger an.
+- Tag/Nacht-Uhr: Nach einem Farbtest läuft sie normal weiter, statt die Zeit im Zeitraffer nachzuholen.
+- Damit diese drei Korrekturen wirken, einmal „Setup übertragen“.
+
+## Version 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+Korrekturen:
+- Hochladen: Die Software zum Übersetzen hat jetzt überall denselben geprüften Stand. Beim ersten Hochladen auf Nano oder Pico wird sie einmal neu geladen, dafür ist Internet nötig.
+- Installation unter Arch und Manjaro: Der Zugriff auf die USB-Anschlüsse wird richtig eingerichtet.
+
+## Version 7.25 (2026-12-30): Bedienung und Meldungen
+
+Korrekturen:
+- Hochladen: Kann PlatformIO etwas nicht herunterladen, sagt die Meldung das jetzt. Unter Windows gelingt der Download auch, wenn ein Virenscanner oder das Firmennetz den Internetverkehr prüft.
+- Startseite: Die Kachel „Uno“ stellt den Arduino Uno ein.
+- Goto-Aktivierung im Timeline Editor: Zeiten mit Komma wie „1,5 Sek“ werden richtig übernommen.
+- Makrodialog: Der LM-Ausgang lässt sich nur noch von 0 bis 9 einstellen. Kommazahlen an der falschen Stelle werden gemeldet.
+- Zugzielanzeiger: Ist eine Datei beschädigt, steht im Reiter, welche, und die letzte Sicherung lässt sich einsetzen.
+- Update: Klappt der Neustart nicht, bleiben die Knöpfe im Fenster bedienbar.
+
+## Version 7.24 (2026-12-30): Verbindung
+
+Korrekturen:
+- Verbindung: Wird das USB-Kabel abgezogen, während Daten gesendet werden, verbindet sich das Programm nach dem Einstecken von selbst wieder.
+- Während des Hochladens nehmen DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor dem Hochladen den Anschluss nicht mehr weg.
+- Servo Test und Sound Test arbeiten nach einer kurzen Unterbrechung zum Browser weiter, zum Beispiel auf dem Tablet.
+
+## Version 7.23 (2026-12-30): Speichern und Rückgängig
+
+Korrekturen:
+- Tabelle: Beim Verschieben von Zeilen gehen Farben und Zeilenhöhen mit.
+- Rückgängig nimmt keine Änderungen mehr zurück, die nach dem letzten Schritt dazugekommen sind. Strg+Z wirkt nur noch im Programm Generator.
+- Speichern: Lassen sich die Einstellungen nicht speichern, kommt eine Meldung.
+- „Beenden ohne Speichern“ nach dem Wiederherstellen einer Sicherung lässt auch die Muster des Timeline Editors unverändert.
+- Multiplexer: Änderungen werden erst mit „Übernehmen“ gespeichert.
+
+## Version 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße
+
+Neue Funktionen:
+- Die Spalten im Programm Generator passen sich sofort an, wenn du die Größe des Fensters änderst.
+
+Korrekturen:
+- Von Hand gezogene Spaltenbreiten gehen in einem schmalen Fenster nicht mehr verloren.
+
+## Version 7.21 (2026-12-30): Fenster nach dem Beenden schließen
+
+Neue Funktionen:
+- Nach „Beenden“ schließt sich das Fenster der Browser-App von selbst. Im normalen Browser gibt es den Knopf „Diese Seite schließen“.
+
+## Version 7.20 (2026-12-30): Start über das angeheftete Symbol
+
+Neue Funktionen:
+- Die Browser-App zeigt „MobaLedLib Studio läuft nicht“, wenn das Programm nicht gestartet ist. Unter Windows startest du es dort mit dem Knopf „Starten“, auch über ein an die Taskleiste angeheftetes Symbol.
+
+Korrekturen:
+- Timeline Editor: Beim Speichern bleibt die eingestellte Kanalzahl erhalten. Stehen Werte in weiteren Kanälen, kommt ein Hinweis.
+- Windows: Mit der Option --no-browser öffnet sich auch dann kein Fenster, wenn das Programm schon läuft.
+
+## Version 7.18 und 7.19 (2026-12-30): Start als Browser-App
+
+Neue Funktionen:
+- Hast du die Oberfläche in Chrome, Edge oder Safari als App „MobaLedLib Studio“ installiert, öffnet das Programm beim Start diese App.
+
+Korrekturen:
+- Windows: Ein Browser, der in der Umgebungsvariable MLL_BROWSER steht, wird jetzt benutzt.
+
+## Version 7.17 (2026-12-30): Korrekturen aus einer Durchsicht des Programmcodes
+
+Neue Funktionen:
+- „Einstellungen übernehmen“ fragt, ob auch die Erweiterungen aus der ZIP-Datei übernommen werden sollen. Sie enthalten fremden Code für die LichtMaschine.
+- „Update“ fragt nach, wenn noch ein Vorgang läuft, zum Beispiel das Hochladen.
+
+Korrekturen:
+- Tabelle: Sind Zeilen ausgeblendet, bleiben neu eingefügte Zeilen sichtbar. Beim Löschen und Verschieben sind genau die markierten Zeilen betroffen.
+- Tabelle: Nach dem Laden einer kleineren Datei bleiben keine alten Zeilen, Farben und Symbole mehr stehen.
+- Timeline Editor: Zeiten wie „2s“ oder „1 Minute“ gelten jetzt auch in der Tabelle. Beim Importieren von Mustern mit langen Zeiten stimmen die Zeiten.
+- Multiplexer mit einzelnen LEDs: Weitere Gruppen beginnen an der richtigen LED, und beim Ausschalten gehen alle LEDs aus.
+- Haus: Die Höchstzahl folgt wieder der Zahl der Räume. Ein Mindestwert über dem Höchstwert wird gemeldet.
+- Parametereingabe: „An LED zeigen“ zeigt die Farbe an der LED und schaltet danach zurück.
+- Zugzielanzeiger: Beim Einspielen eines Bahnhofs bleiben WLAN-Name und Passwort erhalten.
+- Hardware Optionen: Das Schließen ohne Auswahl ändert das Board nicht mehr.
+- ESP32 und Pico: Push-Button-Taster arbeiten auch mit mehr als 256 Eingängen richtig.
+- Zähler mit Zeitablauf arbeiten auf ESP32 und Pico dauerhaft richtig. Bitte einmal „Setup übertragen“.
+- Mehrere Fehlermeldungen, die bisher zu einem Absturz führten, erscheinen jetzt.
+- Einstellungen, Erweiterungen und Updates können keine Dateien außerhalb des Programms mehr ändern oder löschen.
+
+## Version 7.16 (2026-12-30): Sicherer übertragen, schneller laden
+
+Neue Funktionen:
+- „Setup übertragen“ fragt auch bei Nano und Pico nach, bevor es ein anderes MobaLedLib-Gerät überschreibt, zum Beispiel einen Sicherungsverteiler PRO.
+- Vor dem Hochladen zeigt das Log-Fenster, was gerade geprüft wird (Gerätetyp, Bootloader).
+- Während Firmware auf den Pico geschrieben wird, zeigt ein Fenster, dass der Vorgang läuft.
+- Windows: Die Installation richtet den USB-Treiber für ESP32-Platinen mit CP2102 gleich mit ein.
+
+Korrekturen:
+- Das Laden einer MLL_pgf-Datei und das Vorbereiten von „Setup übertragen“ gehen schneller.
+- ESP32 und Pico: Eine unveränderte Konfiguration wird nach einem Neustart des Programms oder einem Blattwechsel nicht noch einmal übertragen.
+- Sound-Kanäle des Hauptblatts gehen nicht mehr verloren, wenn ein Blatt mit include eingebunden ist.
+- Windows: Meldet ein Gerät einen Fehler, zeigt die Geräteauswahl „Gerätefehler“ mit einem Hinweis zu Kabel und USB-Hub, statt ein anderes Programm als Ursache zu nennen.
+- Eine fehlende Simulator-Bibliothek beendet das Programm nicht mehr.
+- Der Reset im Seriellen Monitor wird abgelehnt, solange die Konfiguration übertragen wird.
+- Automatisches Neuverbinden und offene Meldungen behindern sich nicht mehr.
+- Die Start-Firmware und der Reset des Pico funktionieren auch, wenn das Schreiben auf USB-Laufwerke gesperrt ist.
+- ARDUINO IDE: Beim Aktualisieren der Boards bleibt das vorhandene Board erhalten, wenn du mit Nein antwortest oder die Installation scheitert.
+
+## Version 7.15 (2026-12-30): Änderungs-ZIP über das Menü einspielen
+
+Neue Funktionen:
+- „Hilfe → Update Testversion“ nimmt als eigenen Link oder als Datei auch eine Änderungs-ZIP an, zum Beispiel Aenderungen_seit_Stand_7.13_Stand_7.14.zip. Das Programm prüft, ob sie zur installierten Version passt.
+
+Korrekturen:
+- Wer eine Änderungs-ZIP von Hand entpackt, bekommt nicht mehr die Meldung, dass nicht alle Dateien zur Version passen.
+
+## Version 7.14 (2026-12-29): LichtMaschine Pro am Raspberry Pi
+
+Korrekturen:
+- Raspberry Pi und Linux: Die LichtMaschine Pro verbindet sich zuverlässig über USB. Bisher wartete das Programm nicht lange genug auf ihre Antwort.
+- Raspberry Pi und Linux: Die Geräteauswahl erkennt die LichtMaschine Pro zuverlässiger.
+
+## Version 7.13 (2026-12-29): ESP32, WLAN und USB-Anschlüsse
+
+Neue Funktionen:
+- „WLAN über USB einrichten“ zeigt, mit welchem WLAN der ESP32 schon verbunden ist, und übernimmt die Adresse. Ist er nicht verbunden, sucht es gleich die WLANs. Dafür braucht der ESP32 die neue Firmware.
+- Der Knopf „ESP32-Firmware über WLAN hochladen“ steht jetzt im Fenster „Firmware installieren“ (Menü Werkzeuge).
+
+Korrekturen:
+- Die minimale ESP32-Firmware lässt sich auch auf einen leeren oder anders eingeteilten ESP32 übertragen.
+- Linux: Fehlt das Recht auf den USB-Anschluss, sagt das Programm das und nennt den Befehl. Bisher hieß es, ein anderes Programm benutze den Anschluss.
+- Eine gestörte Übertragung verschluckt keine Meldungen der LichtMaschine mehr und löst keine falschen Belegtmeldungen aus.
+
+## Version 7.12 (2026-12-29): Version des rechten Arduino
+
+Neue Funktionen:
+- Die Hardware Optionen zeigen die Version des rechten Arduino (DCC, Selectrix, LNet). Dafür muss das Programm der LichtMaschine einmal neu übertragen werden.
+- Ist das Programm des rechten Arduino veraltet, bietet das Studio das Aktualisieren an.
+- „Taste losgelassen selbst erzeugen“ lässt sich auf Aus, Automatisch oder Immer stellen. Vorgabe ist Automatisch, der DCC-Arduino braucht dafür das neue Programm.
+
+Korrekturen:
+- Die Geräteauswahl wählt den rechten Arduino nicht mehr als LichtMaschine vor.
+
+## Version 7.11 (2026-12-29): ESP32-Platinen mit CH340 oder FTDI
+
+Neue Funktionen:
+- Hardware Optionen, ESP32: Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“. Damit findet die Gerätesuche auch ESP32-Platinen, deren USB-Chip sonst für einen Nano gehalten wird. Er gilt je Blatt und ist aus, bis du ihn setzt.
+- Schlägt das Hochladen auf einen ESP32 fehl, nennt die Meldung auch Anschlüsse, an denen ein solcher ESP32 hängen könnte.
+
+Korrekturen:
+- Während ein Anschluss geprüft wird, steht ein Wartefenster. Bisher war nicht zu sehen, dass das Programm arbeitet.
+
+## Version 7.10 (2026-12-29): LEDs der Hauptplatine mit Pin-Namen, schnelles Update öfter möglich
+
+Neue Funktionen:
+- Makro „LEDs der Hauptplatine steuern“: Als Nummer der LED geht auch ein Pin-Name wie KEY80_P1, auf ESP32 und Pico auch GPIO17. Achtung: Der Pin wird zum Ausgang, dort darf kein Taster angeschlossen sein.
+- ESP32 und Pico: Beim ersten Eingang mit Adresse oder gespeichertem Zustand wird nur noch die Konfiguration übertragen. Nach dem Update auf diese Version wird einmal alles neu übertragen.
+
+Korrekturen:
+- Mit mehreren offenen Browserfenstern gelten „Verbinden“ und die Einstellungen des Blatts für das Fenster, in dem du gerade arbeitest.
+- Mehrere PlatformIO-Projekte löschen sich nicht mehr gegenseitig die übersetzten Dateien. Beim ersten Hochladen wird einmal alles neu übersetzt.
+
+## Version 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Bibliotheken für die Firmware werden immer im selben, geprüften Stand geladen. Neue Fassungen aus dem Internet können das Hochladen nicht mehr stören. Beim ersten Hochladen werden sie einmal neu geladen.
+
+## Version 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
+
+Neue Funktionen:
+- Keine. Diese Version räumt im Programm auf.
+
+Korrekturen:
+- Passt die gewählte Platine zu keiner bekannten LichtMaschine, meldet das Programm das. Bisher baute es dann für den Nano.
+- Die DCC-Bibliothek wird mit einer festen Version benutzt, damit eine neue Fassung das Hochladen nicht stört.
+
+## Version 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
+
+Neue Funktionen:
+- Nano: Das Programm weist darauf hin, wenn eine Zeile mehr als 8 Ein/Aus-Eingänge hat und die Schaltzustände gespeichert werden sollen. Gespeichert werden nur die ersten 8.
+
+Korrekturen:
+- Sehr viele Schalter oder LED-Variablen halten die LichtMaschine nicht mehr an.
+- DCC am ESP32 und Pico: Erkennt die LichtMaschine einmal fälschlich, dass die Zentrale das Loslassen nicht meldet, berichtigt sie das jetzt von selbst.
+- Töne: Viele Tonbefehle kurz nacheinander bringen die Konfiguration nicht mehr durcheinander.
+- CAN: Ungewöhnliche Nachrichten auf dem Bus schalten nichts mehr.
+- Damit die Korrekturen wirken, die Firmware einmal neu übertragen.
+
+## Version 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
+
+Neue Funktionen:
+- Einstellungen → Netzzugriff → Weitere Namen: Namen eintragen, unter denen die Oberfläche zusätzlich erreichbar sein soll, zum Beispiel über einen Reverse Proxy.
+- Einstellungen sichern: OTA-Passwörter kommen nur noch mit, wenn du es ausdrücklich wählst.
+
+Korrekturen:
+- Fremde Webseiten können die Oberfläche nicht mehr über deinen Browser ansprechen.
+- Ein zweites Programm mit demselben Datenordner startet nicht mehr. Bisher konnten sich beide die Tabellen überschreiben.
+- Scheitert das Übernehmen von Einstellungen, bleibt der alte Stand vollständig erhalten, und das Programm meldet den Fehler.
+- Zu große Dateien werden abgewiesen, ohne den Speicher zu füllen. Temporäre Dateien werden früher gelöscht.
+
+## Version 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
+
+Neue Funktionen:
+- Läuft beim Beenden, beim Neustart oder beim Update noch ein Vorgang, zum Beispiel das Hochladen, fragt das Programm nach.
+
+Korrekturen:
+- Wird das Browserfenster während des Hochladens geschlossen, kann kein zweites Hochladen mehr dazwischenkommen.
+- Meldungen erscheinen immer in dem Browserfenster, in dem der Vorgang gestartet wurde.
+- Beim Beenden bleibt die Oberfläche nicht mehr stehen, während die LichtMaschine getrennt wird.
+- Solange beim Verbinden eine Meldung offen ist, blockiert sie andere Funktionen nicht mehr.
+- Tabellenabgleich: Scheitert das Übernehmen, bleibt die gespeicherte Tabelle unverändert. Während eines anderen Vorgangs ist es gesperrt.
+- Große Tabellen werden schneller gesichert.
+
+## Version 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
+
+Korrekturen:
+- „Abbrechen“ bei der Frage zum rechten Arduino bricht das Hochladen jetzt wirklich ab.
+- Fehlt ein Programm zum Hochladen, kommt nur noch eine Meldung.
+- Lässt sich eine Erweiterung nicht neu laden, bleibt die alte erhalten.
+- Eine beschädigte Datei des Tabellenabgleichs verhindert den Programmstart nicht mehr.
+- Mehrere Meldungen beim Start, beim Update und beim Verbinden erscheinen jetzt in der eingestellten Sprache.
+- Raspberry Pi: Die Installation beachtet die Optionen auch, wenn sie ohne sudo gestartet wird.
+
+## Version 7.03 (2026-12-28): Schutz vor Datenverlust
+
+Neue Funktionen:
+- Speichern mit Strg+S und die Zwischensicherung umfassen jetzt auch die Muster des Timeline Editors.
+
+Korrekturen:
+- Lässt sich eine Tabelle nicht speichern, meldet das Programm den Fehler. Der zuletzt gespeicherte Stand bleibt erhalten.
+- Beschädigte Tabellen und Einstellungen werden nicht mehr überschrieben. Das Programm meldet sie und hebt die Datei im Datenordner mit der Endung „.defekt_“ und Datum auf.
+- Bricht das Speichern der Einstellungen ab, bleiben die bisherigen Einstellungen erhalten.
 
 ## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
 

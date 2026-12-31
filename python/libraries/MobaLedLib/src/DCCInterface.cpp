@@ -68,6 +68,9 @@ uint8_t  DCCInterface::DCCLastDirection;
 uint16_t DCCInterface::DCCLastAddr;
 uint32_t DCCInterface::DCCLastTime = 0;
 uint8_t  DCCInterface::release_mode;   // 0 = off, 1=detection phase, 2 = on
+// v7.07 (2026-12-28, Harold Linke, Issue 440): the setting is kept apart from the current state. Before, the automatic never looked
+// at the DCC packets again once it had decided or a value was stored in the EEPROM.
+bool     DCCInterface::automatic = false;                                                                    // v7.07
 #define DEBUG_GEN_BUTTON_RELEASE
   
 #if defined(__AVR__)                                                                                         // 02.01.22: Juergen add support for DCC receive on LED Arduino
@@ -105,7 +108,8 @@ void notifyDccAccTurnoutOutput( uint16_t Addr, uint8_t Direction, uint8_t Output
 // This function is called whenever a normal DCC Turnout Packet is received
 {
   // automatic detection
-  if (DCCInterface::release_mode==GEN_AUTOMATIC)
+  // if (DCCInterface::release_mode==GEN_AUTOMATIC)                                                          // v7.07 (entfallen)
+  if (DCCInterface::automatic)                                                                               // v7.07
   {
     if (OutputPower==0)   // got a turn off
     {
@@ -173,6 +177,7 @@ void DCCInterface::setup(
 #endif  
   
   DCCInterface::release_mode = sendButtonReleaseMode;
+  DCCInterface::automatic = sendButtonReleaseMode==GEN_AUTOMATIC;                                          // v7.07
   if (sendButtonReleaseMode==GEN_AUTOMATIC) 
   {
     DCCInterface::releaseModeChangeDetection = true;

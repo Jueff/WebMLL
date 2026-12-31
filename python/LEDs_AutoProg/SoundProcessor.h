@@ -168,7 +168,8 @@ class SoundProcessor
             if (!process()) delay(1);
     #else
              // in single threading environment these data are lost :-( sorry
-             return len;
+             // return len;                                                                // v7.07 (entfallen)
+             return len+ADD_INCH_OFFSET;                                                  // v7.07
     #endif       
           }
 #if (DEBUG_SOUND_CHANNEL&0x01)==0x01
@@ -227,25 +228,30 @@ class SoundProcessor
 #if (DEBUG_SOUND_CHANNEL&0x08)==0x08
       { char s[80]; sprintf(s, "commandBuffer count = %d.", count); Serial.println(s); Serial.flush();} // Debug
 #endif
-      uint8_t cmd = commandBuffer[0]&0x0f;
+      // v7.07 (2026-12-28, Harold Linke, Issue 439): handle() runs in another task on the ESP32. Copy and remove the
+      // command within the mutex, talk to the module outside of it. Only process() removes, so the first command stays the same.
+      uint8_t command[4];                                                                // v7.07
+      SOUNDPROCESSOR_MUTEX_ENTER;                                                        // v7.07
+      memcpy(command, commandBuffer, count<sizeof(command) ? count : sizeof(command));   // v7.07
+      SOUNDPROCESSOR_MUTEX_EXIT;                                                         // v7.07
+      uint8_t cmd = command[0]&0x0f;                                                     // v7.07 (commandBuffer)
       uint8_t len = GetSoundCommandLength(cmd);
+      SoundPlayer* sp = soundPlayers[(command[0]>>4)&0x0f];                              // v7.07 (commandBuffer)
+      if (!sp->available()) return false;                                                // v7.07
+      SOUNDPROCESSOR_MUTEX_ENTER;                                                        // v7.07
+      count -= len;
+      memmove(commandBuffer, commandBuffer+len, count);
+      SOUNDPROCESSOR_MUTEX_EXIT;                                                         // v7.07
       
       // create a "PlayTrackIndex" message out of the PlayRandom
       if (cmd==SOUND_CHANNEL_CMD_PLAY_RANDOM)   // play random track
       {
-        commandBuffer[1] += random8(commandBuffer[2]+1);      // the argument contain the trackNumber -> add the random number
+        command[1] += random8(command[2]+1);      // the argument contain the trackNumber -> add the random number
         cmd = SOUND_CHANNEL_CMD_PLAY_TRACK;
       }
       
-      SoundPlayer* sp = soundPlayers[(commandBuffer[0]>>4)&0x0f];
-      if (sp->available())
-      {
-          sp->process(cmd, &commandBuffer[1]);
-          count -= len;
-          memmove(commandBuffer, commandBuffer+len, count);
-          return true;
-      }
-      return false;
+      sp->process(cmd, &command[1]);                                                     // v7.07 (commandBuffer)
+      return true;
   }
 };
 

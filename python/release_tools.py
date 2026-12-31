@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-24) - release_tools.py
+# Datei-Version: 1.11 (2026-12-30) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
-# Version:        1.10
-# Last Update:    2026-12-24
+# Version:        1.11
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-30  Prüfliste der Änderungs-ZIP (aenderungen_manifest.json); keine Meldung „andere Größe“, wenn eine Änderungs-ZIP von Hand entpackt wurde. Zeilen mit '# v1.11'
 #   1.00  2026-10-21  Neu: Pruefliste des Releases (release_manifest.json), Pruefung der ZIP vor dem Hochladen, Schnellpruefung der Installation
 #   1.01  2026-10-21  Pruefung der Installation nur fuer Dateien, die sich zur Laufzeit nicht aendern; Syntaxpruefung nur fuer die vom Programm geladenen Dateien
 #   1.02  2026-10-21  Journal-Dateien (.update_*) gehoeren nicht ins Release; recover.py und repair.py muessen im ZIP sein; LEGACY_UNCOMPILABLE
@@ -161,8 +162,9 @@ def build_manifest(root: str) -> dict:
     for old_name, new_name in read_legacy_names(root).items():  # v1.08: alter Name = Inhalt der neuen Datei
         if new_name in files and old_name not in files:  # v1.08
             files[old_name] = dict(files[new_name])  # v1.08
-    main = os.path.join(root, "webmobaledlib.py")
-    version = version_of(open(main, "rb").read()) if os.path.isfile(main) else ""
+    # main = os.path.join(root, "webmobaledlib.py")  # v1.11 (entfallen)
+    # version = version_of(open(main, "rb").read()) if os.path.isfile(main) else ""  # v1.11 (entfallen)
+    version = installed_version(root)  # v1.11
     return {"program": PROGRAM, "format": MANIFEST_FORMAT, "type": "full", "version": version, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
             "file_count": len(files), "files": files}
 
@@ -196,6 +198,39 @@ def parse_manifest(raw) -> dict:
     if data.get("file_count") != len(data["files"]):
         raise ValueError("Die Zahl der Dateien in der Prüfliste stimmt nicht.")
     return data
+
+
+# --------------------------------------------------------------------------- Aenderungs-ZIP (nur die seit einer Version geaenderten Dateien)
+PATCH_NAME = "aenderungen_manifest.json"                         # liegt im obersten Ordner der Aenderungs-ZIP, neben dem Ordner python  # v1.11
+PATCH_TYPE = "patch"  # v1.11
+
+
+def build_patch_info(files: dict, base: str, version: str, deleted=()) -> dict:  # v1.11
+    """Pruefliste einer Aenderungs-ZIP (siehe tools/aenderungs_zips.py). files: {Pfad unter python: Inhalt}, base: Version, auf der die ZIP aufsetzt,
+    version: VERSION aus webmobaledlib.py, deleted: Dateien, die seit base entfallen sind."""  # v1.11
+    return {"program": PROGRAM, "format": MANIFEST_FORMAT, "type": PATCH_TYPE, "base": base, "version": version, "created": time.strftime("%Y-%m-%d %H:%M:%S"),  # v1.11
+            "files": {rel: {"sha256": sha256_bytes(data), "size": len(data)} for rel, data in sorted(files.items())}, "deleted": sorted(set(deleted) - set(files))}  # v1.11
+
+
+def parse_patch_info(raw) -> dict:  # v1.11
+    """Pruefliste einer Aenderungs-ZIP lesen und auf Aufbau pruefen; Fehler: ValueError mit Meldung"""  # v1.11
+    try:
+        data = json.loads(raw)
+    except (ValueError, TypeError) as ex:
+        raise ValueError(f"Die Prüfliste ist nicht lesbar: {ex}")
+    if not isinstance(data, dict) or data.get("program") != PROGRAM or data.get("type") != PATCH_TYPE or not isinstance(data.get("files"), dict) \
+            or not all(isinstance(meta, dict) for meta in data["files"].values()) or not isinstance(data.get("deleted"), list) \
+            or not all(isinstance(name, str) for name in data["deleted"]) or not version_key(data.get("base")):  # v1.11
+        raise ValueError("Die Prüfliste hat einen unbekannten Aufbau.")
+    if data.get("format") != MANIFEST_FORMAT:
+        raise ValueError(f"Unbekanntes Format der Prüfliste: {data.get('format')}")
+    return data
+
+
+def patch_base(name: str) -> str:  # v1.11
+    """Ausgangsversion aus dem Namen (oder Link) einer Aenderungs-ZIP: Aenderungen_seit_Stand_7.13_Stand_7.14.zip -> '7.13'; sonst leer"""  # v1.11
+    found = re.findall(r"seit_Stand_(\d+\.\d+)_Stand_\d+\.\d+", str(name or ""), re.I)  # v1.11
+    return found[-1] if found else ""  # v1.11
 
 
 # --------------------------------------------------------------------------- ZIP pruefen
@@ -376,6 +411,15 @@ def load_installed_manifest(root: str):
         return None
 
 
+def installed_version(root: str) -> str:  # v1.11
+    """VERSION aus webmobaledlib.py der Installation; leer, wenn sie nicht lesbar ist"""  # v1.11
+    try:
+        with open(os.path.join(root, "webmobaledlib.py"), "rb") as fh:  # v1.11
+            return version_of(fh.read())  # v1.11
+    except OSError:  # v1.11
+        return ""  # v1.11
+
+
 def is_static(rel: str) -> bool:
     """Datei, die sich zur Laufzeit nicht aendert (Groesse und Inhalt duerfen geprueft werden)"""
     return rel.lower().endswith(STATIC_SUFFIXES) and not rel.startswith(MUTABLE_DIRS)
@@ -383,10 +427,12 @@ def is_static(rel: str) -> bool:
 
 def check_installation(root: str, hashes: bool = False, manifest=None, everything: bool = False) -> list:
     """Abweichungen der installierten Dateien von der Pruefliste (leer: in Ordnung). Ohne Pruefliste (aeltere Installation): keine Pruefung.
-    Erzeugbare Dateien (siehe STATIC_SUFFIXES, MUTABLE_DIRS): nur "fehlt"; everything=True prueft alle Dateien wie ein frisch entpacktes Release."""
+    Erzeugbare Dateien (siehe STATIC_SUFFIXES, MUTABLE_DIRS): nur "fehlt"; everything=True prueft alle Dateien wie ein frisch entpacktes Release.
+    Gehoert die Pruefliste zu einer anderen Version als webmobaledlib.py (Aenderungs-ZIP von Hand entpackt): ebenfalls nur "fehlt"."""  # v1.11
     manifest = manifest or load_installed_manifest(root)
     if manifest is None:
         return []
+    other_version = not everything and installed_version(root) not in ("", manifest.get("version"))     # Dateien einer anderen Version von Hand eingespielt  # v1.11
     problems = []
     for rel, meta in sorted(manifest["files"].items()):
         if is_volatile(rel):                                         # vom Programm spaeter geaendert: Abweichung (auch Fehlen) ist kein Fehler  # v1.04
@@ -394,6 +440,8 @@ def check_installation(root: str, hashes: bool = False, manifest=None, everythin
         path = os.path.join(root, *rel.split("/"))
         if not os.path.isfile(path):
             problems.append(f"fehlt: {rel}")
+            continue
+        if other_version:                                            # die Pruefliste gehoert zu einer anderen Version: Groesse und Inhalt sagen nichts (das prueft REQUIRED_FILES)  # v1.11
             continue
         if not everything and not is_static(rel):
             continue

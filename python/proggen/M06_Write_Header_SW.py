@@ -1,12 +1,15 @@
-# Datei-Version: 1.23 (2026-12-24) - M06_Write_Header_SW.py
+# Datei-Version: 1.26 (2026-12-30) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.23
-# Last Update:    2026-12-24
+# Version:        1.26
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-30  Issues 507, 508 (Code-Review): Eingänge ab 256 bei Push-Button-Tastern, Prüfung der Variablennamen und Sound-Pins, Meldungen stürzen nicht mehr ab. Zeilen mit '# v1.26'
+#   1.25  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.25'
+#   1.24  2026-12-28  Issue 422: Meldung, wenn mehr Schalter und Variablen gemeldet werden sollen, als in eine Nachricht passen. Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
@@ -130,6 +133,7 @@ LED_PINNr_List = String()
 Read_LDR = Boolean()
 Use_WS2811 = Boolean()
 Store_Status_Enabled = Boolean()
+MAX_SEND_INPUTS = 1778                # wie MLL_MAX_SEND_INPUTS in MLLDynConfig.h: die Länge der Nachricht passt sonst nicht in ein Byte  # v1.24
 Switch_Damping_Fact = String()
 USE_ATTiny_CAN_GBM = Boolean()
 ATTINY_GBM_CHECK_ERROR = Boolean()
@@ -476,6 +480,51 @@ def Pin_In_List(PinList, Pin):  # v1.20
     """Steht Pin in der Pin-Liste PinList (Einträge durch Leerzeichen getrennt, zum Beispiel '2 3 A0 A1')? Die Liste braucht keine Leerzeichen am Anfang und am Ende.
     Verglichen werden ganze Einträge (Groß- und Kleinschreibung zählt), nie Teile: '1' steht nicht in '10 11'. Leerer Pin: nie enthalten."""  # v1.20
     return str(Pin).strip() != '' and str(Pin).strip() in str(PinList).split()  # v1.20
+
+
+def Alias_To_Output_Pin(Alias):  # v1.25
+    """Pin eines Pin-Alias (zum Beispiel KEY80_P1) auf der aktuellen Plattform, wenn er dort als Ausgang benutzt werden kann, sonst ''. Alias und Pins stehen in Platform_Parameters
+    (PIN_ALIAS_..., O_Pins). Die SPI Pins sind wie bei den Pin-Listen nur ohne CAN frei. Auf ESP32 und Pico ist auch die Schreibweise GPIO17 erlaubt."""  # v1.25
+    GPIO = _re.fullmatch(r'GPIO(\d+)', UCase(Trim(Alias)))  # v1.25
+    if GPIO:  # v1.25: eine nackte Zahl ist die LED-Nummer, deshalb mit Vorsatz. Der Nano hat keine GPIO-Nummern.
+        Pin = '' if M02a.Get_BoardTyp() == M02.HT_AM328 else str(int(GPIO.group(1)))  # v1.25
+    else:  # v1.25
+        Pin = Trim(M30.Get_Current_Platform_String('PIN_ALIAS_' + UCase(Trim(Alias)), False, True))  # v1.25
+    ValidPins = M30.Get_Current_Platform_String('O_Pins', True)  # v1.25
+    SPI_Pins = M30.Get_Current_Platform_String('SPI_Pins')  # v1.25
+    if M25.Page_ID == 'CAN':  # v1.25
+        ValidPins = ' '.join(P for P in ValidPins.split() if not Pin_In_List(SPI_Pins, P))  # v1.25
+    else:  # v1.25
+        ValidPins = SPI_Pins + ' ' + ValidPins  # v1.25
+    return Pin if Pin_In_List(ValidPins, Pin) else ''  # v1.25
+
+
+def Show_Invalid_Mainboard_Pin(Alias):  # v1.25
+    P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", Alias), '#2#', 'Mainboard_LED()') + _Board_Hint(Alias, 'O'), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.25
+
+
+def Check_Mainboard_LED_Pins(Pins):  # v1.25
+    """Kein über einen Alias benutzter Pin von Mainboard_LED (Pins: Pin -> Alias) darf in dieser Konfiguration schon anders benutzt sein: ein Ausgang würde sonst gegen Taster oder LED-Bus arbeiten."""  # v1.25
+    Used = []  # v1.25
+    for Letter, Cnt, Lst in (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst)):  # v1.25
+        if Cnt > 0:  # v1.25
+            Used.append(('Switch' + Letter, Lst))  # v1.25
+    if SwitchB_InpCnt > 0 or SwitchC_InpCnt > 0:  # v1.25
+        Used.append(('Reset', RST_Pin_Number))  # v1.25
+        Used.append(('Clock', CLK_Pin_Number))  # v1.25
+    if Read_LDR:  # v1.25
+        Used.append(('LDR', LDR_Pin_Number))  # v1.25
+    Used.append(('SOUND', Serial_PinLst))  # v1.25
+    LED_Pins = [str(Pin) for _Ch, Pin, _Off, _Cnt in Get_LED_Controller_List()]  # v1.25
+    LED_PINNr_Arr = LED_PINNr_List.split()  # v1.25
+    if 0 <= DMX_LedChan < len(LED_PINNr_Arr):  # v1.25
+        LED_Pins.append(LED_PINNr_Arr[DMX_LedChan])  # v1.25
+    Used.append(('LED', ' '.join(LED_Pins)))  # v1.25
+    for Pin, Alias in Pins.items():  # v1.25
+        for Name, Lst in Used:  # v1.25
+            if not No_Duplicates_in_two_Lists(Name, Pin, str(Lst), 'Mainboard_LED(' + Alias + ')'):  # v1.25
+                return False  # v1.25
+    return True  # v1.25
 
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Dest_InpLst - ByRef 
@@ -997,12 +1046,14 @@ def Is_in_Nr_String(Name, ExpectedName, MinNr, MaxNr, Nr):
         NrStr = Mid(Name, 1 + Len(ExpectedName) + SkipCnt)
         if IsNumeric(NrStr):
             if Left(NrStr, 1) == '0':
-                return _fn_return_value
+                # return _fn_return_value  # v1.26 (entfallen)
+                return _fn_return_value, Nr  # v1.26
                 # Leading 0 are not allowed because they generate the same number
             WrongChar = '-+.,eE'
             for i in vbForRange(1, Len(WrongChar)):
                 if InStr(NrStr, Mid(WrongChar, i, 1)) > 0:
-                    return _fn_return_value
+                    # return _fn_return_value  # v1.26 (entfallen)
+                    return _fn_return_value, Nr  # v1.26
             Nr = P01.val(NrStr)
             if Nr >= MinNr and Nr <= MaxNr:
                 _fn_return_value = 1
@@ -1060,7 +1111,8 @@ def Valid_Var_Name(Name, row):
             MaxUsed_Loc_InCh_Row = row
         return _fn_return_value
     elif (_select6 == - 1):
-        P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + M30.Get_Current_Platform_Int("MaxInput"), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))
+        # P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + M30.Get_Current_Platform_Int("MaxInput"), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))  # v1.26 (entfallen)
+        P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Die Nummer der Variable \'#1#\' ist ungültig!' + vbCr + vbCr + 'Gültiger Bereich: #2#'), "#1#", Name), '#2#', '0..' + str(M30.Get_Current_Platform_Int("MaxInput")), vbCritical, M09.Get_Language_Str('Fehler: Ungültige Variable')))  # v1.26
     if USE_ATTiny_CAN_GBM:
         # "#define USE_ATTiny_CAN_GBM" Must be located at the beginning of the configuration
         #  13.02.23: Hardi
@@ -1112,7 +1164,8 @@ def Create_Loc_InCh_Defines(Dest, Channel, LocInChNr):
             Dest = Dest + M30.AddSpaceToLen('#define LOC_INCH' + str(i), 32) + str(Channel) + vbCrLf
             Channel = Channel + 1
     if MaxUsed_Loc_InCh >= LocInChNr:
-        Error_Msg_Varaible_Not_Defined('LOC_INCH' + MaxUsed_Loc_InCh, MaxUsed_Loc_InCh_Row)
+        # Error_Msg_Varaible_Not_Defined('LOC_INCH' + MaxUsed_Loc_InCh, MaxUsed_Loc_InCh_Row)  # v1.26 (entfallen)
+        Error_Msg_Varaible_Not_Defined('LOC_INCH' + str(MaxUsed_Loc_InCh), MaxUsed_Loc_InCh_Row)  # v1.26
     return Dest, Channel
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Nr - ByRef 
@@ -1129,7 +1182,8 @@ def Print_Keyboard_Defines_for_Type(fp, Name, InpCnt, Nr, Min_Channel, Skip_11_1
         VBFiles.writeText(fp, M30.AddSpaceToLen('#define ' + Name + str(i), 32) + M30.AddSpaceToLen(str(Nr), 41) + '// Z21-RM-Rückmelder: Adresse:' + str(int(rm_number/8)+1) + " Eingang:" + str(int(rm_number%8)+1) , '\n')
         # VBFiles.writeText(fp, M30.AddSpaceToLen('#define ' + Name + str(i), 32) + str(Nr), '\n')
         if Skip_11_16:
-            if ( i - 1 % 16 )  == 9:
+            # if ( i - 1 % 16 )  == 9:  # v1.26 (entfallen)
+            if ((i - 1) % 16)  == 9:  # v1.26
                 Nr = Nr + 6
                 rm_number += 6
                 
@@ -1179,7 +1233,8 @@ def Add_Set_Input_Loop_for_Keys(fp, Keys_Array_Nr):
     # Pro/Con
     # + Use the same function "MobaLedLib.Set_Input()" for all inputs
     # - This method uses more cpu time (Not checked how much)
-    Print_MacroLine(fp, MinLen, '  uint8_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')
+    # Print_MacroLine(fp, MinLen, '  uint8_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')  # v1.26 (entfallen)
+    Print_MacroLine(fp, MinLen, '  inch_t channel' + str(Keys_Array_Nr) + ' = START_SWITCHES_' + str(Keys_Array_Nr) + ';')  # v1.26
     # 27.04.23: Juergen fix bug with if both Switch B and C are used
     Print_MacroLine(fp, MinLen, '  for (int j=0;j<KEYS_ARRAY_BYTE_SIZE_' + str(Keys_Array_Nr) + ';j++)')
     Print_MacroLine(fp, MinLen, '    {')
@@ -1387,6 +1442,9 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
     # 21.03.23 Juergen write also TOTAL_...
     if Min_Channel != 99999999:
         Total_Send_Inputs = To_Eight(Used_AButton_Channels * 16) + To_Eight(CTR_Channels_1 * List_Lenght(But_Inp_List_1)) + To_Eight(CTR_Channels_2 * List_Lenght(But_Inp_List_2)) + SwitchD_InpCnt + List_Lenght(DstVar_List)  # v1.10
+        if Total_Send_Inputs > MAX_SEND_INPUTS and (M42.Active() or 'define SEND_INPUTS' in str(M06.ConfigTxt)):  # v1.24
+            P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Es können höchstens #1# Schalter und Variablen gemeldet werden, in den Tabellen sind es #2#.'), '#1#', str(MAX_SEND_INPUTS)), '#2#', str(Total_Send_Inputs)), vbCritical, M09.Get_Language_Str('Fehler: Anzahl der Eingänge zu groß'))  # v1.24
+            return False, Channel  # v1.24
         if M42.Active():  # v1.10: Start und Anzahl kommen aus der Konfigurationsdatei, in der Firmware steht nur der Schalter
             VBFiles.writeText(fp, '#define ENABLE_SEND_INPUT                         // Send_Inputs() is part of the firmware. Start address and number of the inputs are loaded from the configuration file', '\n')  # v1.10
             VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.10
@@ -1695,7 +1753,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('B', SwitchB_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchB_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     if SwitchC_InpCnt > 0:
@@ -1710,7 +1769,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('C', SwitchC_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchC_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     if SwitchD_InpCnt > 0:
@@ -1722,7 +1782,8 @@ def No_Duplicates_in_InpLists():
         if Check_CLK_a_RST_Pin_Usage('D', SwitchD_InpLst) == False:
             return _fn_return_value
             # 04.11.20:
-        if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
+        # if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
+        if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchD_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
             return _fn_return_value
             # 08.10.21: Juergen
     _fn_return_value = True

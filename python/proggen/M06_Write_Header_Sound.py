@@ -1,16 +1,17 @@
-# Datei-Version: 1.01 (2026-12-25) - M06_Write_Header_Sound.py
+# -*- coding: utf-8 -*-
+# Datei-Version: 1.02 (2026-12-31) - M06_Write_Header_Sound.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_Sound.py
 # Path:           proggen/M06_Write_Header_Sound.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2021-01-07  Stand vor dem Einfügen dieses Kopfes
-#   1.01  2026-12-25  Makro SOUND_PRO_DEFINITON: Soundmodul Pro (Pico am LED-Bus mit bis zu 3 Soundmodulen), nur mit ESP32 und Pico. Zeilen mit '# v1.01'
+#   1.02  2026-12-31  Makro SOUND_PRO_DEFINITON: Soundmodul Pro (Pico am LED-Bus mit bis zu 3 Soundmodulen), nur mit ESP32 und Pico. Zeilen mit '# v1.02'
+#   1.01  2026-12-30  Issue 530: Sound-Kanäle des Hauptblatts bleiben bei include(...) erhalten, nur das erste Blatt leert SoundLines. Zeilen mit '# v1.01'
+#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 # ----------------------------------------------------------------------------------------------
-# -*- coding: utf-8 -*-
 #
 #         Write header
 #
@@ -45,6 +46,7 @@
 # CHANGELOG:
 # 2020-12-23 v4.01 HL: - Inital Version converted by VB2PY based on MLL V3.1.0
 # 2021-01-07 v4.02 HL: - Else:, ByRef check done - first PoC release
+# 2026-12-29 v4.03 Issue 530: - Sound-Kanaele bleiben bei include(...) erhalten (nur das erste Blatt leert SoundLines)
 
 
 from vb2py.vbfunctions import *
@@ -67,7 +69,7 @@ from vb2py.vbconstants import *
 # fromx ExcelAPI.X02_Workbook import *
 
 import proggen.M02_Public as M02
-import proggen.M02a_Public as M02a  # v1.01
+import proggen.M02a_Public as M02a  # v1.02
 import proggen.M02_Scripting as Scripting
 #import proggen.M03_Dialog as M03
 #import proggen.M06_Write_Header_LED2Var as M06LED
@@ -101,15 +103,16 @@ import ExcelAPI.XLA_Application as P01
 
 SoundLines = Scripting.Dictionary()
 
-# Typen im Makro SOUND_PRO_DEFINITON -> Kennung im Protokoll des Soundmoduls Pro  # v1.01
-PRO_MODULE_TYPES = {'NONE': M02.SMT_NONE, 'JQ6500': M02.SMT_JQ6500, 'JQ6500_AA': M02.SMT_JQ6500_AA, 'MP3-TF-16P': M02.SMT_MP3_TF_16P, 'MP3-TF-16P-NO-CRC': M02.SMT_MP3_TF_16P_NO_CRC}  # v1.01
+# Typen im Makro SOUND_PRO_DEFINITON -> Kennung im Protokoll des Soundmoduls Pro  # v1.02
+PRO_MODULE_TYPES = {'NONE': M02.SMT_NONE, 'JQ6500': M02.SMT_JQ6500, 'JQ6500_AA': M02.SMT_JQ6500_AA, 'MP3-TF-16P': M02.SMT_MP3_TF_16P, 'MP3-TF-16P-NO-CRC': M02.SMT_MP3_TF_16P_NO_CRC}  # v1.02
 
 def Init_HeaderFile_Generation_Sound(firstSheet):
     global SoundLines
     
     _fn_return_value = False
     #--------------------------------------------------------------
-    SoundLines = Scripting.Dictionary()
+    if firstSheet:  # v1.01: nur beim ersten Blatt leeren, sonst gehen Kanäle bei include(...) verloren
+        SoundLines = Scripting.Dictionary()
     _fn_return_value = True
     #UseFullPacketMode = false                                                ' 19.10.21: Always use the full packed mode because this mode could be used with both types of JQ6500 modules
     return _fn_return_value
@@ -148,13 +151,13 @@ def Add_SoundPin_Entry(Row, Cmd, Channel):
         P01.MsgBox(Replace(Replace(M09.Get_Language_Str("Fehler Zeile #2#: Der Sound Kanal '#1#' ist schon definiert."), "#1#", Channel), "#2#", Row), vbCritical, "Fehler: Soundmodul")
         return _fn_return_value, Cmd
     #If Parts(1) = "JQ6500_AA" Then UseFullPacketMode = True                 ' 19.10.21: Always use the full packed mode because this mode could be used with both types of JQ6500 modules
-    # SoundLines.Add(Channel, Array(Pin, playerClass))  # v1.01 (entfallen)
-    SoundLines.Add(Channel, Array(M02.SCT_SERIAL, Pin, playerClass))  # v1.01
+    # SoundLines.Add(Channel, Array(Pin, playerClass))  # v1.02 (entfallen)
+    SoundLines.Add(Channel, Array(M02.SCT_SERIAL, Pin, playerClass))  # v1.02
     Cmd = '// ' + Cmd
     _fn_return_value = True
     return _fn_return_value, Cmd
 
-def Add_ProSound_Entry(Row, Cmd, LEDNr):  # v1.01
+def Add_ProSound_Entry(Row, Cmd, LEDNr):  # v1.02
     """SOUND_PRO_DEFINITON(#LED, erster Sound Kanal, Typ 1, Typ 2, Typ 3): eine LED im Bus steuert ein Soundmodul Pro mit bis zu 3 Soundmodulen.
     Die Module belegen aufeinanderfolgende Sound Kanäle, ein nicht bestückter Anschluss (NONE) belegt seinen Kanal nicht."""
     def Error(Msg, Value=''):
@@ -189,7 +192,7 @@ def Add_ProSound_Entry(Row, Cmd, LEDNr):  # v1.01
         SoundLines.Add(Channel, Array(M02.SCT_PRO, LEDNr, Index, ModuleConfig))
     return True, '// ' + Cmd
 
-def Get_SoundLines_Of_Type(LineType):  # v1.01
+def Get_SoundLines_Of_Type(LineType):  # v1.02
     """Die Einträge (SCT_SERIAL oder SCT_PRO) in der Reihenfolge der Definition"""
     return [SoundLines.Get(Key) for Key in SoundLines.Keys if SoundLines.Get(Key)(0) == LineType]
 
@@ -249,14 +252,14 @@ def Write_Header_File_Sound_After_Config(fp):
         VBFiles.writeText(fp, '  #ifndef _ENABLE_EXT_PROC', '\n')
         VBFiles.writeText(fp, '  #define _ENABLE_EXT_PROC', '\n')
         VBFiles.writeText(fp, '  #endif', '\n')
-        SerialCount = len(Get_SoundLines_Of_Type(M02.SCT_SERIAL))  # v1.01
-        ProLines = Get_SoundLines_Of_Type(M02.SCT_PRO)  # v1.01
-        if ProLines:  # v1.01
-            VBFiles.writeText(fp, '  #include "SoundPlayerProTiny.h"', '\n')  # v1.01
-        if SerialCount > 0:  # v1.01
+        SerialCount = len(Get_SoundLines_Of_Type(M02.SCT_SERIAL))  # v1.02
+        ProLines = Get_SoundLines_Of_Type(M02.SCT_PRO)  # v1.02
+        if ProLines:  # v1.02
+            VBFiles.writeText(fp, '  #include "SoundPlayerProTiny.h"', '\n')  # v1.02
+        if SerialCount > 0:  # v1.02
             VBFiles.writeText(fp, '  #ifndef _SOUND_SERBUFFER_SIZE', '\n')
-            # VBFiles.writeText(fp, '  #define _SOUND_SERBUFFER_SIZE ', 15 + SoundLines.Count * 5, '\n')  # v1.01 (entfallen)
-            VBFiles.writeText(fp, '  #define _SOUND_SERBUFFER_SIZE ', 15 + SerialCount * 5, '\n')  # v1.01
+            # VBFiles.writeText(fp, '  #define _SOUND_SERBUFFER_SIZE ', 15 + SoundLines.Count * 5, '\n')  # v1.02 (entfallen)
+            VBFiles.writeText(fp, '  #define _SOUND_SERBUFFER_SIZE ', 15 + SerialCount * 5, '\n')  # v1.02
             VBFiles.writeText(fp, '  #endif', '\n')
         VBFiles.writeText(fp, '', '\n')
         #     Dim modulesArray As String, playersArray As String
@@ -282,33 +285,33 @@ def Write_Header_File_Sound_After_Config(fp):
         # START_CHANGE
         #ChannelToModuleIndex = Scripting.Dictionary()
         Index = 0
-        proModules = {}  # v1.01: LED Nummer -> (Index in proModules[], Konfiguration)
-        for Line in ProLines:  # v1.01
-            proModules.setdefault(Line(1), (len(proModules), Line(3)))  # v1.01
+        proModules = {}  # v1.02: LED Nummer -> (Index in proModules[], Konfiguration)
+        for Line in ProLines:  # v1.02
+            proModules.setdefault(Line(1), (len(proModules), Line(3)))  # v1.02
         for _idx2 in SoundLines.Keys:
             #CLSN.Key = _idx2
-            # dummy = SoundLines.Get(_idx2) # for testing only  # v1.01 (entfallen)
-            # module = 'SoundProcessor::CreateSoftwareSerial(' + SoundLines.Get(_idx2)(0) + ', 9600)'  # v1.01 (entfallen)
-            Line = SoundLines.Get(_idx2)  # v1.01
+            # dummy = SoundLines.Get(_idx2) # for testing only  # v1.02 (entfallen)
+            # module = 'SoundProcessor::CreateSoftwareSerial(' + SoundLines.Get(_idx2)(0) + ', 9600)'  # v1.02 (entfallen)
+            Line = SoundLines.Get(_idx2)  # v1.02
             if playersArray != '':
                 playersArray = playersArray + ', '
-            # playersArray = playersArray + 'new ' + SoundLines.Get(_idx2)(1) + '(' + Str(Index) + ', ' + module + ')'  # v1.01 (entfallen)
-            if Line(0) == M02.SCT_PRO:  # v1.01
-                playersArray = playersArray + 'new SoundPlayerPro(proModules[' + str(proModules[Line(1)][0]) + '], ' + str(Line(2)) + ')'  # v1.01
-            else:  # v1.01
-                module = 'SoundProcessor::CreateSoftwareSerial(' + Line(1) + ', 9600)'  # v1.01
-                playersArray = playersArray + 'new ' + Line(2) + '(' + Str(Index) + ', ' + module + ')'  # v1.01
+            # playersArray = playersArray + 'new ' + SoundLines.Get(_idx2)(1) + '(' + Str(Index) + ', ' + module + ')'  # v1.02 (entfallen)
+            if Line(0) == M02.SCT_PRO:  # v1.02
+                playersArray = playersArray + 'new SoundPlayerPro(proModules[' + str(proModules[Line(1)][0]) + '], ' + str(Line(2)) + ')'  # v1.02
+            else:  # v1.02
+                module = 'SoundProcessor::CreateSoftwareSerial(' + Line(1) + ', 9600)'  # v1.02
+                playersArray = playersArray + 'new ' + Line(2) + '(' + Str(Index) + ', ' + module + ')'  # v1.02
             Index = Index + 1
-        if proModules:  # v1.01
-            VBFiles.writeText(fp, '  SoundModulePro* proModules[] {' + ', '.join('new SoundModulePro(' + str(LEDNr) + ', ' + str(Config) + ')' for LEDNr, (_, Config) in proModules.items()) + '};', '\n')  # v1.01
-        if SerialCount > 0:  # v1.01
+        if proModules:  # v1.02
+            VBFiles.writeText(fp, '  SoundModulePro* proModules[] {' + ', '.join('new SoundModulePro(' + str(LEDNr) + ', ' + str(Config) + ')' for LEDNr, (_, Config) in proModules.items()) + '};', '\n')  # v1.02
+        if SerialCount > 0:  # v1.02
             VBFiles.writeText(fp, '  uint8_t serBuffer[_SOUND_SERBUFFER_SIZE];', '\n')
         VBFiles.writeText(fp, '  SoundPlayer* soundPlayers[] {' + playersArray + '};', '\n')
-        # VBFiles.writeText(fp, '  SoundProcessor soundProcessor(serBuffer, _SOUND_SERBUFFER_SIZE, soundPlayers);', '\n')  # v1.01 (entfallen)
-        if SerialCount > 0:  # v1.01
-            VBFiles.writeText(fp, '  SoundProcessor soundProcessor(serBuffer, _SOUND_SERBUFFER_SIZE, soundPlayers);', '\n')  # v1.01
-        else:  # v1.01
-            VBFiles.writeText(fp, '  SoundProcessor soundProcessor(NULL, 0, soundPlayers);', '\n')  # v1.01
+        # VBFiles.writeText(fp, '  SoundProcessor soundProcessor(serBuffer, _SOUND_SERBUFFER_SIZE, soundPlayers);', '\n')  # v1.02 (entfallen)
+        if SerialCount > 0:  # v1.02
+            VBFiles.writeText(fp, '  SoundProcessor soundProcessor(serBuffer, _SOUND_SERBUFFER_SIZE, soundPlayers);', '\n')  # v1.02
+        else:  # v1.02
+            VBFiles.writeText(fp, '  SoundProcessor soundProcessor(NULL, 0, soundPlayers);', '\n')  # v1.02
         # END_CHANGE
         VBFiles.writeText(fp, '#endif', '\n')
         VBFiles.writeText(fp, '', '\n')

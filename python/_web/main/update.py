@@ -1,12 +1,17 @@
-# Datei-Version: 1.02 (2026-12-27) - update.py
+# Datei-Version: 1.07 (2026-12-30) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.02
-# Last Update:    2026-12-27
+# Version:        1.07
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 537: scheitert der Neustart nach dem Update, kommen die Knöpfe zurück. Zeilen mit '# v1.07'
+#   1.06  2026-12-30  Issue 531 (2.5): Update anwenden fragt, wenn noch ein Vorgang läuft. Zeilen mit '# v1.06'
+#   1.05  2026-12-30  Update Testversion nimmt auch Änderungs-ZIPs an: Texte, Name der eigenen Quelle. Zeilen mit '# v1.05'
+#   1.04  2026-12-28  Issues 423 und 445: Neustart fragt nach, wenn noch ein Vorgang läuft. Zeilen mit '# v1.04'
+#   1.03  2026-12-28  Issue 449: Hinweis zum gescheiterten Neustart in der eingestellten Sprache. Zeilen mit '# v1.03'
 #   1.02  2026-12-27  Issue 356: Temp-Ordner der drei Logdateien ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.75 (Issue 234): update_lib_version (Version der MobaLedLib in der Kopfzeile) aus build_page() uebernommen
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -15,6 +20,7 @@
 
 Zeilen mit '# vX.YY' nennen die Version von webmobaledlib.py, aus der sie stammen."""
 import asyncio
+import json  # v1.03
 import logging
 import os
 import shutil
@@ -39,9 +45,13 @@ RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
               "function note(){if(shown){return;}shown=true;var d=document.createElement('div');"
               "d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';"
               "var b=document.createElement('div');b.style.cssText='background:#fff;color:#000;padding:24px;max-width:520px;border-radius:6px;font-family:sans-serif;font-size:16px';"
-              "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"
-              "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"
-              "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"
+              # "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"  # v1.03 (entfallen)
+              # "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"  # v1.03 (entfallen)
+              # "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"  # v1.03 (entfallen)
+              "var h=document.createElement('p');h.style.fontWeight='bold';h.textContent=__TITLE__;b.appendChild(h);"  # v1.03
+              "var x=document.createElement('p');x.textContent=__TEXT__;b.appendChild(x);"  # v1.03
+              "var r=document.createElement('button');r.textContent=__RELOAD__;r.style.marginRight='12px';r.onclick=function(){location.reload();};"  # v1.03
+              "var c=document.createElement('button');c.textContent=__CLOSE__;c.onclick=function(){d.remove();shown=false;t0=Date.now();};"  # v1.03
               "b.appendChild(r);b.appendChild(c);d.appendChild(b);document.body.appendChild(d);}"
               "function poll(){var ac=new AbortController();var to=setTimeout(function(){ac.abort();},3000);"
               "fetch('/mll-version',{cache:'no-store',signal:ac.signal}).then(function(r){return r.text();})"
@@ -49,6 +59,16 @@ RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
               ".catch(function(){clearTimeout(to);down=true;});"
               "if(Date.now()-t0>90000){note();}}"
               "setInterval(poll,2000);})();")  # v5.69
+
+
+def restart_js():  # v1.03
+    """RESTART_JS mit den Texten in der eingestellten Sprache"""  # v1.03
+    result = RESTART_JS  # v1.03
+    for name, text in (("__TITLE__", tr("Der automatische Neustart hat nicht geklappt.")),  # v1.03
+                       ("__TEXT__", tr("Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.")),  # v1.03
+                       ("__RELOAD__", tr("Seite neu laden")), ("__CLOSE__", tr("Schließen"))):  # v1.03
+        result = result.replace(name, json.dumps(text))  # v1.03
+    return result  # v1.03
 
 
 class Update:
@@ -133,17 +153,24 @@ class Update:
         """Sichern, beenden und neu starten. Dienst auf dem Pi: systemd startet das Programm von selbst neu (Restart=always). Sonst startet
         ein neuer Prozess, der auf das Ende dieses wartet. Der offene Browserreiter laedt sich neu, sobald das Programm wieder antwortet."""
         logger.info("Neustart: Sitzung wird gesichert (Prozess %s)", os.getpid())  # v5.69
-        if not self.page.quit.close_session(True):  # v6.68
+        # if not self.page.quit.close_session(True):  # v6.68  # v1.04 (entfallen)
+        if not await self.page.quit.may_interrupt():  # v1.04
+            ui.notify("Das Programm wird nicht neu gestartet. Die Änderung gilt erst nach dem nächsten Start.", type="warning")  # v1.04
+            return False  # v1.04: es läuft noch ein Vorgang, der Anwender wartet
+        if not await self.page.quit.close_session(True):  # v6.68  # v1.04
             logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
             ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
-            return
+            # return  # v1.07 (entfallen)
+            return False  # v1.07
         service = bool(os.environ.get("INVOCATION_ID"))
         if not service and not spawn_restart():
             ui.notify("Der Neustart ist fehlgeschlagen. Bitte das Programm von Hand starten.", type="negative", timeout=0, close_button="OK")
-            return
+            # return  # v1.07 (entfallen)
+            return False  # v1.07
         logger.info("Programm wird fuer das Update neu gestartet%s", " (Dienst: durch systemd)" if service else "")
         try:  # v5.69
-            ui.run_javascript(RESTART_JS)
+            # ui.run_javascript(RESTART_JS)  # v1.03 (entfallen)
+            ui.run_javascript(restart_js())  # v1.03
             logger.info("Neustart: Skript zum Neuladen der Seite gesendet")  # v5.69
         except Exception:                                  # noqa: BLE001  # v5.69
             logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69
@@ -199,6 +226,8 @@ class Update:
             set_buttons(("Schließen", close_update, "color=primary", "mll-default mll-cancel"))
 
         async def do_apply(allow_downgrade=False, allow_many_delete=False):  # v2.65
+            if not await self.page.quit.may_interrupt():  # v1.06
+                return  # v1.06
             release, plan = work["release"], work["plan"]
             set_buttons()
             status.set_text("Die Tabellen werden gesichert und die Dateien ersetzt ...")
@@ -248,7 +277,11 @@ class Update:
             set_buttons()
             status.set_text("Das Programm wird neu gestartet. Diese Seite lädt sich selbst neu, sobald es wieder läuft (kann bis zu einer Minute dauern) ...")
             bar.props("indeterminate")
-            await self.restart_program()
+            # await self.restart_program()  # v1.04 (entfallen)
+            if await self.restart_program() is False:  # v1.04
+                status.set_text(tr("Das Programm muss neu gestartet werden, damit die neue Version läuft."))  # v1.04
+                bar.props(remove="indeterminate")  # v1.04
+                set_buttons(("Später", close_update, "flat", "mll-cancel"), ("Neu starten", do_restart, "color=primary", "mll-default"))  # v1.04
 
         async def choose_release(releases, github_error=""):  # v3.04
             """Hilfe -> Update Testversion: Auswahl der Version aus den Releases auf GitHub, eines eigenen Links zu einer ZIP-Datei oder einer ZIP-Datei auf diesem Rechner (v3.95).
@@ -283,7 +316,8 @@ class Update:
                         decision.set_result({"custom": True, "file": True, "tag": name, "name": name, "prerelease": False, "date": "", "url": ""})  # v3.95
                 upload = ui.upload(on_upload=on_zip, auto_upload=True, max_files=1, label=tr("ZIP-Datei hierher ziehen oder zum Auswählen klicken")).classes("w-full").props('accept=".zip"')  # v3.95
                 upload.bind_visibility_from(picker, "value", backward=lambda v: v == "file")  # v3.95
-                ui.label(tr("Eine eigene Quelle wird wie webmobaledlib.zip behandelt und muss dasselbe Format und denselben Inhalt haben (Ordner python, Prüfliste). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v3.95
+                # ui.label(tr("Eine eigene Quelle wird wie webmobaledlib.zip behandelt und muss dasselbe Format und denselben Inhalt haben (Ordner python, Prüfliste). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v3.95  # v1.05 (entfallen)
+                ui.label(tr("Möglich sind ein vollständiges Release (webmobaledlib.zip) oder eine Änderungs-ZIP, die zur installierten Version passt (Aenderungen_seit_Stand_…zip). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v1.05
 
             def load_selected():  # v3.95
                 if decision.done():  # v3.95
@@ -347,7 +381,9 @@ class Update:
                     await run.io_bound(wu.download, url, zip_path, download_progress)  # v2.59
                 shared.update(done=0, total=0, text="")
                 status.set_text("Die Dateien werden mit dem installierten Stand verglichen ...")
-                work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version)
+                # work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version)  # v1.05 (entfallen)
+                custom_name = work["source"]["tag"] if work["source"] and work["source"].get("custom") else ""  # v1.05
+                work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, self.page.here, self.page.version, custom_name)  # v1.05
             except wu.UpdateError as ex:
                 finish(str(ex), error=True)
                 return
@@ -384,7 +420,10 @@ class Update:
             if plan.ignored:
                 notes.append(tr('Persönliche Dateien im ZIP werden ignoriert: ') + ", ".join(plan.ignored))  # v2.20
             notes.append("Vor dem Ersetzen werden die Tabellen gesichert. Konfiguration, Passwort und Protokolle bleiben unverändert.")
-            if work["source"] and work["source"].get("custom"):  # v3.95
+            # if work["source"] and work["source"].get("custom"):  # v3.95  # v1.05 (entfallen)
+            if work["release"].patch_base:  # v1.05
+                notes.append(tr("Das ist eine Änderungs-ZIP: Sie enthält nur die Dateien, die sich seit Version {basis} geändert haben. Sie passt zur installierten Version.", basis=work["release"].patch_base))  # v1.05
+            elif work["source"] and work["source"].get("custom"):  # v3.95  # v1.05
                 notes.append(tr("Die ZIP-Datei stammt aus einer Quelle, die Sie angegeben haben. Sie wird wie webmobaledlib.zip behandelt. Die Prüfliste und die Prüfsummen werden geprüft."))  # v3.95
             elif work["source"]:  # v2.59
                 notes.append(tr('Das ist eine Testversion und kann Fehler enthalten. Das normale Update (Hilfe → Update MobaLedLib Studio …) lädt nur das letzte fertige Release.'))  # v2.59  # v5.09

@@ -1,12 +1,28 @@
-# Datei-Version: 1.79 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.93 (2026-12-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.79
-# Last Update:    2026-12-28
+# Version:        1.93
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.93  2026-12-30  Issue 538: Plattformen für Nano und Pico und EspSoftwareSerial mit fester Version. Zeilen mit '# v1.93'
+#   1.92  2026-12-30  Issue 498: eigene Meldung, wenn PlatformIO nichts herunterladen kann. Zeilen mit '# v1.92'
+#   1.91  2026-12-30  Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen. Zeilen mit '# v1.91'
+#   1.90  2026-12-29  Vor dem Hochladen stehen die Prüfschritte (Gerätetyp, Bootloader) im Log-Fenster (_Check_Step) und bleiben beim Kompilieren stehen: geleert wird schon vor der Prüfung (Begin_Upload_Log). Zeilen mit '# v1.90'
+#   1.89  2026-12-29  Issue 501: Vor dem Hochladen der LichtMaschine auf einen Nano oder Pico fragt das Programm nach, wenn dort ein anderes MobaLedLib-Gerät angeschlossen ist (Ask_Overwrite_Foreign_Device). Zeilen mit '# v1.89'
+#   1.88  2026-12-27  Nach dem angebotenen Update des rechten Arduino wird gleich das Programm der LichtMaschine übertragen. Ohne Frage (Blatt braucht keinen rechten Arduino) liefert Offer_Right_Arduino_Update 'not_needed' statt 'ignored'
+#   1.87  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
+#   1.86  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
+#   1.85  2026-12-26  Firmware des rechten Arduino prüfen: Right_Arduino_Problem vergleicht die gemeldete Version mit der ausgelieferten Hex-Datei, Offer_Right_Arduino_Update fragt
+#                     (Installieren oder Ignorieren) und lädt mit dem bisherigen Ablauf hoch. Ask_To_Upload_the_Right_Arduino_Prog mit eigenem Text und eigenen Knöpfen; vor der Geräteauswahl der Hinweis zum USB-Kabel (Connect_and_Upload_Prog_to_Right_Arduino). Zeilen mit '# v1.85'
+#   1.84  2026-12-28  Die Hinweise nach fehlgeschlagenem Hochladen nennen die Einstellung 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', solange sie aus ist. Zeilen mit '# v1.84'
+#   1.84  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.83  2026-12-29  platformio.ini: eigenes build_dir je Projektordner (build_<PROJECT_HASH>). Mit PLATFORMIO_WORKSPACE_DIR teilten sich alle Projekte den Ordner build, und PlatformIO löschte ihn beim Wechsel des Projekts. Zeile mit '# v1.83'
+#   1.82  2026-12-29  Issue 454: WiFiManager, LocoNet2 und AnalogScanner mit festem Stand (Commit) in der platformio.ini. Zeilen mit '# v1.82'
+#   1.81  2026-12-28  Issue 459: die PlatformIO-Umgebung zur Platine kommt überall aus PIO_Environment, eine unbekannte Platine wird gemeldet. Issue 461: nicht benutzte Funktion Create_Start_ESP32_Sub_Linux gelöscht. Zeilen mit '# v1.81'
+#   1.80  2026-12-28  Issues 424 und 425: nach „Ino-Programm nicht vorhanden“ kein Bauen mehr, Name des rechten Arduinos, Abbrechen bei der Frage zum rechten Arduino beendet das Hochladen. Zeilen mit '# v1.80'
 #   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
 #   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
@@ -26,22 +42,6 @@
 #   1.65  2026-12-25  Antwortet der Bootloader beim Hochladen nicht, wird er danach wieder über den Reset abgefragt statt aus der Startmeldung abgeleitet (Distrust_Startmessage), auch beim Sicherungsverteiler PRO. Zeilen mit '# v1.65'
 #   1.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
-#   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
-#   1.61  2026-12-22  Check_Device_Type_For_Sheet: ein in der Geraeteauswahl bestaetigter Identitaetswechsel (M07_COM_Port_New.Is_Foreign_Confirmed) sperrt nicht noch einmal, die Meldung 'Geraetetyp passt nicht zum Blatt' kommt nicht mehr nach der Zustimmung. Zeilen mit '# v1.61'
-#   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
-#                     und die Taste BOOT (ESP32_Connect_Failed, Upload_Port_From_Output, Other_ESP32_Ports, ESP32_Connect_Hints). Der Ablauf des Hochladens ist unveraendert.
-#                     Anlass: Forum 2026-12-22, zwei Geraete mit CP210x, im Blatt stand der falsche Anschluss. Zeilen mit '# v1.60'
-#   1.59  2026-12-20 Nano (Classic, Mini) beim Hochladen: der Bootloader am Anschluss (57600 Baud alt, 115200 Baud neu oder Full) wird geprueft und die Board-Option passend gestellt, wenn sie nicht passt. Ein Uno bleibt immer ein Uno. Vorher blieb eine alte Nano-Variante stehen (Mini nach Classic: avrdude 'not in sync'). Zeilen mit '# v1.59'
-#   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
-#                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
-#   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
-#   1.56  2026-12-19  Geraetetyp-Pruefung vor dem Uebertragen (PR 224, Juergen Winkler): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Geraet am eingetragenen Anschluss passen, sonst wird nichts uebertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Geraet am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geraeteauswahl oeffnen), Weiter und Abbrechen. Ein USB-Seriell-Wandler wie der CH340 gilt als unsicher (auch auf ESP32-Platinen): Blatt ESP32 und gefunden Nano sperrt nicht. Zeilen mit '# v1.56'
-#   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
-#   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
-#   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
-#   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
-#   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
-#   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -212,14 +212,16 @@ def Use_Excel_Console():
     fn_return_value = M28.Get_Bool_Config_Var('Use_Excel_Console')
     return fn_return_value
 
+NMRADCC_VERSION = '2.0.17'  # Issue 454: feste Version, nur bewusst anheben  # v1.81
+# Issue 454: Bibliotheken von GitHub mit festem Commit. Nur bewusst anheben und danach test_firmware_build.py laufen lassen  # v1.82
+WIFIMANAGER_LIB = 'WiFiManager=https://github.com/tzapu/WiFiManager/archive/4131fe617d01d746677e8b909379597162c2ca58.zip'      # Version 2.0.17 und spätere Korrekturen, Stand 2026-02-24  # v1.82
+LOCONET2_LIB = 'LocoNet2=https://github.com/Jueff/LocoNet2/archive/e07ef73af75d55def83f9f1afc6b866b1ab52957.zip'               # Version 2.2.3, Marke master  # v1.82
+ANALOGSCANNER_LIB = 'AnalogScanner=https://github.com/merose/AnalogScanner/archive/dde45a757120abfa91260ea96c66135866b0af83.zip'  # v1.82
+
 def LEDNr_Display_Type():
     #---------------------------------------------
     fn_return_value = M28.Get_Num_Config_Var('LEDNr_Display_Type')
     return fn_return_value
-
-def Test_Cmd_Admin():
-    #Shell('cmd runas /user:Administrator cmd /c')
-    pass
 
 def Find_ArduinoExe(data=False):
     private_startfile=PG.get_global_controller().getConfigData("startcmdcb")
@@ -423,18 +425,11 @@ def Create_Start_Sub(BoardName, ResultName, ComPort, BuildOptions, InoName, SrcD
             VBFiles.writeText(fp, ':build', '\n')
             M08FA.Create_Build(BoardName, fp) # M08_Fast_ARDUINO
         else:
-            __Environment = 'nano_new'
-            OptParts = Split(BuildOptions, ' ')
-            if UBound(OptParts) >= 1:
-                if OptParts(0) == '--board':
-                    BuildOptOnly = OptParts(1)
-                    if InStr(BuildOptions, M02.BOARD_NANO_OLD):
-                        __Environment = 'nano_old'
-                    elif InStr(BuildOptions, M02.BOARD_NANO_FULL):
-                        __Environment = 'nano_full'
-                    elif InStr(BuildOptions, M02.BOARD_PICO):
-                        __Environment = "pico"                        
-            __Create_PIO_Build(fp, __Environment, ResultName, ComPort, SrcDir)            
+            Environment = Get_PIO_Environment(BuildOptions)  # v1.81
+            if Environment == '':  # v1.81
+                VBFiles.closeFile(fp)  # v1.81
+                return fn_return_value  # v1.81
+            __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir)  # v1.81
         # 13.02.22: Juergen
         VBFiles.closeFile(fp)
         # VB2PY (UntranslatedCode) On Error GoTo 0
@@ -448,23 +443,9 @@ def Create_Start_Sub(BoardName, ResultName, ComPort, BuildOptions, InoName, SrcD
         return fn_return_value
 
 def Create_PIO_Build_cmd(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType):
-    __Environment = 'nano_new'
-    OptParts = Split(BuildOptions, ' ')
-    if UBound(OptParts) >= 1:
-        if OptParts(0) == '--board':
-            BuildOptOnly = OptParts(1)
-            if InStr(BuildOptions, M02.BOARD_NANO_OLD):
-                __Environment = 'nano_old'
-            elif InStr(BuildOptions, M02.BOARD_NANO_FULL):
-                __Environment = 'nano_full'
-            elif InStr(BuildOptions, M02.BOARD_PICO):
-                __Environment = "pico"
-            elif M02.Is_ESP32S3_USB(BuildOptions):  # v1.52
-                __Environment = "esp32s3usb"  # v1.52
-            elif M02.Is_ESP32S3(BuildOptions):  # v1.52
-                __Environment = "esp32s3"  # v1.52
-            elif InStr(BuildOptions, M02.BOARD_ESP32) or 'esp32' in str(BuildOptions).lower():  # v1.52: auch eine S3-Option ohne die Einstellung ESP32-S3 Unterstuetzung
-                __Environment = "esp32"                
+    __Environment = Get_PIO_Environment(BuildOptions)  # v1.81
+    if __Environment == '':  # v1.81
+        return ''  # v1.81
     if __Environment == 'pico' and not Pico_Udev_Ok():  # v1.03
         if P01.MsgBox(__Pico_Udev_Message(), vbQuestion + vbYesNo + vbDefaultButton2, 'PlatformIO') != vbYes:  # v1.03
             return ''  # v1.03
@@ -479,24 +460,39 @@ def Create_PIO_Build_cmd(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDi
     
 
 def PIO_Environment(BuildOptions):  # v1.09
-    # Umgebung der platformio.ini zur Platine der Auswahl (BuildOptions: --board arduino:avr:nano:cpu=...); wie in Create_PIO_Build_cmd
-    Environment = 'nano_new'  # v1.09
-    OptParts = Split(BuildOptions, ' ')  # v1.09
-    if UBound(OptParts) >= 1:  # v1.09
-        if OptParts(0) == '--board':  # v1.09
-            if InStr(BuildOptions, M02.BOARD_NANO_OLD):  # v1.09
-                Environment = 'nano_old'  # v1.09
-            elif InStr(BuildOptions, M02.BOARD_NANO_FULL):  # v1.09
-                Environment = 'nano_full'  # v1.09
-            elif InStr(BuildOptions, M02.BOARD_PICO):  # v1.09
-                Environment = "pico"  # v1.09
-            elif M02.Is_ESP32S3_USB(BuildOptions):  # v1.52
-                Environment = "esp32s3usb"  # v1.52
-            elif M02.Is_ESP32S3(BuildOptions):  # v1.52
-                Environment = "esp32s3"  # v1.52
-            elif InStr(BuildOptions, M02.BOARD_ESP32) or 'esp32' in str(BuildOptions).lower():  # v1.52
-                Environment = "esp32"  # v1.09
-    return Environment  # v1.09
+    """Umgebung der platformio.ini zur Platine der Auswahl (BuildOptions: --board arduino:avr:nano:cpu=...), die einzige Zuordnung im Programm (Issue 459).
+    Ohne Angabe einer Platine 'nano_new', bei einer unbekannten Platine ''."""  # v1.81
+    Options = str(BuildOptions)  # v1.81
+    if '--board ' not in Options:  # v1.81
+        return 'nano_new'  # v1.81
+    if M02.BOARD_NANO_OLD in Options:  # v1.81
+        return 'nano_old'  # v1.81
+    if M02.BOARD_NANO_FULL in Options:  # v1.81
+        return 'nano_full'  # v1.81
+    if M02.BOARD_PICO in Options:  # v1.81
+        return 'pico'  # v1.81
+    if M02.Is_ESP32S3_USB(Options):  # v1.81
+        return 'esp32s3usb'  # v1.81
+    if M02.Is_ESP32S3(Options):  # v1.81
+        return 'esp32s3'  # v1.81
+    if 'esp32' in Options.lower():                                                        # auch eine S3-Option ohne die Einstellung ESP32-S3 Unterstützung  # v1.81
+        return 'esp32'  # v1.81
+    if 'arduino:avr:nano' in Options or 'arduino:avr:uno' in Options:                     # ein Uno hat denselben Bootloader wie der neue Nano  # v1.81
+        return 'nano_new'  # v1.81
+    return ''  # v1.81
+
+
+def Get_PIO_Environment(BuildOptions):  # v1.81
+    """Wie PIO_Environment, mit Meldung bei einer unbekannten Platine"""  # v1.81
+    Environment = PIO_Environment(BuildOptions)  # v1.81
+    if Environment == '':  # v1.81
+        P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Für die Platine #1# gibt es keine PlatformIO-Umgebung. Bitte in den Optionen eine andere Platine wählen.'), '#1#', str(BuildOptions)), vbCritical, M09.Get_Language_Str('Unbekannte Platine'))  # v1.81
+    return Environment  # v1.81
+
+
+def Right_Arduino_Ino(PageID):  # v1.85
+    # Programm des rechten Arduino zum Blatt, '' wenn das Blatt keinen rechten Arduino braucht (CAN)
+    return {'DCC': M02.InoName_DCC, 'Selectrix': M02.InoName__SX, 'LNet': M02.InoName__LNET}.get(str(PageID), '')      # M25.Page_ID ist eine Zelle, kein Text
 
 
 def Right_Arduino_Hex(InoName):  # v1.09
@@ -526,7 +522,9 @@ def PIO_Nano_Setup(BuildOptions):  # v1.62
     PIO_Add_To_Path(pio)  # v1.62
     if os.name == 'nt':  # v1.62
         os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.62
-    Environment = PIO_Environment(BuildOptions)  # v1.62
+    Environment = Get_PIO_Environment(BuildOptions)  # v1.62  # v1.81
+    if Environment == '':  # v1.81
+        return None  # v1.81
     if Environment not in HX.BOARDS:                                                      # Pico und ESP32 haben keinen Nano  # v1.62
         Environment = HX.DEFAULT_ENV  # v1.62
     BoardsDir = None  # v1.62
@@ -838,6 +836,18 @@ def Pico_Failed_Unable_To_Connect(Lines):  # v1.44
     return any(m in text for m in PICO_UNABLE_MARKERS)  # v1.44
 
 
+def Safe_ComPort(ComPort):  # v1.91
+    """Der Anschluss steht in der Tabelle und kommt in eine Befehlszeile: nur COM3, /dev/ttyUSB0, IP:192.168.1.5 und Ähnliches sind erlaubt (Issue 525)"""  # v1.91
+    return re.fullmatch(r'\*?[A-Za-z0-9_./:-]*', str(ComPort).strip()) is not None  # v1.91
+
+
+def Check_ComPort(ComPort):  # v1.91
+    """False mit Meldung, wenn der Anschluss Zeichen enthält, die kein Anschluss hat"""  # v1.91
+    if Safe_ComPort(ComPort):  # v1.91
+        return True  # v1.91
+    from _web.web_i18n import tr  # v1.91
+    P01.MsgBox(tr("Der Anschluss „{port}“ ist ungültig. Bitte den Anschluss der LichtMaschine neu auswählen.", port=str(ComPort)[:60]), vbCritical)  # v1.91
+    return False  # v1.91
 def Pico_Boot_Command(ComPort):  # v1.44
     # Befehl: versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist (headless_pico.py boot). Er steht zwischen dem Uebersetzen und dem Hochladen: der Pico laeuft so lange wie moeglich.
     script = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'headless', 'headless_pico.py'))  # v1.44
@@ -893,33 +903,37 @@ def Refresh_Lib_Copy(SrcDir):  # v1.35
     """Bei file:// (keine Verknuepfung moeglich, zum Beispiel Windows ohne Entwicklermodus) kopiert PlatformIO die Bibliothek MobaLedLib nach .pio/libdeps/<env>/ und benutzt die Kopie weiter, solange die Versionsangabe (3.5.0) gleich bleibt:
     eine geaenderte Datei der Bibliothek (zum Beispiel PicoFastLED.h mit showColor) kommt dann nie an. Hier wird eine Kopie, deren src-Dateien von der Bibliothek abweichen, geloescht; PlatformIO legt sie beim naechsten Lauf neu an.
     Geloescht wird nur .pio/libdeps/<env>/MobaLedLib* im Projekt dieses Programms (platformio.ini beginnt mit '; Created by'); Fehler werden nur protokolliert."""  # v1.35
-    import filecmp  # v1.35
-    import shutil  # v1.35
-    try:  # v1.35
-        project = os.path.abspath(os.path.join(SrcDir, '..'))  # v1.35
-        libsrc = os.path.join(project, 'libraries', 'MobaLedLib', 'src')  # v1.35
-        libdeps = os.path.join(project, '.pio', 'libdeps')  # v1.35
-        if not os.path.isdir(libsrc) or not os.path.isdir(libdeps):  # v1.35
-            return  # v1.35
-        for env in os.listdir(libdeps):  # v1.35
-            envdir = os.path.join(libdeps, env)  # v1.35
-            if not os.path.isdir(envdir):  # v1.35
-                continue  # v1.35
-            for name in os.listdir(envdir):  # v1.35
-                copy = os.path.join(envdir, name)  # v1.35
-                if not name.startswith('MobaLedLib') or not os.path.isdir(copy) or os.path.islink(copy):  # v1.35: Verknuepfungen zeigen immer auf die aktuelle Bibliothek
-                    continue  # v1.35
-                csrc = os.path.join(copy, 'src')  # v1.35
-                stale = not os.path.isdir(csrc)  # v1.35
-                if not stale:  # v1.35
-                    for f in os.listdir(libsrc):  # v1.35
-                        a = os.path.join(libsrc, f)  # v1.35
-                        if os.path.isfile(a) and not (os.path.isfile(os.path.join(csrc, f)) and filecmp.cmp(a, os.path.join(csrc, f), shallow=False)):  # v1.35
-                            stale = True  # v1.35
-                            break  # v1.35
-                if stale:  # v1.35
-                    shutil.rmtree(copy, ignore_errors=True)  # v1.35
-                    logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.35
+    from headless import headless_pio  # v1.91
+    try:  # v1.91
+        for copy in headless_pio.refresh_library_copy(os.path.abspath(os.path.join(SrcDir, '..'))):  # v1.91
+            logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.91
+    # import filecmp  # v1.35  # v1.91 (entfallen)
+    # import shutil  # v1.35  # v1.91 (entfallen)
+    # try:  # v1.35  # v1.91 (entfallen)
+        # project = os.path.abspath(os.path.join(SrcDir, '..'))  # v1.35  # v1.91 (entfallen)
+        # libsrc = os.path.join(project, 'libraries', 'MobaLedLib', 'src')  # v1.35  # v1.91 (entfallen)
+        # libdeps = os.path.join(project, '.pio', 'libdeps')  # v1.35  # v1.91 (entfallen)
+        # if not os.path.isdir(libsrc) or not os.path.isdir(libdeps):  # v1.35  # v1.91 (entfallen)
+            # return  # v1.35  # v1.91 (entfallen)
+        # for env in os.listdir(libdeps):  # v1.35  # v1.91 (entfallen)
+            # envdir = os.path.join(libdeps, env)  # v1.35  # v1.91 (entfallen)
+            # if not os.path.isdir(envdir):  # v1.35  # v1.91 (entfallen)
+                # continue  # v1.35  # v1.91 (entfallen)
+            # for name in os.listdir(envdir):  # v1.35  # v1.91 (entfallen)
+                # copy = os.path.join(envdir, name)  # v1.35  # v1.91 (entfallen)
+                # if not name.startswith('MobaLedLib') or not os.path.isdir(copy) or os.path.islink(copy):  # v1.35: Verknuepfungen zeigen immer auf die aktuelle Bibliothek  # v1.91 (entfallen)
+                    # continue  # v1.35  # v1.91 (entfallen)
+                # csrc = os.path.join(copy, 'src')  # v1.35  # v1.91 (entfallen)
+                # stale = not os.path.isdir(csrc)  # v1.35  # v1.91 (entfallen)
+                # if not stale:  # v1.35  # v1.91 (entfallen)
+                    # for f in os.listdir(libsrc):  # v1.35  # v1.91 (entfallen)
+                        # a = os.path.join(libsrc, f)  # v1.35  # v1.91 (entfallen)
+                        # if os.path.isfile(a) and not (os.path.isfile(os.path.join(csrc, f)) and filecmp.cmp(a, os.path.join(csrc, f), shallow=False)):  # v1.35  # v1.91 (entfallen)
+                            # stale = True  # v1.35  # v1.91 (entfallen)
+                            # break  # v1.35  # v1.91 (entfallen)
+                # if stale:  # v1.35  # v1.91 (entfallen)
+                    # shutil.rmtree(copy, ignore_errors=True)  # v1.35  # v1.91 (entfallen)
+                    # logging.info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib geloescht (%s), sie wird neu angelegt", copy)  # v1.35  # v1.91 (entfallen)
     except Exception:  # noqa: BLE001  # v1.35
         logging.getLogger(__name__).debug("Refresh_Lib_Copy fehlgeschlagen", exc_info=True)  # v1.35
 
@@ -929,6 +943,7 @@ def Write_PIO_Project(environment, sketch_dir):
 
 
 def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_project=True):
+    from headless import headless_pio  # v1.93
     fn_return_value = False
     fp2 = Integer()
     #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -970,6 +985,7 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '[platformio]', '\n')
     VBFiles.writeText(fp2, 'src_dir = LEDs_AutoProg', '\n')
     VBFiles.writeText(fp2, 'boards_dir = Boards', '\n')  # v1.46 (eigene Platine nanoatmega328full; unter Linux zaehlt die Schreibweise)
+    VBFiles.writeText(fp2, 'build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}', '\n')  # v1.83: eigener Build-Ordner je Projekt
     VBFiles.writeText(fp2, '    ', '\n')
     VBFiles.writeText(fp2, '[env]', '\n')
     VBFiles.writeText(fp2, 'framework = arduino', '\n')
@@ -977,7 +993,7 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'lib_deps =', '\n')
     # VBFiles.writeText(fp2, '    FastLED@=3.9.13', '\n') # v1.55 (entfallen)
     VBFiles.writeText(fp2, '    fastled/FastLED@=3.9.13', '\n') # v1.55: mit Besitzer (Library Manager findet sonst mehrere FastLED-Pakete)  # ' 24.04.25: Jürgen: Change minimal version to 3.9.13 - a stable version without FastLED blocks
-    VBFiles.writeText(fp2, '    NmraDcc', '\n')         # '                  Ini syntax see: https://docs.platformio.org/en/stable/core/userguide/lib/cmd_uninstall.html
+    VBFiles.writeText(fp2, '    NmraDcc@' + NMRADCC_VERSION, '\n')         # '                  Ini syntax see: https://docs.platformio.org/en/stable/core/userguide/lib/cmd_uninstall.html  # v1.81
     if M02.Test_Suffix == "":    
         #VBFiles.writeText(fp2, '    MobaLedLib=file://../../libraries/MobaLedLib@3.5.0', '\n')
         VBFiles.writeText(fp2, '    MobaLedLib=' + Lib_Link_Scheme() + '://libraries/MobaLedLib@' + M02.Lib_Version_Nr, '\n'); Refresh_Lib_Copy(SrcDir) if Lib_Link_Scheme() == 'file' else None  # v1.37: Version der Bibliothek 3.6.0 (Excel schreibt hier noch 3.5.0)
@@ -997,9 +1013,12 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'Board = esp32dev', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')  # ' 24.09.24: Hardi: Added "build_" to this and the following lines because the "src_filter" is deprecated
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
-    VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')
-    VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')
-    VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.82
+    # VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, '    ' + headless_pio.SOFTWARESERIAL_LIB, '\n')  # v1.93
+    # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
     
@@ -1010,14 +1029,17 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         VBFiles.writeText(fp2, 'lib_deps =', '\n')  # v1.52: eigene Liste (ersetzt die von esp32 geerbte): aktuelle FastLED-Version fuer den ESP32-S3, sonst dieselben Bibliotheken wie [env] und [env:esp32]
         # VBFiles.writeText(fp2, '    FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.52 (entfallen)
         VBFiles.writeText(fp2, '    fastled/FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.55: mit Besitzer
-        VBFiles.writeText(fp2, '    NmraDcc', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    NmraDcc@' + NMRADCC_VERSION, '\n')  # v1.52  # v1.81
         VBFiles.writeText(fp2, '    MobaLedLib=' + Lib_Link_Scheme() + '://libraries/MobaLedLib@' + (M02.Lib_Version_Nr if M02.Test_Suffix == '' else '3.5.0-' + M02.Test_Suffix), '\n')  # v1.52: wie in [env]
         if not M38.Write_PIO_Extension(fp2):  # v1.52: die Erweiterungen wie in [env]
             VBFiles.closeFile(fp2)  # v1.52
             return fn_return_value  # v1.52
-        VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]
-        VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52
-        VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52
+        # VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]  # v1.82 (entfallen)
+        VBFiles.writeText(fp2, '    ' + WIFIMANAGER_LIB, '\n')  # v1.52: wie [env:esp32]  # v1.82
+        # VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52  # v1.93 (entfallen)
+        VBFiles.writeText(fp2, '    ' + headless_pio.SOFTWARESERIAL_LIB, '\n')  # v1.93
+        # VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52  # v1.82 (entfallen)
+        VBFiles.writeText(fp2, '    ' + LOCONET2_LIB, '\n')  # v1.52  # v1.82
         VBFiles.writeText(fp2, 'build_flags =', '\n')  # v1.52
         VBFiles.writeText(fp2, '    -DARDUINO_USB_MODE=1', '\n')  # v1.52
         VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=0', '\n')  # v1.52: Serial am UART-Anschluss (USB-UART-Bruecke)
@@ -1029,7 +1051,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=1', '\n')  # v1.52
         VBFiles.writeText(fp2, '', '\n')  # v1.52
     VBFiles.writeText(fp2, "[env:pico]", '\n') # 
-    VBFiles.writeText(fp2, "platform = https://github.com/maxgerhardt/platform-raspberrypi.git", '\n')
+    # VBFiles.writeText(fp2, "platform = https://github.com/maxgerhardt/platform-raspberrypi.git", '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'platform = ' + headless_pio.PLATFORM_PICO, '\n')  # v1.93
     VBFiles.writeText(fp2, "Board = pico", '\n')
     VBFiles.writeText(fp2, "framework = arduino", '\n')
     VBFiles.writeText(fp2, "board_build.core = earlephilhower", '\n')
@@ -1047,13 +1070,15 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, "", '\n') # )
     
     VBFiles.writeText(fp2, '[env:nano_new]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328new', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
@@ -1062,13 +1087,15 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, '    -V', '\n')
     
     VBFiles.writeText(fp2, '[env:nano_old]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
@@ -1078,13 +1105,15 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     # 15.02.22: Hardi
     
     VBFiles.writeText(fp2, '[env:nano_full]', '\n')
-    VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')
+    # VBFiles.writeText(fp2, 'Platform = atmelavr', '\n')  # v1.93 (entfallen)
+    VBFiles.writeText(fp2, 'Platform = ' + headless_pio.PLATFORM_AVR, '\n')  # v1.93
     VBFiles.writeText(fp2, 'Board = nanoatmega328full', '\n')
     VBFiles.writeText(fp2, 'build_src_filter = ${env.src_filter} -<pyProg_Generator_MobaLedLib/>', '\n')
     VBFiles.writeText(fp2, 'lib_deps = ${env.lib_deps}', '\n')
     VBFiles.writeText(fp2, '    EEProm', '\n')
     VBFiles.writeText(fp2, '    SPI', '\n')
-    VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')
+    # VBFiles.writeText(fp2, '    AnalogScanner=https://github.com/merose/AnalogScanner/archive/master.zip', '\n')  # v1.82 (entfallen)
+    VBFiles.writeText(fp2, '    ' + ANALOGSCANNER_LIB, '\n')  # v1.82
     
     VBFiles.writeText(fp2, '', '\n')
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
@@ -1406,339 +1435,6 @@ def Create_Start_ESP32_Sub(ResultName, ComPort, BuildOptions, InoName, SrcDir, C
         else:
             VBFiles.writeText(fp, '          "%packages%\\esp32\\tools\\esptool_py\\%ESP32_TOOL_VERSION%/esptool.exe" --chip esp32 --port \\\\.\\!uploadTo! --baud 921600 --before default_reset --after hard_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect ' + ' 0xE000  "%packages%\\esp32\\hardware\\esp32\\%ESP32_BOARD_VERSION%/tools/partitions/boot_app0.bin"' + ' 0x1000  "%aTemp%\\%srcFile%.bootloader.bin"' + ' 0x10000 "%aTemp%\\%srcFile%.bin"' + ' 0x8000  "%aTemp%\\%srcFile%.partitions.bin"', '\n')
                     
-        VBFiles.writeText(fp, '   ) else (', '\n')
-        VBFiles.writeText(fp, '          "%packages%\\esp32\\hardware\\esp32\\%ESP32_BOARD_VERSION%/tools/espota.exe" -i !uploadTo! -p 3232 --auth= -f "%aTemp%\\%srcFile%.bin"', '\n')
-        VBFiles.writeText(fp, '          )', '\n')
-        VBFiles.writeText(fp, '    REM *** caller expects a positive errorlevel in error case, but ESPTOOL returns errorlevel -1', '\n')
-        VBFiles.writeText(fp, '    if not errorlevel 0 exit /b 1', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, 'Goto :EOF', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':: write a text without newline', '\n')
-        VBFiles.writeText(fp, ':write', '\n')
-        VBFiles.writeText(fp, 'echo | set /p x="%* "', '\n')
-        VBFiles.writeText(fp, 'goto :eof', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':short', '\n')
-        VBFiles.writeText(fp, 'set %1=%~s2', '\n')
-        VBFiles.writeText(fp, 'goto :eof', '\n')
-        VBFiles.writeText(fp, '', '\n')
-    else:
-        __Create_PIO_Build(fp, "esp32", ResultName, ComPort, SrcDir)     # 13.02.22: Juergen
-    VBFiles.closeFile(fp)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    fn_return_value = 'Call ' + CMD_Name
-    #*HL if GetAsyncKeyState(VK_SHIFT) != 0:
-    #*HL     fn_return_value = Create_Start_ESP32_Sub() + ' rebuild'
-    return fn_return_value
-
-    VBFiles.closeFile(fp)
-    P01.MsgBox(M09.Get_Language_Str('Fehler beim schreiben der Datei \'') + Name + '\'', vbCritical, M09.Get_Language_Str('Fehler beim erzeugen der Arduino Start Datei'))
-    return fn_return_value
-
-def Create_Start_ESP32_Sub_Linux(ResultName, ComPort, BuildOptions, InoName, SrcDir, CPUType):
-    CMD_Name = 'Start_ESP32_Sub.cmd'
-
-    BuildOptOnly = String()
-
-    OptParts = vbObjectInitialize(objtype=String)
-
-    Board_Version = String()
-
-    Tool_Version = String()
-
-    fp = Integer()
-
-    Name = String()
-
-    kk = Integer()
-    #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-    OptParts = Split(BuildOptions, ' ')
-    if UBound(OptParts) >= 1:
-        if OptParts(0) == '--board':
-            BuildOptOnly = OptParts(1)
-    if BuildOptOnly == '':
-        P01.MsgBox(M09.Get_Language_Str('Fehler: die Build Optionen für den ESP32 sind ungültig:') + vbCr + '  \'' + BuildOptions + '\'', vbCritical, M09.Get_Language_Str('Ungültige Build Optionen'))
-        return fn_return_value
-    Board_Version = M37.Get_Lib_Version('esp32:esp32')
-    if Board_Version == '':
-        P01.MsgBox(M09.Get_Language_Str('Fehler: Eine notwendige Arduino Erweiterung ist nicht installiert:') + '  \'' + 'ESP32 Board' + '\'', vbCritical, M09.Get_Language_Str('Fehlende Erweiterung'))
-        return fn_return_value
-    # don't check for this optional library only                          ' 12.11.21 Juergen
-    # 12.11.21 Juergen
-    #If Get_Lib_Version("U8g2") = "" Then
-    #   MsgBox Get_Language_Str("Fehler: Eine notwendige Arduino Erweiterung ist nicht installiert:") & "  '" & "U8g2: Library for monochrome display" & "'", vbCritical, Get_Language_Str("Fehlende Erweiterung")
-    #   Exit Function
-    #End If
-    #if M37.Get_Lib_Version('CAN') == '':    ' 01.08.22 Juergen - CAN is now embedded in src/MLL_CAN
-    #    P01.MsgBox(M09.Get_Language_Str('Fehler: Eine notwendige Arduino Erweiterung ist nicht installiert:') + '  \'' + 'CAN: Library for ESP32 CAN communication' + '\'', vbCritical, M09.Get_Language_Str('Fehlende Erweiterung'))
-    #    return fn_return_value
-    # don't check for this optional library only                          ' 12.11.21 Juergen
-    #If Get_Lib_Version("WifiManager") = "" Then
-    #   MsgBox Get_Language_Str("Fehler: Eine notwendige Arduino Erweiterung ist nicht installiert:") & "  '" & "WifiManager: Library for ESP32 Wifi access" & "'", vbCritical, Get_Language_Str("Fehlende Erweiterung")
-    #   Exit Function
-    #End If
-    if Board_Version != M37.Get_Required_Version('esp32:esp32'):
-        P01.MsgBox(M09.Get_Language_Str('Fehler: Die notwendige Version der Arduino Erweiterung ist nicht installiert: ') + '  \'' + 'ESP32 Board ' + M37.Get_Required_Version('esp32:esp32') + '\'', vbCritical, M09.Get_Language_Str('Fehlende Erweiterung'))
-        return fn_return_value
-    if M30.VersionStr_is_Greater(M37.Get_Required_Version('NmraDcc'), M37.Get_Lib_Version('NmraDcc')):
-        P01.MsgBox(M09.Get_Language_Str('Fehler: Die notwendige Version der Arduino Erweiterung ist nicht installiert: ') + '  \'' + 'NmraDcc ' + M37.Get_Required_Version('NmraDcc') + '\'', vbCritical, M09.Get_Language_Str('Fehlende Erweiterung'))
-        return fn_return_value
-    Tool_Version = M37.Get_Lib_Version('esp32:tools/esptool_py')
-    if Tool_Version == '':
-        P01.MsgBox(M09.Get_Language_Str('Fehler: Eine notwendige Arduino Erweiterung ist nicht installiert:') + vbCr + '  \'' + 'esptool_py' + '\'', vbCritical, M09.Get_Language_Str('Fehlende Erweiterung'))
-        return fn_return_value
-    #fp = FreeFile()
-    #Name = SrcDir + CMD_Name
-    # VB2PY (UntranslatedCode) On Error GoTo WriteError
-    #VBFiles.openFile(fp, Name, 'w') 
-    #VBFiles.writeText(fp, '@ECHO OFF', '\n')
-    #VBFiles.writeText(fp, 'REM This file was generated by \'' + PG.ThisWorkbook.Name + '\'  ' + Time, '\n')
-    #VBFiles.writeText(fp, '', '\n')
-    #VBFiles.writeText(fp, 'REM Build script to compile an ESP32 for the MobaLedLib by Juergen', '\n')
-    #VBFiles.writeText(fp, 'REM', '\n')
-    #VBFiles.writeText(fp, 'REM When the script is called the first time all libraries have to be compiled', '\n')
-    #VBFiles.writeText(fp, 'REM This will tace up to 3 minutes. When the ESP is updated the next time only', '\n')
-    #VBFiles.writeText(fp, 'REM the changed files have to be processed which will speed up the build process', '\n')
-    #VBFiles.writeText(fp, 'REM dramatically', '\n')
-    #VBFiles.writeText(fp, '', '\n')
-    #VBFiles.writeText(fp, 'REM Optional parameters:', '\n')
-    #VBFiles.writeText(fp, 'REM   rebuild     Rebuilds all (will take up to 3 minutes)', '\n')
-    #VBFiles.writeText(fp, 'REM   download    Send the hex file to the ESP', '\n')
-    #VBFiles.writeText(fp, '', '\n')
-    #VBFiles.writeText(fp, '', '\n')
-    #if M30.Win10_or_newer():
-    #    VBFiles.writeText(fp, 'CHCP 65001 >NUL', '\n')
-        
-    if M28.Get_Bool_Config_Var("Use_PlatformIO") == False:
-        M38.ConvertFastbuild()
-        # 04.11.23: Juergen
-        #VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, "set ArduinoLib=" + GetShortPath(M30.DelLast(M02a.Get_Ardu_LibDir())), '\n')
-        # 02.12.21: Juergen see forum post #7085
-        VBFiles.writeText(fp, 'if not exist MyPrivateBuildScript.cmd (', '\n')
-        VBFiles.writeText(fp, '       REM embedded Fast Build and Upload', '\n')
-        # esp32:esp32:esp32:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none -vid-pid=10C4_EA60
-        VBFiles.writeText(fp, '       call :build "' + M30.FilePath(Find_ArduinoExe()) + '" "LEDs_AutoProg.ino" ' + ComPort + ' "' + BuildOptOnly + '" 115200  "%ArduinoLib%" esp32 %*', '\n')
-        VBFiles.writeText(fp, ') else (', '\n')
-        VBFiles.writeText(fp, '       REM user defined Build and Upload', '\n')
-        VBFiles.writeText(fp, '       call MyPrivateBuildScript.cmd "' + M30.FilePath(Find_ArduinoExe()) + '" "LEDs_AutoProg.ino" ' + ComPort + ' "' + BuildOptions + '" 115200  "%ArduinoLib%" esp32 %*', '\n')
-        VBFiles.writeText(fp, '       )', '\n')
-        VBFiles.writeText(fp, 'IF ERRORLEVEL 1 ECHO Start_Arduino_Result: %ERRORLEVEL% > "Start_Arduino_Result.txt"', '\n')
-        VBFiles.writeText(fp, 'goto :eof', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':build', '\n')
-        VBFiles.writeText(fp, 'REM                                                                           **** ToDo: Aktualisieren ***', '\n')
-        VBFiles.writeText(fp, 'REM Compile and flash time for ESP 14 sec on Hardis laptop', '\n')
-        VBFiles.writeText(fp, 'REM', '\n')
-        VBFiles.writeText(fp, 'REM', '\n')
-        VBFiles.writeText(fp, 'REM This file could be modified by the user to support special compiler switches', '\n')
-        VBFiles.writeText(fp, 'REM It is called if the switch the "Schnelles Build und Upload verwenden:" in the \'Config\' sheet is enabled', '\n')
-        VBFiles.writeText(fp, 'REM', '\n')
-        VBFiles.writeText(fp, 'REM Parameter:               Example', '\n')
-        VBFiles.writeText(fp, 'REM  1: Arduino EXE Path:    "' + M30.FilePath(Find_ArduinoExe()) + '"', '\n')
-        VBFiles.writeText(fp, 'REM  2: Ino Name:            "LEDs_AutoProg.ino"', '\n')
-        VBFiles.writeText(fp, 'REM  3: Com port:            "COM3"', '\n')
-        VBFiles.writeText(fp, 'REM  4: Build options:       "arduino:avr:nano:cpu=atmega328"', '\n')
-        VBFiles.writeText(fp, 'REM  5: Baudrate:            "57600" or "115200"', '\n')
-        VBFiles.writeText(fp, 'REM  6: Arduino Library path "%USERPROFILE%\\Documents\\Arduino\\libraries"', '\n')
-        VBFiles.writeText(fp, 'REM  7: CPU type:            "atmega328p, esp32"', '\n')  # v1.15
-        VBFiles.writeText(fp, 'REM  8: options:             ""noflash|norebuild""', '\n')
-        # 19.12.21: Jürgen: Added noflash option
-        VBFiles.writeText(fp, 'REM  additional argument from caller', '\n')
-        VBFiles.writeText(fp, 'REM', '\n')
-        VBFiles.writeText(fp, 'REM The program uses the captured and adapted command line from the Arduino IDE', '\n')
-        VBFiles.writeText(fp, 'REM', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'SET aHome=%~1', '\n')
-        VBFiles.writeText(fp, 'SET fqbn=%~4', '\n')
-        VBFiles.writeText(fp, 'SET lib=%~6', '\n')
-        VBFiles.writeText(fp, 'SET ESP32_BOARD_VERSION=' + Board_Version, '\n')
-        VBFiles.writeText(fp, 'SET ESP32_TOOL_VERSION=' + Tool_Version, '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'call :short aTemp "%USERPROFILE%\\AppData\\Local\\Temp\\pyMobaLedLib_build\\ESP32"', '\n')
-        VBFiles.writeText(fp, 'SET aCache=%aTemp%\\cache', '\n')
-        VBFiles.writeText(fp, 'call :short packages "%USERPROFILE%' + M02.AppLoc_Ardu + 'packages"', '\n')
-        VBFiles.writeText(fp, 'if not exist "%aTemp%\\Sketch"  md "%aTemp%\\Sketch"', '\n')
-        VBFiles.writeText(fp, 'if not exist "%aCache%" md "%aCache%"', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'SetLocal EnableDelayedExpansion', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'copy "..\\LEDs_AutoProg\\LEDs_AutoProg.h" "%aTemp%\\Sketch" >nul:', '\n')
-        VBFiles.writeText(fp, 'if errorlevel 1 (', '\n')
-        VBFiles.writeText(fp, '   echo can\'t copy ..\\LEDs_AutoProg\\LEDs_AutoProg.h to build folder', '\n')
-        VBFiles.writeText(fp, '   exit /b 1', '\n')
-        VBFiles.writeText(fp, '   )', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'call ::getDirectory headerDir ..\\LEDs_AutoProg\\LEDs_AutoProg.h', '\n')
-        VBFiles.writeText(fp, 'call ::getDirectory sketchDir %2', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'if not "%headerDir%"=="%sketchDir%" (', '\n')
-        VBFiles.writeText(fp, '   REM Necessary for rebuild         11.11.20:', '\n')
-        VBFiles.writeText(fp, '   copy "..\\LEDs_AutoProg\\LEDs_AutoProg.h" . >nul:', '\n')
-        VBFiles.writeText(fp, '   if errorlevel 1 (', '\n')
-        VBFiles.writeText(fp, '      echo can\'t copy ..\\LEDs_AutoProg\\LEDs_AutoProg.h to actual dir', '\n')
-        VBFiles.writeText(fp, '      exit /b 1', '\n')
-        VBFiles.writeText(fp, '      )', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, 'REM !! developer option copy additional files !!', '\n')
-        VBFiles.writeText(fp, 'if exist AdditionalBuildFiles.txt (', '\n')
-        VBFiles.writeText(fp, '   echo updating extra files', '\n')
-        VBFiles.writeText(fp, '   for /F %%f in (AdditionalBuildFiles.txt) do (', '\n')
-        VBFiles.writeText(fp, '      if exist "%%f" (', '\n')
-        VBFiles.writeText(fp, '             echo update file %%f', '\n')
-        VBFiles.writeText(fp, '             copy "%%f" "%aTemp%\\Sketch" >nul:', '\n')
-        VBFiles.writeText(fp, '             if errorlevel 1 (', '\n')
-        VBFiles.writeText(fp, '                echo can\'t copy %%file to build folder', '\n')
-        VBFiles.writeText(fp, '                exit /b 1', '\n')
-        VBFiles.writeText(fp, '             )', '\n')
-        VBFiles.writeText(fp, '      ) else (', '\n')
-        VBFiles.writeText(fp, '             echo Additional build file \'%%f\' not found', '\n')
-        VBFiles.writeText(fp, '             pause', '\n')
-        VBFiles.writeText(fp, '             )', '\n')
-        VBFiles.writeText(fp, '      )', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem check if prebuild targets exist and the current ino isn\'t newer', '\n')
-        VBFiles.writeText(fp, 'set srcFile=%~2', '\n')
-        VBFiles.writeText(fp, 'set cppFile=%aTemp%\\sketch\\%srcFile%.cpp', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        ## VB2PY (CheckDirective) VB directive took path 1 on 1
-        # 01.12.20: Copy the file therefore all functions must have a forward definition
-        VBFiles.writeText(fp, 'copy "%srcFile%" "%cppFile%" /Y >nul:', '\n')
-        #           Advantage: Changes in the ino file don't require a rebuild
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'if exist "%aTemp%\\rebuildFailed.txt" (', '\n')
-        VBFiles.writeText(fp, '   echo Last rebuild failed ;-(', '\n')
-        VBFiles.writeText(fp, '   echo Press ENTER to rebuild everything', '\n')
-        # If the error is located in the .ino file Ctrl+C could be pressed here
-        VBFiles.writeText(fp, '   if ""%8""=="""" pause', '\n')
-        VBFiles.writeText(fp, '   goto :rebuild', '\n')
-        VBFiles.writeText(fp, '   )', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem if the pre-build files are not there we need to do a complete new build', '\n')
-        VBFiles.writeText(fp, 'if not exist "%cppFile%" (', '\n')
-        VBFiles.writeText(fp, '   echo CPP File "%cppFile%" does\'n exist, rebuild ...', '\n')
-        VBFiles.writeText(fp, '   goto :rebuild', '\n')
-        VBFiles.writeText(fp, '   )', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'if "%8"=="rebuild" (', '\n')
-        VBFiles.writeText(fp, '   echo Rebuild called from the command line', '\n')
-        VBFiles.writeText(fp, '   goto :rebuild', '\n')
-        VBFiles.writeText(fp, '   )', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'if "%8"=="flash" (', '\n')
-        VBFiles.writeText(fp, '   goto :download', '\n')
-        VBFiles.writeText(fp, '   )', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem now get date/time of both files to see if time is equal', '\n')
-        VBFiles.writeText(fp, 'FOR /F "tokens=* USEBACKQ" %%F IN (`forfiles /p "%atemp%\\sketch" /m "%srcFile%.cpp" /C "cmd /c echo @fdate @ftime"`) DO SET DATE1=%%F', '\n')
-        VBFiles.writeText(fp, 'FOR /F "tokens=* USEBACKQ" %%F IN (`forfiles /m "%srcFile%" /C "cmd /c echo @fdate @ftime"`) DO SET DATE2=%%F', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'echo %srcFile%.cpp has date %date1%', '\n')
-        VBFiles.writeText(fp, 'echo %srcFile% has date %date2%', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem if equal then srcfile isn\'t newer', '\n')
-        VBFiles.writeText(fp, 'IF "%DATE1%"=="%DATE2%" goto fastbuild', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem now get the newest file', '\n')
-        VBFiles.writeText(fp, 'rem to compare, both file must be in same directory', '\n')
-        VBFiles.writeText(fp, 'copy "%srcFile%" "%aTemp%\\sketch\\" >nul:', '\n')
-        VBFiles.writeText(fp, 'FOR /F %%i IN (\'DIR /B /O:D "%cppFile%" "%aTemp%\\sketch\\%srcFile%"\') DO SET NEWEST=%%i', '\n')
-        VBFiles.writeText(fp, 'del "%aTemp%\\sketch\\%srcFile%" >nul:', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'rem check which file is newer, if source is new we need to run a arduino build to recreate the .ino.cpp file', '\n')
-        VBFiles.writeText(fp, 'if "%NEWEST%"=="%srcFile%" (', '\n')
-        VBFiles.writeText(fp, '   echo New file detected "%NEWEST%", rebuild...', '\n')
-        VBFiles.writeText(fp, '   goto :rebuild', '\n')
-        VBFiles.writeText(fp, '   ) ', '\n')
-        VBFiles.writeText(fp, 'ECHO Newer file is %NEWEST%', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'goto :fastbuild', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':getDirectory <resultVar> <pathVar>', '\n')
-        VBFiles.writeText(fp, '(', '\n')
-        VBFiles.writeText(fp, '    set "%~1=%~d2%~p2"', '\n')
-        VBFiles.writeText(fp, '    goto :eof', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':getShortName <resultVar> <filename>', '\n')
-        VBFiles.writeText(fp, '(', '\n')
-        VBFiles.writeText(fp, '    set %~1=%~s2', '\n')
-        VBFiles.writeText(fp, '    goto :eof', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':fastbuild', '\n')
-        VBFiles.writeText(fp, 'echo Running fastbuild', '\n')
-        VBFiles.writeText(fp, 'call Fastbuild.cmd %8', '\n')
-        VBFiles.writeText(fp, 'if errorlevel 1 (', '\n')
-        # 28.11.20: Additional check from Jürgen
-        VBFiles.writeText(fp, '    rem use argument norebuild to avoid rebuild in this case of build error', '\n')
-        VBFiles.writeText(fp, '    set rebuild=1') 
-        VBFiles.writeText(fp, '    if ""%8""==""norebuild"" set rebuild=0') 
-        VBFiles.writeText(fp, '    if ""%8""==""additional"" set rebuild=0') 
-        VBFiles.writeText(fp, '') 
-        VBFiles.writeText(fp, '    if "%rebuild%"=="1" (', '\n')                            #in case the librarys have been changed
-        VBFiles.writeText(fp, '        rem in case that FastBuild.cmd returned errolevel 9 also a rebuild won\'t help', '\n')
-        VBFiles.writeText(fp, '        if not errorlevel 9 (', '\n')
-        VBFiles.writeText(fp, '            echo Fastbuild failed, trying a rebuild...', '\n')
-        VBFiles.writeText(fp, '            goto rebuild', '\n')
-        VBFiles.writeText(fp, '        )', '\n')
-        VBFiles.writeText(fp, '    )', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'goto download', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':rebuild', '\n')
-        VBFiles.writeText(fp, 'echo.', '\n')
-        VBFiles.writeText(fp, 'echo Running rebuild... Be patient, this will take up to 3 minutes ;-(((', '\n')
-        VBFiles.writeText(fp, 'echo.', '\n')
-        VBFiles.writeText(fp, 'if exist "%aTemp%" del "%aTemp%" /s/q >nul:', '\n')
-        VBFiles.writeText(fp, 'if exist "%aTemp%\\link.cmd" del "%aTemp%\\link.cmd"', '\n')
-        VBFiles.writeText(fp, 'echo %date% > "%aTemp%\\rebuildFailed.txt"', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'REM *** Call the arduino builder ***', '\n')
-        VBFiles.writeText(fp, 'call :write "%aHome%\\arduino-builder" -compile -logger=human ^', '\n')
-        VBFiles.writeText(fp, '     -hardware "%packages%" ^', '\n')
-        VBFiles.writeText(fp, '     -tools "%aHome%\\tools-builder" ^', '\n')
-        VBFiles.writeText(fp, '     -tools "%aHome%\\hardware\\tools\\avr" ^', '\n')
-        VBFiles.writeText(fp, '     -built-in-libraries "%aHome%\\libraries" -libraries "%LIB%" ^', '\n')
-        VBFiles.writeText(fp, '     -fqbn=%fqbn% -build-path "%aTemp%" ^', '\n')
-        VBFiles.writeText(fp, '     -warnings=default ^', '\n')
-        VBFiles.writeText(fp, '     -build-cache "%aCache%" ^', '\n')
-        VBFiles.writeText(fp, '     -prefs=build.warn_data_percentage=75 ^', '\n')
-        VBFiles.writeText(fp, '     -prefs=runtime.tools.avrdude.path="%aHome%\\hardware\\tools\\avr" ^', '\n')
-        VBFiles.writeText(fp, '     -prefs=runtime.tools.avr-gcc.path="%aHome%\\hardware\\tools\\avr" >"%aTemp%\\compile.cmd"', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'if exist AdditionalBuildOptions.txt (', '\n')
-        VBFiles.writeText(fp, '  for /F "delims=" %%i in (AdditionalBuildOptions.txt) do call :write %%i >>"%aTemp%\\compile.cmd"', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, 'call :write %srcFile% >>"%aTemp%\\compile.cmd"', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'call "%aTemp%\\compile.cmd"', '\n')
-        VBFiles.writeText(fp, 'if not errorlevel 1 (', '\n')
-        VBFiles.writeText(fp, '  if exist "%aTemp%\\rebuildFailed.txt" del "%aTemp%\\rebuildFailed.txt" >nul:', '\n')
-        VBFiles.writeText(fp, ')', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, ':download', '\n')
-        
-        if PG.global_controller.execute_upload:
-            VBFiles.writeText(fp, 'if "%8"=="noflash" goto :EOF', '\n')                         #12.02.22: Juergen
-        else:
-            VBFiles.writeText(fp, 'goto :EOF', '\n')                         #30.1.2025 Harold no flash 
-        VBFiles.writeText(fp, 'if not errorlevel 1 (', '\n')
-        VBFiles.writeText(fp, '   set uploadTo=%3', '\n')
-        VBFiles.writeText(fp, '   if not "%target%"=="" set uploadTo=%target%', '\n')
-        VBFiles.writeText(fp, '   echo Uploading to !uploadTo!', '\n')
-        VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, '   REM *** Flash program ***', '\n')
-        VBFiles.writeText(fp, '   if "!uploadTo:~0,3!"=="COM" (', '\n')
-        # 17.11.20: Added: 0x8000 ...
-        # 11.03.21: Added: 0xE000 and 0x1000
-        VBFiles.writeText(fp, '          "%packages%\\esp32\\tools\\esptool_py\\%ESP32_TOOL_VERSION%/esptool.exe" --chip esp32 --port \\\\.\\!uploadTo! --baud 921600 --before default_reset --after hard_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect ' + ' 0xE000  "%packages%\\esp32\\hardware\\esp32\\%ESP32_BOARD_VERSION%/tools/partitions/boot_app0.bin"' + ' 0x1000  "%packages%\\esp32\\hardware\\esp32\\%ESP32_BOARD_VERSION%/tools/sdk/bin/bootloader_qio_80m.bin"' + ' 0x10000 "%aTemp%\\%srcFile%.bin"' + ' 0x8000  "%aTemp%\\%srcFile%.partitions.bin"', '\n')
         VBFiles.writeText(fp, '   ) else (', '\n')
         VBFiles.writeText(fp, '          "%packages%\\esp32\\hardware\\esp32\\%ESP32_BOARD_VERSION%/tools/espota.exe" -i !uploadTo! -p 3232 --auth= -f "%aTemp%\\%srcFile%.bin"', '\n')
         VBFiles.writeText(fp, '          )', '\n')
@@ -2279,7 +1975,53 @@ def Get_New_Board_Type(FirmwareVer, DeviceSignature):
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: BuildOptions - ByRef 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignature - ByRef 
-def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
+def Begin_Upload_Log():  # v1.90
+    """Vor den Prüfschritten eines Hochladens das Log-Fenster leeren, damit es danach nicht mehr geleert werden muss und die Schritte stehen bleiben.
+    Nicht leeren: Setup übertragen hat das gerade getan (prepared_run, gilt für ein Hochladen), oder dasselbe Hochladen beginnt mit einem anderen Board neu."""
+    prepared = getattr(PG.dialog_parent, "prepared_run", None)
+    if PG.dialog_parent is not None:
+        PG.dialog_parent.prepared_run = None
+    if _Board_Restart_Running:
+        return
+    try:
+        page = PG.global_controller.getFramebyName("ARDUINOMonitorPage")
+        if prepared is None or prepared != getattr(page, "run_id", None):
+            page.delete_text_from_textwindow()
+    except Exception:                                      # noqa: BLE001  # eine Anzeige darf das Hochladen nicht verhindern
+        upload_logger.debug("Log-Fenster nicht geleert", exc_info=True)
+
+
+def _Check_Step(text, **values):  # v1.90
+    """Prüfschritt vor dem Hochladen als Zeile ins Log-Fenster schreiben (in der eingestellten Sprache, ohne Fenster nur ins Protokoll)"""
+    line = M42._t(text, **values)
+    try:
+        PG.global_controller.getFramebyName("ARDUINOMonitorPage").add_text_to_textwindow(line + "\n")
+    except Exception:                                      # noqa: BLE001  # eine Anzeige darf das Hochladen nicht verhindern
+        upload_logger.info(line)
+
+
+def Ask_Overwrite_Foreign_Device(ComPort):  # v1.89
+    """Vor dem Hochladen der LichtMaschine: antwortet am Anschluss (Nano oder Pico) ein anderes MobaLedLib-Gerät, das nicht schon in der Geräteauswahl bestätigt ist, entscheidet der Anwender.
+    Ergebnis: vbYes = anderes Gerät wählen, vbNo = überschreiben oder keine Rückfrage nötig, vbCancel = abbrechen (auch ohne Browser). Die Antwort gilt nur für dieses Hochladen."""
+    from headless.headless_firmware_identity import foreign_device
+    ComPort = F00.port_check_format(ComPort)  # Zelle oder Text
+    # found = foreign_device(ComPort, 'pico' if M02a.Get_BoardTyp() == M02.HT_PICO else 'nano')  # v1.90 (entfallen)
+    found = foreign_device(ComPort, 'pico' if M02a.Get_BoardTyp() == M02.HT_PICO else 'nano', report=_Check_Step)  # v1.90
+    if os.name == 'nt':  # der Treiber braucht nach dem Schließen einen Moment, bevor sich der Anschluss wieder öffnen lässt
+        time.sleep(M07.REOPEN_PAUSE_WIN)
+    if found == '':
+        return vbNo
+    from _web.forms.select_com_port import OTHER_TYPE_NAMES
+    from _web.web_i18n import tr
+    Msg = tr('An {port} ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib-Gerät: {name}.\n\nSoll das Programm dieses Geräts mit dem der LichtMaschine überschrieben werden?',
+             port=ComPort, name=OTHER_TYPE_NAMES.get(found, found))
+    answer = P01.MsgBoxLabelled(Msg, vbYesNoCancel + vbExclamation, tr('Anderes Gerät überschreiben?'), {vbYes: tr('Anderes Gerät wählen'), vbNo: tr('Überschreiben'), vbCancel: tr('Abbrechen')})
+    upload_logger.info('Rückfrage: an %s antwortet %s statt LICHTMASCHINE, Antwort %s', ComPort, found, {vbYes: 'anderes Gerät wählen', vbNo: 'überschreiben'}.get(answer, 'abbrechen'))
+    return answer if answer in (vbYes, vbNo) else vbCancel
+
+
+# def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False):  # v1.89 (entfallen)
+def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=False, AskForeign=False): # v1.89: AskForeign: vor dem Hochladen bei einem anderen Gerät nachfragen  # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
     
     Start_Baudrate = int()
 
@@ -2348,6 +2090,13 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
         #ComPort = P01.val(P01.Cells(M02.SH_VARS_ROW, ComPortColumn))
         #if ComPort > 255:                                                       # 03.03.22: Juergen avoid overrun error
         #    ComPort = 0
+        if AskForeign and PG.global_controller.execute_upload and ComPortColumn == M25.COMPort_COL and M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.89: vor dem Umstellen des Boards; den ESP32 prüft ensure_target
+            answer = Ask_Overwrite_Foreign_Device(ComPort)  # v1.89
+            if answer == vbYes:  # v1.89
+                M07.Force_Port_Dialog(ComPortColumn)  # v1.89: der Anwender wählt das Gerät im Dialog
+                continue  # v1.89
+            if answer == vbCancel:  # v1.89
+                return fn_return_value, BuildOptions, DeviceSignature  # v1.89
         CheckCOMPort_Txt = M07.Check_If_Port_is_Available_And_Get_Name(ComPort, M02a.Get_BoardTyp())  # v1.15: Board-Typ wie im Excel-Programm 3.5.0L3
         if not PG.global_controller.execute_upload:
             CheckCOMPort_Txt = "Test"        
@@ -2361,7 +2110,8 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                 # 17.04.21: Juergen
                 BaudRate = 921600
             else:
-                BaudRate = M07.Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignature, FirmwareVer)
+                # BaudRate = M07.Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignature, FirmwareVer)  # v1.90 (entfallen)
+                BaudRate = M07.Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignature, FirmwareVer, report=_Check_Step if AskForeign else None)  # v1.90: nur beim Hochladen, nicht in der Geräteauswahl
         if BaudRate <= 0 and PG.global_controller.execute_upload and M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.04
             # Pico eingestellt (nicht ESP32: viele ESP32-Platinen haben ebenfalls einen CH340), am Anschluss haengt aber ein Arduino Nano (zum Beispiel, weil das Board von einer frueheren Sitzung stehen blieb): Umstellen anbieten
             NanoText = M07.Find_Nano_Like_Device(ComPort)  # v1.04
@@ -2638,8 +2388,26 @@ class Build_Watch:  # v1.54
         return Output_Lines(''.join(self.parts))
 
 
+def Show_Download_Failed(Output, Device=''):  # v1.92
+    """Meldung, wenn PlatformIO eine Plattform oder ein Werkzeug nicht herunterladen konnte. Rückgabe True, wenn das der Fehler war"""  # v1.92
+    from headless import headless_certs  # v1.92
+    Lines = [Line for Line in _As_Lines(Output) if headless_certs.download_failed(Line)]  # v1.92
+    if not Lines or any(not headless_certs.download_failed(Line) for Line in Build_Error_Lines(Output)):      # der Compiler hat selbst Fehler gemeldet  # v1.92
+        return False  # v1.92
+    upload_logger.warning('PlatformIO konnte etwas nicht herunterladen: %s', Lines[0])  # v1.92
+    Tail = M09.Get_Language_Str('Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.')  # v1.92
+    if Device != '':  # v1.92
+        Tail = Replace(Tail, 'die LichtMaschine', Device)  # v1.92
+    P01.MsgBox(M09.Get_Language_Str('PlatformIO konnte ein Paket nicht herunterladen.') + vbCr + vbCr +  # v1.92
+               M09.Get_Language_Str('Bitte die Internetverbindung prüfen und es noch einmal versuchen. In einem Firmennetz oder mit einem Virenscanner, der den Internetverkehr prüft, kann auch der Proxy oder ein Zertifikat die Ursache sein.') + vbCr + vbCr +  # v1.92
+               Tail, vbCritical, M09.Get_Language_Str('Herunterladen fehlgeschlagen'))  # v1.92
+    return True  # v1.92
+
+
 # def Show_Build_Failed(Output):  # v1.50  # v1.62 (entfallen)
 def Show_Build_Failed(Output, Device=''):  # v1.62: Device: Gerät mit Artikel (zum Beispiel 'der Sicherungsverteiler PRO') statt 'die LichtMaschine'
+    if Show_Download_Failed(Output, Device):  # v1.92
+        return  # v1.92
     # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
     Errors = Build_Error_Lines(Output)  # v1.50
     Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
@@ -2707,6 +2475,18 @@ def Other_ESP32_Ports(Port):  # v1.60
         return []  # v1.60
 
 
+def Possible_ESP32_Ports(Port):  # v1.84
+    # Anschluesse (ohne Port), an denen nach dem USB-Chip auch ein ESP32 haengen kann (CH340, CH341, FTDI), die aber nicht als ESP32 gelten. Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste
+    try:
+        import proggen.M07_COM_Port as M07  # lokal wegen des Kreisimports
+        from headless import headless_ports as HP  # v1.84
+        return [str(cp.device) for cp in HP.list_ports()
+                if str(cp.device).upper() != str(Port).upper() and M07.Port_Could_Be(cp, 'ESP32') and Device_Type_Of_Port(str(cp.device)) != 'ESP32']
+    except Exception:                                      # noqa: BLE001
+        upload_logger.debug('Moegliche ESP32-Anschluesse nicht ermittelt', exc_info=True)
+        return []
+
+
 def ESP32_Connect_Hints(Output):  # v1.60
     # Zusaetzliche Hinweise der Meldung 'Hochladen fehlgeschlagen', wenn kein ESP32 geantwortet hat, sonst ''  # v1.60
     if not ESP32_Connect_Failed(Output):  # v1.60
@@ -2717,7 +2497,14 @@ def ESP32_Connect_Hints(Output):  # v1.60
     if Others:  # v1.60
         Hints += Replace(Replace(M09.Get_Language_Str('- Am Anschluss #1# hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: #2#. Ist das die LichtMaschine, bitte diesen Anschluss im Blatt wählen.'), '#1#', Port), '#2#', ', '.join(Others)) + vbCr  # v1.60
         upload_logger.warning('Am Anschluss %s hat kein ESP32 geantwortet, weitere ESP32-Anschluesse: %s', Port, ', '.join(Others))  # v1.60
+    Maybe = Possible_ESP32_Ports(Port) if Port != '' else []  # v1.84
+    if Maybe:  # v1.84
+        Hints += Replace(M09.Get_Language_Str('- Auch möglich ist ein ESP32 an: #1# (der USB-Chip dort sitzt auf Nano- und auf ESP32-Platinen, nicht bestätigt).'), '#1#', ', '.join(Maybe)) + vbCr  # v1.84
+        upload_logger.warning('Moeglicher ESP32 (nicht bestaetigt) an: %s', ', '.join(Maybe))  # v1.84
     Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
+    from headless import headless_usb_detect as UD  # v1.84
+    if not UD.bridge_enabled():  # v1.84
+        Hints += M09.Get_Language_Str('- Hat die ESP32-Platine einen CH340- oder FTDI-Chip und bietet die Suche sie nicht an: in den ESP32-Geräteoptionen des Blattes „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ einschalten.') + vbCr  # v1.84
     return Hints  # v1.60
 
 
@@ -2767,6 +2554,8 @@ def Report_Failure(_lines, HexOnly=False, Right=False, Device=''):  # v1.79: ein
     if Upload_Cancelled():
         upload_logger.info('Kompilieren oder Hochladen vom Anwender abgebrochen')
         return
+    if Show_Download_Failed(_lines, Device):  # v1.92
+        return  # v1.92
     if Device == '' and Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
         upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
         P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
@@ -2874,6 +2663,7 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     if port == '' or InStr(port, 'IP:') > 0:  # v1.56: IP ist nicht pruefbar
         return True  # v1.56
     port = str(F00.port_check_format(port) or '').strip()  # v1.56
+    import proggen.M07_COM_Port as M07_  # v1.84: lokal wegen des Kreisimports
     found = Device_Type_Of_Port(port)  # v1.56
     if found == sheet_type:  # v1.56
         return True  # v1.56
@@ -2883,6 +2673,10 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
         return True  # v1.61
     if sheet_type == 'ESP32' and found == 'Nano':  # v1.56: USB-Seriell-Wandler (CH340, FTDI) gibt es auch auf ESP32-Platinen: Erkennung unsicher, nicht sperren (wie vor 6.45)
         return True  # v1.56
+    from headless import headless_ports as HP  # v1.84
+    cp_ = HP.find_port(port)  # v1.84
+    if found != '' and found != 'Servo' and cp_ is not None and M07_.Port_Could_Be(cp_, sheet_type):  # v1.84: der USB-Chip lässt das Gerät des Blatts zu (CH340, FTDI)
+        return True  # v1.84
     if found == '':  # v1.56: kein Geraet am Anschluss: die bisherige Meldung mit Suchen / Weiter / Abbrechen (wie in Check_If_Arduino_could_be_programmed_and_set_Board_type)
         Msg = Replace(Replace(M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.'), '#1#', port), '#2#', sheet_type)  # v1.56
         Title_ = Replace(M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen #2#'), '#2#', sheet_type)  # v1.56
@@ -3012,8 +2806,11 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     #P01.Unload(UserForm_Options) # already done
     F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), "#1#", GetArduName()) + vbCr + M30.FileNameExt(InoName), '...')
     
+    if not CreateFilesOnly:  # v1.90
+        Begin_Upload_Log()  # v1.90
     BoardBefore = M02a.Get_BoardTyp()  # v1.54: Typ der LichtMaschine, fuer den die Kopfdatei erzeugt wurde
-    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)
+    # Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)  # v1.89 (entfallen)
+    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly, AskForeign=True)  # v1.89
     if Fn_result == False:
         Stop_Compile_Time_Display()
         return fn_return_value
@@ -3032,16 +2829,23 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
         ComPort = F00.port_check_format(ComPort)
     
+    if not CreateFilesOnly and not Check_ComPort(ComPort):  # v1.91
+        Stop_Compile_Time_Display()  # v1.91
+        return False  # v1.91
     if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
             and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
         from headless.headless_firmware_identity import ensure_target  # v1.57
         try:  # v1.57
-            ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.57
+            _Check_Step('Das Gerät an {port} wird nach seinem Typ gefragt ...', port=ComPort)  # v1.90
+            # ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.90 (entfallen)
+            ensure_target(str(ComPort), 'LICHTMASCHINE', report=_Check_Step)  # v1.57  # v1.90
         except ValueError as error:  # v1.57
             from _web.web_i18n import tr  # v1.57
             P01.MsgBox(tr(str(error)), vbCritical)  # v1.57
             Stop_Compile_Time_Display()  # v1.57
             return False  # v1.57
+    if not CreateFilesOnly:  # v1.90
+        _Check_Step('Die Prüfung ist beendet, das Hochladen wird vorbereitet ...')  # v1.90
     ResFile = 'Start_Arduino_Result.txt'
     if ComPortColumn == M25.COMPort_COL:
         if M25.Page_ID == 'CAN':
@@ -3051,7 +2855,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         SetArduName("LED")
     else:
         Mode = 'Right'
-        SetArduName("Page_ID")
+        # SetArduName("Page_ID")  # v1.80 (entfallen)
+        SetArduName(M25.Page_ID)  # v1.80
     TextColor = vbWhite
     if M02a.Get_BoardTyp() == M02.HT_ESP32 or M02a.Get_BoardTyp() == M02.HT_PICO:
         if Mode == 'Right':
@@ -3119,6 +2924,7 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         P01.Unload(F00.StatusMsg_UserForm)
         P01.MsgBox(M09.Get_Language_Str('Fehler das Programm ') + InoName + M09.Get_Language_Str(' ist nicht vorhanden in: ') + vbCr + '  \'' + SrcDir + '\'', vbCritical, M09.Get_Language_Str('Fehler Ino-Programm nicht vorhanden'))
         M30.EndProg()
+        return False  # v1.80
     #*HL Failed = Not UpdateSimulatorIfNeeded(False, Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) = 2 Or Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) = 3)
     
     DynDone = False  # v1.25: nur die Konfiguration wurde uebertragen (ESP32/Pico, Option serial_cfg)
@@ -3138,6 +2944,10 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     if not Failed and not DynDone:  # v1.25
         # Change to the directory because the Arduino compiler doesn't like special characters like "ä" in the path
         SafeChDriveAndDir(SrcDir)
+        try:  # v1.91
+            os.remove(ResFile)  # Rest eines abgebrochenen Laufs, sonst gilt jedes Hochladen als gescheitert (Issue 534)  # v1.91
+        except OSError:  # v1.91
+            pass  # v1.91
         # 18.01.24: Jürgen
         if Use_Excel_Console():
             # 27.11.20 Juergen: use modal ShellExecute user form
@@ -3158,15 +2968,18 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
                         break  # v1.34
             PG.global_controller.disconnect()
             #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, PromptUser)
-            FastReason = M42.Fallback_Text()  # v1.43: nach einem Rueckfall vom schnellen Upload steht der Grund im Fenster: nicht leeren
+            # FastReason = M42.Fallback_Text()  # v1.90 (entfallen)
+            M42.Fallback_Text()  # v1.43: der Grund eines Rueckfalls steht schon im Fenster, hier nur abholen  # v1.90: geleert wird nur noch in Begin_Upload_Log
             if type(CommandStr) == str:
                 Title = StepTitle  # v1.12
                 if Title == '' and HexFile != '':                                              # fertige Datei: nichts wird kompiliert, es dauert nur Sekunden  # v1.12
                     Title = M09.Get_Language_Str('Hochladen gestartet. Die fertig übersetzte Datei wird hochgeladen (es wird nichts übersetzt).')  # v1.12
                 if Title != '':  # v1.12
-                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=(FastReason == ""))  # v1.43
+                    # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=(FastReason == ""))  # v1.90 (entfallen)
+                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=False)  # v1.43  # v1.90
                 else:  # v1.12
-                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=(FastReason == ""))  # v1.43
+                    # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=(FastReason == ""))  # v1.90 (entfallen)
+                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=False)  # v1.43  # v1.90
             else:
                 show_intro = True
                 for command in CommandStr:
@@ -3229,6 +3042,8 @@ def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPo
     """Ein eigenes Programm (PlatformIO-Projekt aus SourceDir und den erzeugten Dateien Generated) für einen Nano übersetzen und hochladen, ohne Blatt: Anschluss (ComPort) und Board (BuildOptions,
     '--board arduino:avr:nano:cpu=...') kommen vom Aufrufer, der sie mit der Geräteauswahl des Programm Generators bestimmt hat. Fenster Kompilieren und Hochladen und Fehlermeldungen sind dieselben wie
     beim Programm Generator (Create_PIO_*, start_ARDUINO_program_cmd, Failure_Stage, Show_Build_Failed, Show_Upload_Failed). Device: Name des Geräts mit Artikel für die Meldungen. Rückgabe True bei Erfolg."""  # v1.62
+    if not Check_ComPort(ComPort):  # v1.91
+        return False  # v1.91
     PG.global_controller.execute_upload = True  # v1.62
     CommandStr = Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions)  # v1.62
     if CommandStr == '':  # v1.62
@@ -3364,7 +3179,7 @@ def WriteGenButtonReleaseDefine(fp):
     GenOption = Integer()
     # 09.04.23: GEN BUTTON RELEASE HANDLING
     #--------------------------------------------------------------------
-    GenOption = M28.Get_Num_Config_Var('GEN_BUTTON_RELEASE_COM')
+    GenOption = M28.Get_Button_Release_Option()
     if GenOption < 2 or GenOption > 3:
         # legacy behavior, off or invalid value
         VBFiles.writeText(fp, '#define GEN_BUTTON_RELEASE_COM GEN_OFF', '\n')
@@ -3384,19 +3199,24 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
             _fn_return_value = False
             return _fn_return_value
     _select74 = M25.Page_ID
-    if (_select74 == 'DCC'):
-        InoName = M02.InoName_DCC
-    elif (_select74 == 'Selectrix'):
-        InoName = M02.InoName__SX
-    elif (_select74 == 'LNet'):
-        InoName = M02.InoName__LNET
-    elif (_select74 == 'CAN'):
+    # if (_select74 == 'DCC'):  # v1.85 (entfallen: Zuordnung in Right_Arduino_Ino)
+        # InoName = M02.InoName_DCC  # v1.85 (entfallen)
+    # elif (_select74 == 'Selectrix'):  # v1.85 (entfallen)
+        # InoName = M02.InoName__SX  # v1.85 (entfallen)
+    # elif (_select74 == 'LNet'):  # v1.85 (entfallen)
+        # InoName = M02.InoName__LNET  # v1.85 (entfallen)
+    # elif (_select74 == 'CAN'):  # v1.85 (entfallen)
+    InoName = Right_Arduino_Ino(_select74)  # v1.85
+    if InoName != '':  # v1.85
+        pass  # v1.85
+    elif (_select74 == 'CAN'):  # v1.85
         P01.MsgBox(M09.Get_Language_Str('Für die Steuerung per CAN Bus wird kein zweiter Arduino benötigt.' + vbCr + vbCr + 'Anstelle des rechen Arduinos muss ein CAN Modul (MCP2515) eingesteckt werden'), vbInformation, M09.Get_Language_Str('Kein Programm für rechten Arduino benötigt'))
         return fn_return_value
     else:
         P01.MsgBox('Interner Fehler: Undefined M25.Page_ID \'' + M25.Page_ID + '\' in Compile_and_Upload_Prog_to_Right_Arduino', vbCritical, 'Interner Fehler')
         Debug.Print('Compile_and_Upload_Prog_to_Right_Arduino: Interner Fehler: Undefined M25.Page_ID: ' + M25.Page_ID)
         M30.EndProg()
+        return fn_return_value  # v1.80
     SrcDir = GetWorkbookPath() + '/../examples/' + M30.FileName(InoName) + '/'
     if Dir(SrcDir + InoName) != '':
         Debug.Print('Programm aus lokalem Verzeichnis wird zum Upload verwendet: ' + SrcDir)
@@ -3411,9 +3231,10 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
     M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72: immer, auch bei einem Hinweis (*COM3) nach einem Abbruch
     # Force to show the new COM Port dialog
     if M28.Is_PlatformIO():                                                                # PlatformIO: die fertige .hex-Datei hochladen, die Quelldateien werden nicht uebersetzt  # v1.09
-        HexFile = Right_Arduino_Hex(InoName)  # v1.09
+        Variant = InoName.replace('.ino', M28.BUTTON_RELEASE_SUFFIX.get(M28.Get_Button_Release_Option(), '') + '.ino')  # nur der DCC Arduino hat Varianten
+        HexFile = Right_Arduino_Hex(Variant)  # v1.09
         if HexFile == '':  # v1.09
-            Show_Hex_Missing(InoName)  # v1.11
+            Show_Hex_Missing(Variant)  # v1.11
             return fn_return_value  # v1.09
         if Compile_and_Upload_Prog_to_Arduino(InoName, M25.COMPrtR_COL, M25.BUILDOpRCOL, os.path.dirname(HexFile) + '/', HexFile=HexFile):  # v1.09
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'  # v1.09
@@ -3432,11 +3253,18 @@ def Right_Arduino_Cable_Text(Protocol):  # v1.72
     from _web.web_i18n import tr
     return tr("Bitte zuerst das USB-Kabel an den rechten Arduino ({protokoll}) anschließen.", protokoll=Protocol)
 
-def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
+def Show_Arduino_Dialog(Caption, Title, Text, Picture, Buttons, Red_Hint, Focus_Button='Default_Button'):  # v1.85
+    # Hinweis mit Bild der Platine und bis zu drei Knöpfen (ohne Auswahl des Anschlusses). Ergebnis: Nummer des gedrückten Knopfs 1 bis 3, Schließen = 2
+    return F00.Select_COM_Port_UserForm.ShowDialog(Caption, Title, Text, Picture, Buttons, Focus_Button, False, Red_Hint, 0)[0]
+
+
+def Right_Arduino_Title():  # v1.85
+    return M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino'
+
+
+def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button, Text='', Buttons='I Installieren; A Abbrechen; J Ja', Red_Hint=''):  # v1.85: Text, Buttons, Red_Hint
     Other_Prog = String()
 
-    ComPortUnused = int()
-    
     #--------------------------------------------------------------------------------------
     # If the cell COMPrtR_COL is "COM?" the user is asked if the program for the
     # right arduino is already uploaded.
@@ -3445,12 +3273,17 @@ def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
         fn_return_value = False
         return fn_return_value
     Other_Prog = Replace(Trim(Replace(M02.Prog_for_Right_Ardu, M25.Page_ID + ' ', '')), ' ', ', ')
-    select_variable_ = F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog) + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID), 'DCC_Image', 'I Installieren; A Abbrechen; J Ja', Focus_Button, False, Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID), ComPortUnused)
-    if (select_variable_[0] == 1):
+    if Text == '':  # v1.85: ohne eigenen Text die bisherige Frage
+        Text = Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog)  # v1.85
+        Text = Text + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID)  # v1.87
+        Red_Hint = Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID)  # v1.85
+    select_variable_ = Show_Arduino_Dialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), Right_Arduino_Title(), Text, 'DCC_Image', Buttons, Red_Hint, Focus_Button)  # v1.85
+    if (select_variable_ == 1):
         fn_return_value = True
-    elif (select_variable_[0] == 2):
+    elif (select_variable_ == 2):
         M30.EndProg()
-    elif (select_variable_[0] == 3):
+        fn_return_value = None  # Abbrechen: nicht hochladen, nicht als installiert merken  # v1.80
+    elif (select_variable_ == 3):
         fn_return_value = False
     return fn_return_value
 
@@ -3458,7 +3291,7 @@ def Display_Connect_to_Left_Arduino():
     #------------------------------------------------------------
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
-    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.72: ShowDialog liefert (Knopf, Anschluss)
+    if 3 == Show_Arduino_Dialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), M09.Get_Language_Str('Umstecken zum Linken Arduino')):  # v1.86: ShowDialog liefert (Knopf, Anschluss)
         fn_return_value = True
     return fn_return_value
 
@@ -3471,7 +3304,11 @@ def Upload_the_Right_Arduino_Prog_if_needed():
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
     if M25.Page_ID != 'CAN' and P01.Cells(M02.SH_VARS_ROW, M25.R_UPLOD_COL) != 'R OK' and M06.Ext_AddrTxt_Used():
-        if Ask_To_Upload_the_Right_Arduino_Prog('Default_Button'):
+        # if Ask_To_Upload_the_Right_Arduino_Prog('Default_Button'):  # v1.80 (entfallen)
+        answer = Ask_To_Upload_the_Right_Arduino_Prog('Default_Button')  # v1.80
+        if answer is None:  # v1.80
+            return fn_return_value  # v1.80
+        if answer:  # v1.80
             # M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72 (entfallen: macht Compile_and_Upload_Prog_to_Right_Arduino)
             if Compile_and_Upload_Prog_to_Right_Arduino() == False:
                 return fn_return_value
@@ -3487,6 +3324,78 @@ def Upload_the_Right_Arduino_Prog_if_needed():
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'
     fn_return_value = True
     return fn_return_value
+
+def Sheet_Uses_Right_Arduino():  # v1.85
+    # Hat eine aktive Zeile des Blatts eine Adresse (DCC, LNet) oder einen Selectrix Kanal? Ext_AddrTxt_Used gilt erst nach dem Erzeugen der Kopfdatei.
+    for r in vbForRange(M02.FirstDat_Row, M30.LastUsedRow()):
+        if str(P01.Cells(r, M02.Enable_Col)).strip() != '' and M25.Address_starts_with_a_Number(r):
+            return True
+    return False
+
+
+def Right_Arduino_Problem(Found):  # v1.85
+    # Ergebnis der Abfrage (headless_right_arduino.Found) für das aktive Blatt bewerten: (Schlüssel, Text für den Anwender) oder None, wenn nichts zu tun ist.
+    # Kommt keine Antwort, gilt das nur als Problem, wenn das Blatt Adressen benutzt: ohne sie braucht die Anlage keinen rechten Arduino.
+    import headless.headless_right_arduino as RA
+    from _web.web_i18n import tr
+    M25.Make_sure_that_Col_Variables_match()
+    Page = str(M25.Page_ID)
+    InoName = Right_Arduino_Ino(Page)
+    if InoName == '' or not M30.Get_Current_Platform_Bool('NeedLedArduino') or not M28.Is_PlatformIO():    # mit der ARDUINO IDE wird die Quelldatei der installierten Bibliothek übersetzt: ihre Version ist nicht bekannt
+        return None
+    Expected = RA.hex_version(Right_Arduino_Hex(InoName))
+    if Expected is None:
+        return None
+    if Found.state == RA.VERSION:
+        Mode = RA.RELEASE_MODES.get(M28.Get_Button_Release_Option(), '')     # '' bei Selectrix und LNet
+        Rating = RA.rate(Found, Expected, Mode)
+        if Rating == RA.OK:
+            return None
+        if Rating == RA.WRONG_MODE:
+            Installed = tr(RA.MODE_NAMES[Found.mode]) if Found.mode else tr('unbekannt')
+            return (Found.text + ' ' + Found.mode + ' -> ' + Mode,
+                    tr('Der DCC Arduino erzeugt „Taste losgelassen“ anders als eingestellt: installiert ist „{alt}“, eingestellt ist „{neu}“.', alt=Installed, neu=tr(RA.MODE_NAMES[Mode])))
+        if Rating == RA.WRONG_TYPE:
+            Text = tr('Auf dem rechten Arduino ist das Programm für {gefunden} installiert, das Blatt ist aber für {blatt}.', gefunden=RA.page_of(Found.type), blatt=Page)
+        else:
+            Text = tr('Das Programm des rechten Arduino ({blatt}) ist veraltet: installiert ist Version {alt}, aktuell ist {neu}.', blatt=Page, alt=Found.version, neu=Expected.version)
+    elif not Sheet_Uses_Right_Arduino():
+        return None
+    elif Found.state == RA.LED_OLD:
+        return RA.LED_OLD, tr('Die Version des rechten Arduino kann noch nicht geprüft werden. Dazu bitte einmal das Programm der LichtMaschine neu übertragen.')
+    else:
+        Text = tr('Der rechte Arduino ({blatt}) meldet keine Version. Wahrscheinlich ist sein Programm veraltet, aktuell ist Version {neu}.', blatt=Page, neu=Expected.version)
+    return (Found.text or Found.state) + ' -> ' + Expected.text, Text
+
+
+def Connect_and_Upload_Prog_to_Right_Arduino():  # v1.85
+    # Erst der Hinweis, das USB-Kabel an den rechten Arduino zu stecken (mit Bild), dann Geräteauswahl und Hochladen. True = hochgeladen
+    M25.Make_sure_that_Col_Variables_match()
+    from _web.web_i18n import tr
+    Text = Right_Arduino_Cable_Text(M25.Page_ID)
+    if Show_Arduino_Dialog(Right_Arduino_Title(), Right_Arduino_Title(), Text, 'DCC_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), tr('Bitte den rechten Arduino aktualisieren')) != 3:
+        return False
+    return Compile_and_Upload_Prog_to_Right_Arduino()
+
+
+def Offer_Right_Arduino_Update(Text):  # v1.85
+    # Den Anwender auffordern, das Programm des rechten Arduino zu aktualisieren. 'ok' (hochgeladen, die LichtMaschine kann folgen), 'uploaded' (hochgeladen, Umstecken abgebrochen), 'failed' (Hochladen abgebrochen oder fehlgeschlagen) 'ignored' oder 'not_needed' (das Blatt braucht keinen rechten Arduino)
+    from _web.web_i18n import tr
+    if not M30.Get_Current_Platform_Bool('NeedLedArduino'):                                                  # es wird nicht gefragt: das ist kein 'Ignorieren'  # v1.88
+        return 'not_needed'
+    Text = Text + '\n\n' + tr('Installieren: Das aktuelle Programm wird auf den rechten Arduino geladen. Dazu muss er per USB angeschlossen sein.') + ' ' + tr('Danach wird das Programm der LichtMaschine neu übertragen (wie „Setup übertragen“).') + '\n' + tr('Ignorieren: Alles bleibt, wie es ist. Die Frage kommt erst wieder, wenn sich an den Versionen etwas ändert.')
+    Buttons = 'I ' + tr('Installieren') + '; ; G ' + tr('Ignorieren')
+    if not Ask_To_Upload_the_Right_Arduino_Prog('Default_Button', Text=Text, Buttons=Buttons, Red_Hint=tr('Bitte den rechten Arduino aktualisieren')):
+        return 'ignored'
+    if not Connect_and_Upload_Prog_to_Right_Arduino():
+        return 'failed'
+    Left, Right = (F00.port_check_format(P01.Cells(M02.SH_VARS_ROW, Col)) for Col in (M25.COMPort_COL, M25.COMPrtR_COL))
+    from headless import headless_ports as HP
+    if str(Left).upper() == str(Right).upper() or not HP.is_present(Left):                                  # nur ein USB-Kabel: wieder an die LichtMaschine stecken
+        if not Display_Connect_to_Left_Arduino():
+            return 'uploaded'
+    return 'ok'
+
 
 def Create_InstalLib_Cmd_file(LibNames=""):
     ResultName = String()
@@ -3602,10 +3511,6 @@ def Check_Required_Libs():
     P01.MsgBox(M09.Get_Language_Str('Fehler: Das Arduino Bibliotheksverzeichnis wurde nicht gefunden:') + vbCr + '  \'' + LibDir + '\'', vbCritical, M09.Get_Language_Str('Fehler Bibliotheksverzeichnis nicht vorhanden'))
     M30.EndProg()
     return fn_return_value
-
-def Test_Check_Required_Libs():
-    #UT-----------------------------------
-    Debug.Print('Check_Required_Libs: ' + Check_Required_Libs())
 
 def Check_Required_Libs_and_Install_missing():
     Debug.Print("Check_Required_Libs_and_Install_missing")

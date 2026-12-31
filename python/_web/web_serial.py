@@ -1,12 +1,25 @@
-# Datei-Version: 1.55 (2026-12-27) - web_serial.py
+# Datei-Version: 1.68 (2026-12-30) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.55
-# Last Update:    2026-12-27
+# Version:        1.68
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.68  2026-12-30  Issue 531: Abriss auch beim Senden erkennen und danach selbst neu verbinden, während des Hochladens nicht von selbst verbinden. Zeilen mit '# v1.68'
+#   1.67  2026-12-30  Der Neustart über ~MLLRESET prüft die laufende Konfigurationsübertragung nicht mehr selbst, die Prüfung in reset_device gilt für alle Geräte. Zeilen mit '# v1.67'
+#   1.66  2026-12-29  Issue 500: eigene Meldung beim Verbinden, wenn das Gerät unter Windows einen Fehler meldet (bisher: von einem anderen Programm benutzt). Zeilen mit '# v1.66'
+#   1.65  2026-12-29  Issue 531: Reset über DTR/RTS (Nano, ESP32) wird während einer Konfigurationsübertragung abgelehnt, wie beim Pico schon (ein Reset mitten in der Übertragung startet das Gerät neu). Zeilen mit '# v1.65'
+#   1.64  2026-12-29  Issue 531: connect_monitor gibt den Anschluss bei einem Fehlschlag unter der Verbindungssperre frei (vorher danach, ein parallel geöffneter Anschluss blieb verwaist). Zeilen mit '# v1.64'
+#   1.63  2026-12-29  Issue 531: die automatische Neuverbindung setzt quiet nur noch unter der Verbindungssperre (vorher ohne Sperre, konnte einen Dialog des Anwenders stummschalten). Zeilen mit '# v1.63'
+#   1.62  2026-12-29  Issue 531: connect_if_not_connected prüft unter der Verbindungssperre, verbindet aber außerhalb davon; Fehlermeldungen und Geräteauswahl halten die Sperre nicht mehr. Zeilen mit '# v1.62'
+#   1.61  2026-12-29  Verbinden mit der LichtMaschine Pro unter Linux: startet das Gerät beim Öffnen neu, wartet das Verbinden bis zu 4 s auf die Startmeldung (vorher 2 s, der ESP32 braucht bis zu 2,5 s). Zeilen mit '# v1.61'
+#   1.60  2026-12-29  Issue 487: Rückmeldungen mit falscher Prüfsumme werden verworfen und die gelesenen Bytes neu ausgewertet, die ganze Nachricht hat eine Frist, nur 0xD0 beginnt eine Rückmeldung. Issue 330: eigene Meldung, wenn unter Linux das Recht auf den Anschluss fehlt. Zeilen mit '# v1.60'
+#   1.59  2026-12-26  Firmware-Version des rechten Arduino (DCC, Selectrix, LNet): einmal je Anschluss nach dem Verbinden abfragen (_query_right_arduino, send_break); nach einem Wechsel des Protokolls erneut, bei CAN nicht. Zeilen mit '# v1.59'
+#   1.58  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.57  2026-12-28  Issues 429 und 430: die letzte Nachricht vor dem Trennen geht nicht mehr verloren, Meldungen beim Verbinden halten die Verbindungssperre nicht mehr. Zeilen mit '# v1.57'
+#   1.56  2026-12-28  Issue 450: Meldung des Serial Monitors zu einem belegten Anschluss wird übersetzt. Zeilen mit '# v1.56'
 #   1.55  2026-12-27  Issue 334: Die Liste der schon mit esptool geprüften Anschlüsse liegt in headless_usb_detect und wird beim Abziehen geleert. Zeilen mit '# v1.55'
 #   1.36  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.33  2026-11-28  Version 5.61: Fehlermeldung beim Verbinden unterscheidet: keine Antwort / unlesbare Zeichen (anderes Programm oder falsche Baudrate); Knopfname Zum Arduino schicken; Hinweis Uno wie Nano (neu). Zeilen mit # v1.32
@@ -14,12 +27,6 @@
 #   1.35  2026-11-28  Version 5.84: send_to_ARDUINO_servo sendet wie der Excel-Dialog Servo Test (Excel 3.6.0, SendMLLCommandEx mit Pause 0): ganze Zeile ohne Pause je Zeichen, beim Nano zweimal und danach LED-Anzahl * 33 us + 1 ms, beim ESP32 und Pico einmal (servo_send_mode, Plattform-Parameter UseHardwareHandshake); vorher maxLEDcnt * 0,2 ms je Zeichen (Tester-Log: ESP32 mit 344 LEDs 1,4 s je Nachricht, minutenlanger Stau); neu clear_tx_queue. Zeilen mit '# v1.35'
 #   1.32  2026-11-27  port_type: Plattform nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (headless_usb_detect) statt fester Regeln. Zeilen mit '# v1.32'
 #   1.31  2026-11-27  cfg_lines: Zeilen mit ~MLLCFG oder ~MLLERR gehen waehrend einer Konfigurationsuebertragung (Setup uebertragen, schneller Weg) ueber die bestehende Verbindung an die Uebertragung statt in den Serial Monitor (headless_dyn_config.SharedLink). Zeilen mit '# v1.31'
-#   1.30  2026-11-27  Der schnelle Test auf den EFFECT Mode ist hart auf monitor_probe_ms begrenzt (eigener Thread, Schreib-Zeitlimit, kein flush): ein Geraet, das nicht oder nicht wie erwartet antwortet oder das Schreiben blockiert, haelt das Verbinden nicht auf. Zeilen mit '# v1.30'
-#   1.29  2026-11-27  Serial Monitor: zuerst ein schneller Test auf den EFFECT Mode (ein '#?' und hoechstens 250 ms warten, monitor_probe_ms); antwortet das Geraet mit LEDs_AutoProg, gilt die normale Verbindung (EFFECT Mode), sonst wird nur mitgelesen (DIRECT Mode). Zeilen mit '# v1.29'
-#   1.28  2026-11-27  Der Serial Monitor liest nur mit und zeigt deshalb 'Verbunden mit COMx - DIRECT Mode' (nicht EFFECT Mode). Zeilen mit '# v1.28'
-#   1.27  2026-11-27  Automatisch neu verbinden: nach einem Verbindungsverlust wartet ein Hintergrundthread, bis der Anschluss wieder in der Portliste steht, und verbindet dann ohne Dialoge wieder (Serial Monitor: mitlesen, sonst wie beim Autoconnect). Trennen durch den Anwender beendet das Warten. Zeilen mit '# v1.27'
-#   1.26  2026-11-27  lost_port: der verlorene Anschluss, damit die Statusanzeige Typ und Anschluss nennt (Verbindung verloren - Pro/COM3). Zeilen mit '# v1.26'
-#   1.25  2026-11-27  Verbindungsverlust (USB abgezogen): ein Lesefehler des Empfangsthreads schliesst die Verbindung auch bei einem seriellen Anschluss (vorher nur bei WLAN); Status 'Verbindung verloren' (rot) und eine Zeile im Serial Monitor. Zeilen mit '# v1.25'
 #   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
 #   1.38  2026-12-11  Version 6.21, Issue 129 (LM Pro haengt nach Trennen/Neu verbinden im Reset): vor dem Schliessen des Anschlusses werden DTR und RTS ausgeschaltet
 #                     (ausser beim Pico), damit kein Reset-Pegel am Geraet stehen bleibt (_close_serial)
@@ -49,14 +56,6 @@
 #                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
 #   1.46  2026-12-18  Jeder erfolgreich geöffnete USB-Anschluss wird als Einstellung serportname gemerkt (_remember_port; bei durchgefallener Prüfung in connect_silent wieder der alte Wert): sie stand nach einem Gerätewechsel noch auf dem früheren Anschluss. Zeilen mit '# v1.46'
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
-#   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
-#   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
-#   1.50  2026-12-25  Chip-Prüfung (verify_esp32_chip): zuerst wird die Firmware gefragt (~MLLINFO, M07_COM_Port_New.Query_ESP32_Chip), esptool setzt den Chip nur noch ohne Antwort zurück. Zeilen mit '# v1.50'
-#   1.51  2026-12-26  Reset des Pico im Seriellen Monitor: Befehl ~MLLRESET an die Firmware, ohne Antwort (ältere Firmware) Neustart über den Bootmodus mit einer reset.uf2 im RAM (headless_pico_reset). Danach wird neu verbunden. Zeilen mit '# v1.51'
-#   1.52  2026-12-26  Erkennung eines Anschlusses: Empfang beenden und Senden abwarten, dann schließen (release_for_detect). Vorher schloss die Erkennung den Port direkt, während Lese- und Sendethread darauf zugriffen. Issue 333: jedes Schließen (_close_serial, close_when_idle) wartet, bis kein Thread mehr liest oder schreibt; Beenden schließt über close_for_exit. Windows schrieb sonst in schon freigegebenen Speicher, Python stürzte ab. Zeilen mit '# v1.52'
-#   1.53  2026-12-26  Issue 328: Anschlussliste und Typ eines Anschlusses kommen aus headless_ports (list_ports, find_port, classify); leere Linux-Schnittstellen /dev/ttyS… erscheinen nicht mehr in den Listen. Zeilen mit '# v1.53'
-#   1.54  2026-12-26  Uno am USB (Treiber usbser): Windows brach das wartende read() des Empfangsthreads nicht ab, der Anschluss blieb seit 1.52 belegt („COM4 blockiert“ beim Hochladen und in der
-#                     Geräteauswahl). Unter Windows liest der Empfangsthread nur noch Bytes, die schon da sind (_read_byte, poll_read), und wartet nie im Treiber. Zeilen mit '# v1.54'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -95,10 +94,12 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
-                                       is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, RESET_ANSWER_TIMEOUT, TX_QUEUE_MAX, TxItem, board_key, boot_seen, resets_on_open, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+                                       is_value_text, lines_off, open_error_kind, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, windows_error_number, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 from headless import headless_ports as HP  # v1.53
 from headless import headless_usb_detect as _UD  # v1.55
+from headless import headless_right_arduino as RA  # v1.59
+from _web.web_shared_jobs import upload_running  # v1.68
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -312,8 +313,15 @@ def port_type(p) -> str:
 _CHIP_CHECKED = _UD.CHIP_CHECKED  # v1.55: Anschlüsse (groß), an denen esptool den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je eingestecktem Gerät
 
 
+def _sheet_wants_esp32() -> bool:  # v1.58
+    """Ist im Blatt ein ESP32 eingestellt?"""
+    import proggen.M02_Public as M02
+    import proggen.M02a_Public as M02a
+    return M02a.Get_BoardTyp() == M02.HT_ESP32
+
+
 def chip_check_needed(port) -> bool:  # v1.44
-    """Soll esptool den Chip prüfen, weil das Verbinden keine Info (Startmeldung) bekam? Nur bei einem Anschluss, den die Regeln als ESP32 erkennen, mit der Einstellung ESP32-S3 Unterstützung,
+    """Soll esptool den Chip prüfen, weil das Verbinden keine Info (Startmeldung) bekam? Nur bei einem Anschluss, den die Regeln als ESP32 erkennen (oder für möglich halten, wenn das Blatt einen ESP32 hat, v1.50), mit der Einstellung ESP32-S3 Unterstützung,
     nicht per WLAN, nicht am gesperrten USB-Stecker des ESP32-S3 (303A), nicht wenn der Chip schon bestätigt ist und höchstens einmal je Anschluss und Programmlauf."""  # v1.44
     key = str(port or "").strip().upper()  # v1.44
     if not key or key.startswith("IP:") or key in _CHIP_CHECKED:  # v1.44
@@ -322,15 +330,40 @@ def chip_check_needed(port) -> bool:  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
             return False  # v1.44
-        # from serial.tools import list_ports  # v1.44  # v1.53 (entfallen)
-        # for p in list_ports.comports(include_links=False):  # v1.44  # v1.53 (entfallen)
-            # if str(p.device).upper() == key:  # v1.44  # v1.53 (entfallen)
-                # return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.53 (entfallen)
         p = HP.find_port(key)  # v1.53
-        return p is not None and port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.53
+        if p is not None:  # v1.58
+            if port_type(p) != "ESP32":  # v1.58
+                return _sheet_wants_esp32() and port_type(p) in ("Nano/Uno", "") and "ESP32" in UD.possible_platforms(p)  # v1.58: CH340, FTDI: nur möglich, deshalb nur beim ESP32 im Blatt
+            return UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.58
     except Exception:                                      # noqa: BLE001  # v1.44
         logger.debug("Chip-Prüfung: Anschluss %s nicht beurteilt", port, exc_info=True)  # v1.44
     return False  # v1.44
+
+
+def port_check_window(dev, title, text="Der Anschluss #1# wird geprüft."):  # v1.58
+    """Modales Wartefenster während der Prüfung eines Anschlusses (ohne Knöpfe: bis dahin lässt sich nichts anderes wählen); title und text auf Deutsch, #1# = Anschluss"""
+    from _web import web_dialogs as WD  # v1.58
+    from _web.web_i18n import tr as _wtr  # v1.58
+    return WD.busy_window(_wtr(text).replace("#1#", str(dev)), _wtr(title))  # v1.58
+
+
+def _is_nano(dev) -> bool:  # v1.58
+    """Antwortet der Bootloader eines Nano? Nur dort gefragt, wo der USB-Chip auch einen Nano zulässt (CH340, FTDI). Geht schneller als esptool und ist eindeutig: ein ESP32 antwortet darauf nicht"""
+    try:  # v1.58
+        from headless import headless_usb_detect as UD  # v1.58
+        import proggen.M07_COM_Port_New as M07New  # v1.58
+        UD.set_verified_chip(dev, '')  # v1.58: inzwischen kann ein anderes Gerät dort stecken
+        p_ = HP.find_port(dev)  # v1.58
+        if p_ is None or "AM328" not in UD.possible_platforms(p_):  # v1.58
+            return False  # v1.52
+        board = M07New.Query_Nano_Bootloader(dev)  # v1.58
+    except Exception:                                      # noqa: BLE001  # v1.58: dann entscheidet esptool
+        logger.debug("Bootloader-Abfrage vor der Chip-Prüfung fehlgeschlagen", exc_info=True)  # v1.58
+        return False  # v1.52
+    if not board:  # v1.58
+        return False  # v1.52
+    logger.info("Chip-Prüfung an %s: der Bootloader eines Nano antwortet (%s), kein ESP32", dev, board)  # v1.58
+    return True  # v1.58
 
 
 def verify_esp32_chip(dev) -> bool:  # v1.44
@@ -338,25 +371,28 @@ def verify_esp32_chip(dev) -> bool:  # v1.44
     (headless_esp32_ota.detect_chip, setzt den Chip zurück). esptool läuft unter PORT_ACCESS_LOCK
     (kein gleichzeitiger Zugriff von Ident oder Verbinden: sonst 'Zugriff verweigert'). Der Anschluss darf nicht offen sein, der Aufrufer schließt ihn vorher. True, wenn der Chip bestätigt wurde."""  # v1.44
     _CHIP_CHECKED.add(str(dev or "").strip().upper())  # v1.44
-    try:  # v1.44
-        import proggen.M07_COM_Port_New as M07New  # v1.50: lokal wegen des Kreisimports
-        chip = M07New.Query_ESP32_Chip(dev)  # v1.50
-        if chip:  # v1.50
-            logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.50
-            return True  # v1.50
-        import serial_transport as _ST  # v1.44
-        from headless import headless_usb_detect as UD  # v1.44
-        from headless import headless_esp32_ota as OTA  # v1.44
-        import proggen.M28_Diverse as M28  # v1.44
-        import proggen.M08_ARDUINO as M08  # v1.44
-        pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.44
-        chip = _ST.locked_call(OTA.detect_chip, dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.44
-        logger.info("Chip-Prüfung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.44
-        UD.set_verified_chip(dev, chip)  # v1.44
-        return bool(chip)  # v1.44
-    except Exception:                                      # noqa: BLE001  # v1.44
-        logger.exception("Chip-Prüfung mit esptool fehlgeschlagen")  # v1.44
-        return False  # v1.44
+    with port_check_window(dev, "Der CPU Type wird geprüft ...", "Der Anschluss #1# wird geprüft. Das kann bis zu 30 Sekunden dauern."):  # v1.58
+        try:  # v1.44
+            import proggen.M07_COM_Port_New as M07New  # v1.58: lokal wegen des Kreisimports
+            chip = M07New.Query_ESP32_Chip(dev)  # v1.58
+            if chip:  # v1.58
+                logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.58
+                return True  # v1.58
+            if _is_nano(dev):  # v1.58
+                return False  # v1.52
+            import serial_transport as _ST  # v1.44
+            from headless import headless_usb_detect as UD  # v1.44
+            from headless import headless_esp32_ota as OTA  # v1.44
+            import proggen.M28_Diverse as M28  # v1.44
+            import proggen.M08_ARDUINO as M08  # v1.44
+            pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.44
+            chip = _ST.locked_call(OTA.detect_chip, dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.44
+            logger.info("Chip-Prüfung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.44
+            UD.set_verified_chip(dev, chip)  # v1.44
+            return bool(chip)  # v1.44
+        except Exception:                                      # noqa: BLE001  # v1.44
+            logger.exception("Chip-Prüfung mit esptool fehlgeschlagen")  # v1.44
+            return False  # v1.44
 
 
 def describe_port(p) -> str:
@@ -420,6 +456,71 @@ class SerialMixin:
         self._conn_lock = threading.RLock()
         self._write_lock = threading.RLock()  # v1.52: hält der Sendethread, solange er auf einen Anschluss schreibt
 
+    # ------------------------------------------------------------------ Rechter Arduino (DCC, Selectrix, LNet)  # v1.59
+    right_arduino = None  # v1.59: letztes Ergebnis (headless_right_arduino.Found) am offenen Anschluss, None = nicht abgefragt
+    _right_arduino_new = None  # v1.59: Ergebnis, das die Oberfläche noch nicht ausgewertet hat
+    right_arduino_wanted = None  # v1.59: Funktion ohne Argument: Braucht das Protokoll des Blatts einen rechten Arduino (nicht bei CAN)? None = immer abfragen
+    right_arduino_reconnect = None  # v1.59: danach wieder zu diesem Anschluss verbinden
+    right_arduino_recheck = False  # v1.59: Protokoll geändert, die Oberfläche soll neu abfragen lassen
+    _right_arduino_known = None  # v1.59: Anschluss -> Ergebnis: je Anschluss nur bei der ersten Verbindung abfragen
+
+    def send_break(self, duration=0.05, pause=0.05):  # v1.59
+        """Break senden (Leitung auf low): der rechte Arduino meldet darauf seine Version. Über die Sendewarteschlange, damit während des Breaks und der Antwort (pause) nichts anderes gesendet wird."""
+        port = self.arduino
+        if not port or isinstance(port, TcpPort):
+            return
+        self._ensure_tx_thread()
+        self.send_active = True
+        self._tx_queue.put(TxItem(port, "", after_pause=pause, break_time=duration))
+
+    def _query_right_arduino(self, port):  # v1.59
+        """Nach dem Verbinden mit einem Nano per USB: Version des rechten Arduino abfragen, je Anschluss nur bei der ersten Verbindung. Gibt die LichtMaschine die Meldung nicht weiter
+        (ältere Firmware), wird bei der nächsten Verbindung wieder gefragt (nach dem Hochladen kann sie es)."""
+        self.right_arduino = None
+        if connected_type_from_startmessage(getattr(self, "ARDUINO_startmessage", "")) != BOARD_NANO:
+            return
+        if self.right_arduino_wanted is not None and not self.right_arduino_wanted():
+            return
+        if self._right_arduino_known is None:
+            self._right_arduino_known = {}
+        key = str(port).upper()
+        found = self._right_arduino_known.get(key)
+        if found is None:
+            try:
+                found = RA.query(self)
+            except Exception:                             # noqa: BLE001  die Verbindung selbst ist in Ordnung
+                logger.warning("Version des rechten Arduino nicht abgefragt", exc_info=True)
+                return
+            if not self.is_connection_open():             # während der Abfrage getrennt: kein Ergebnis
+                return
+            logger.info("Rechter Arduino an der LichtMaschine %s: %s %s", port, found.state, found.text)
+            if found.state != RA.LED_OLD:
+                self._right_arduino_known[key] = found
+            self._right_arduino_new = found
+        self.right_arduino = found
+
+    def take_right_arduino(self):  # v1.59
+        """Neues Ergebnis der Abfrage, nur einmal (für die Oberfläche), sonst None"""
+        found, self._right_arduino_new = self._right_arduino_new, None
+        return found
+
+    def forget_right_arduino(self):  # v1.59
+        """Nach dem Hochladen zum rechten Arduino: bei der nächsten Verbindung neu abfragen"""
+        self._right_arduino_known = None
+        self.right_arduino = None  # nach dem Hochladen ist die alte Angabe falsch
+
+    def recheck_right_arduino(self, reconnect=None):  # v1.59
+        """Das Protokoll des Blatts wurde geändert: neu abfragen. Bei offener Verbindung veranlasst das die Oberfläche (query_right_arduino_again), sobald der Vorgang beendet ist."""
+        self.forget_right_arduino()
+        self.right_arduino_recheck = True
+        self.right_arduino_reconnect = reconnect  # Anschluss der LichtMaschine, wenn das Hochladen die Verbindung getrennt hat
+
+    def query_right_arduino_again(self):  # v1.59
+        """Über die offene Verbindung noch einmal abfragen; das Ergebnis holt take_right_arduino. Nicht im Thread der Oberfläche aufrufen."""
+        with self._conn_lock:
+            if self.is_connection_open() and not self.ARDUINO_IP:
+                self._query_right_arduino(self.ARDUINO_current_portname)
+
     # ------------------------------------------------------------------ Empfang
     def _on_rx_line(self, text: str):
         """Wie SerialMonitorPage.process_serial: Startmeldung des Arduinos auswerten."""
@@ -477,8 +578,41 @@ class SerialMixin:
             stop.wait(self.poll_interval)  # v1.54
         return b""  # v1.54
 
+    feedback_time = 0.5  # v1.60: Sekunden für eine ganze Rückmeldung (257 Bytes dauern mit 115200 Baud 22 ms)
+
+    def _read_feedback(self, port, stop, pending):  # v1.60
+        """Nach 0xD0: Länge, Daten und Prüfsumme lesen (Send_Inputs in LEDs_AutoProg.ino). Rückgabe: die Daten; None, wenn es keine gültige Nachricht ist: dann stehen alle gelesenen Bytes wieder in pending."""
+        end = time.monotonic() + self.feedback_time
+        raw = bytearray()
+        need = 1
+        try:
+            while len(raw) < need and not stop.is_set():
+                if pending:
+                    raw.append(pending.pop(0))
+                elif port.in_waiting > 0:
+                    raw.extend(port.read(1))
+                elif time.monotonic() >= end:
+                    break
+                else:
+                    stop.wait(0.002)
+                if len(raw) == 1 and need == 1:
+                    if raw[0] < 2:                        # mindestens ein Datenbyte und die Prüfsumme
+                        break
+                    need = raw[0] + 1
+        except Exception:                                 # noqa: BLE001  den Lesefehler meldet der nächste Aufruf in _reader_loop
+            logger.debug("Rückmeldung nicht lesbar", exc_info=True)
+        chk = 0xD0
+        for value in raw:
+            chk ^= value
+        if len(raw) == need and need > 1 and chk == 0xFF:
+            return bytes(raw[1:-1])
+        logger.debug("Ungültige Rückmeldung verworfen, %d Bytes werden neu ausgewertet: %s", len(raw), raw.hex())
+        pending[:0] = raw
+        return None
+
     def _reader_loop(self, port, stop: threading.Event):
-        """Wie SerialThread/ReadLine: liest Zeilen; Binaernachrichten (Byte >= 0xD0) werden zu JSON:{"RMBUS": ...}."""
+        """Wie SerialThread/ReadLine: liest Zeilen; Rückmeldungen (Beginn 0xD0) werden zu JSON:{"RMBUS": ...}."""
+        pending = bytearray()  # v1.60: gelesene Bytes einer ungültigen Rückmeldung
         if hasattr(port, "read_until") and not hasattr(port, "in_waiting"):
             return self._reader_loop_lines(port, stop)    # telnetlib.Telnet
         buf = bytearray()
@@ -486,7 +620,7 @@ class SerialMixin:
         while not stop.is_set() and port is not None and getattr(port, "is_open", False):
             try:
                 # data = port.read(1)  # v1.54 (entfallen)
-                data = self._read_byte(port, stop)  # v1.54
+                data = bytes((pending.pop(0),)) if pending else self._read_byte(port, stop)  # v1.54  # v1.60
             except Exception as ex:                       # noqa: BLE001
                 logger.info("Empfangsthread beendet: %s", ex)
                 if not stop.is_set() and self.arduino is port:  # v1.25: nicht selbst getrennt: die Verbindung ist weg (USB abgezogen, WLAN weg)
@@ -494,25 +628,12 @@ class SerialMixin:
                 break
             if not data:
                 continue
-            if data >= b"\xD0":
-                try:
-                    chk = int.from_bytes(data, "big")
-                    # length = int.from_bytes(port.read(1), "big")  # v1.54 (entfallen)
-                    length = int.from_bytes(self._read_byte(port, stop), "big")  # v1.54
-                    chk ^= length
-                    result = '{"RMBUS": "'
-                    for i in range(length):
-                        # b = port.read(1)  # v1.54 (entfallen)
-                        b = self._read_byte(port, stop)  # v1.54
-                        chk ^= int.from_bytes(b, "big")
-                        if i < length - 1:
-                            result += b.hex()
-                    result += '"}'
-                    if chk != 255:
-                        logger.debug("Pruefsummenfehler im Feedback: %s", result)
-                    self.queue.put("JSON:" + result)
-                except Exception:                         # noqa: BLE001
-                    logger.debug("Binaernachricht nicht lesbar", exc_info=True)
+            if data == b"\xD0":  # v1.60
+                values = self._read_feedback(port, stop, pending)
+                if values is not None:
+                    self.queue.put('JSON:{"RMBUS": "' + values.hex() + '"}')
+                continue
+            if data > b"\xD0":  # v1.60: Störbyte, kommt in keiner Meldung der Firmware vor
                 continue
             buf.extend(data)
             if data == b"\n":
@@ -530,10 +651,22 @@ class SerialMixin:
                     self.queue.put(text)
         logger.info("Empfangsthread beendet")
 
+    _lost_port_object = None                                              # Anschluss, dessen Verlust schon gemeldet ist  # v1.68
+    _lost_lock = threading.Lock()  # v1.68
+
+    def _lost_while_sending(self, port):  # v1.68
+        """Gehört der Schreibfehler zur stehenden Verbindung? Nicht beim Verbinden (das meldet seine Fehler selbst) und nicht beim Schließen"""  # v1.68
+        return port is not None and port is self.arduino and not self.connecting and port is not self._closing_port  # v1.68
+
     def _connection_lost(self, port):  # v1.25
         """Der Empfangsthread bekam einen Lesefehler, ohne dass getrennt wurde: Verbindung schliessen, Status und Zeile im Serial Monitor."""
+        with self._lost_lock:                                             # Empfangs- und Sendethread können den Abriss zugleich bemerken  # v1.68
+            if self._lost_port_object is port:  # v1.68
+                return  # v1.68
+            self._lost_port_object = port  # v1.68
         name = str(getattr(self, "ARDUINO_current_portname", "") or getattr(port, "portstr", "") or getattr(port, "port", "") or "")
-        logger.warning("Verbindung zu %s verloren (Lesefehler)", name)
+        # logger.warning("Verbindung zu %s verloren (Lesefehler)", name)  # v1.68 (entfallen)
+        logger.warning("Verbindung zu %s verloren (Fehler beim Lesen oder Schreiben)", name)  # v1.68
         self.lost_port = name  # v1.26
         monitor = bool(getattr(self, "monitor_connected", False))  # v1.27
         self.close_arduino_connection_after_write_error(expected_port=port)
@@ -573,20 +706,23 @@ class SerialMixin:
             time.sleep(self.reconnect_interval)
             if getattr(self, "lost_port", "") != port or self.is_connection_open():
                 return                                             # getrennt oder schon neu verbunden
+            if upload_running():                                       # das Hochladen braucht den Anschluss, danach geht es weiter  # v1.68
+                continue  # v1.68
             if not self._port_present(port):
                 continue
             time.sleep(self.reconnect_settle)
             if getattr(self, "lost_port", "") != port or self.is_connection_open():
                 return
             logger.info("Anschluss %s ist wieder da: verbinde neu", port)
-            self.quiet = True                                      # keine Dialoge im Hintergrund
-            try:
-                ok = self.connect_monitor(port) if monitor else self.connect_silent(port=port)
-            except Exception:                                      # noqa: BLE001
-                logger.warning("Automatische Neuverbindung zu %s fehlgeschlagen", port, exc_info=True)
-                ok = False
-            finally:
-                self.quiet = False
+            with self._conn_lock:                                  # v1.62: quiet ist gemeinsamer Zustand (wie in connect_silent), nur unter der Verbindungssperre setzen
+                self.quiet = True                                  # keine Dialoge im Hintergrund  # v1.62
+                try:
+                    ok = self.connect_monitor(port) if monitor else self.connect_silent(port=port)
+                except Exception:                                  # noqa: BLE001
+                    logger.warning("Automatische Neuverbindung zu %s fehlgeschlagen", port, exc_info=True)
+                    ok = False
+                finally:
+                    self.quiet = False                             # v1.62
             if ok:
                 self.lost_port = ""
                 logger.info("Neu verbunden mit %s", port)
@@ -642,12 +778,30 @@ class SerialMixin:
             ensure_fine_timer()  # v1.40: Windows mit Python 3.10: 1 ms Zeitgeberauflösung für die Pause je Zeichen
             self._tx_thread.start()
 
+    _tx_writing = False  # True von der Entnahme aus der Warteschlange bis zum Ende des Schreibens  # v1.57
+
+    def _take_tx_item(self):  # v1.57
+        """Wie _tx_queue.get(), merkt aber unter derselben Sperre, dass die Nachricht noch zu schreiben ist. Sonst sieht _wait_sent zwischen Entnahme und
+        Schreiben eine leere Warteschlange, und die letzte Nachricht vor dem Trennen entfällt (Issue 429)."""  # v1.57
+        q = self._tx_queue  # v1.57
+        with q.not_empty:  # v1.57
+            while not q.queue:  # v1.57
+                q.not_empty.wait()  # v1.57
+            self._tx_writing = True  # v1.57
+            return q.queue.popleft()  # v1.57
+
+    def _tx_pending(self) -> bool:  # v1.57
+        with self._tx_queue.mutex:  # v1.57
+            return bool(self._tx_queue.queue) or self._tx_writing  # v1.57
+
     def _tx_loop(self):
         """Sendet die Nachrichten der Warteschlange wie Excel 3.6.0 (serial_transport.write_item): Beim Nano Zeichen fuer Zeichen mit 5 ms Pause, denn waehrend die LEDs
         aktualisiert werden, sperrt der Arduino die Interrupts und es darf hoechstens ein Byte ankommen; beim ESP32 und Pico die ganze Zeile."""  # v1.40
         while True:  # v1.40: ein Sendeschritt je Nachricht in serial_transport.write_item (wie Excel DoTransactMLLCommand)
-            item = self._tx_queue.get()  # v1.40
+            # item = self._tx_queue.get()  # v1.40  # v1.57 (entfallen)
+            item = self._take_tx_item()  # v1.57
             if item is None:  # v1.40
+                self._tx_writing = False  # v1.57
                 return  # v1.40
             self.send_active = True  # v1.40
             try:  # v1.40
@@ -659,8 +813,13 @@ class SerialMixin:
                 logger.info("Schreibfehler zum Arduino: %s", ex)  # v1.40
                 self.send_error = True  # v1.40
                 self._write_failed_port = item.port  # v1.52: ein laufender Verbindungsaufbau bricht damit selbst ab
-                self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40
+                # self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40  # v1.68 (entfallen)
+                if self._lost_while_sending(item.port):                   # die Verbindung ist weg: wie beim Lesefehler melden und neu verbinden (Issue 531, 2.3)  # v1.68
+                    self._connection_lost(item.port)  # v1.68
+                else:  # v1.68
+                    self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.68
             finally:  # v1.40
+                self._tx_writing = False  # v1.57
                 if self._tx_queue.empty():  # v1.40
                     self.send_active = False  # v1.40
 
@@ -723,7 +882,8 @@ class SerialMixin:
 
     def tx_idle(self):  # v1.02
         """Ist nichts mehr zu senden (Warteschlange leer, kein Senden aktiv)? Die Seite Servo Test schickt das Keep-Alive nur dann."""  # v1.02
-        return self._tx_queue.empty() and not self.send_active  # v1.02
+        # return self._tx_queue.empty() and not self.send_active  # v1.02  # v1.57 (entfallen)
+        return not self._tx_pending() and not self.send_active  # v1.02  # v1.57
 
     def send_to_ARDUINO_init_buffer(self, immediatly=False):
         while not self._tx_queue.empty():
@@ -736,7 +896,8 @@ class SerialMixin:
 
     def _wait_sent(self, timeout=3.0):
         end = time.time() + timeout
-        while (not self._tx_queue.empty() or self.send_active) and time.time() < end:
+        # while (not self._tx_queue.empty() or self.send_active) and time.time() < end:  # v1.57 (entfallen)
+        while (self._tx_pending() or self.send_active) and time.time() < end:  # v1.57
             time.sleep(0.01)
 
     # ------------------------------------------------------------------ Meldungen
@@ -1025,7 +1186,11 @@ class SerialMixin:
         with self._conn_lock:  # v1.20: ein laufender Verbindungsaufbau (self.arduino ist schon gesetzt, der Handshake laeuft noch) wird abgewartet, nicht mitbenutzt
             if self.is_connection_open():
                 return True
-            return self.connect(port=port, wlan=True)  # v1.10: auch mit Anschlussangabe (Testtasten) zuerst die eingetragene WLAN-Verbindung
+        if upload_running():                                               # DCC-Keyboard, Z21, Testtasten: dem Hochladen nicht den Anschluss wegnehmen (Issue 531, 2.7)  # v1.68
+            logger.info("Nicht verbunden: es wird gerade hochgeladen")  # v1.68
+            return False  # v1.68
+        # v1.62: connect() läuft außerhalb dieser Sperre. Seine Fehlermeldungen und die Geräteauswahl (Dialoge) warten sonst auf den Anwender, während die Sperre gehalten wird und andere Verbindungen blockiert sind
+        return self.connect(port=port, wlan=True)  # v1.10: auch mit Anschlussangabe (Testtasten) zuerst die eingetragene WLAN-Verbindung
 
     def _set_connect_status(self, text, fg="black"):
         text = tr(text)  # v1.05: feste Texte wie 'Nicht Verbunden' in der eingestellten Sprache (zusammengesetzte Texte sind schon uebersetzt oder bleiben)
@@ -1056,7 +1221,10 @@ class SerialMixin:
     wifi_target_provider = None  # v1.09: Funktion ohne Argument, liefert (Adresse, Passwort) der eingetragenen ESP32-WLAN-Verbindung des aktiven Blatts oder None (setzt webmobaledlib.py)
 
     def connect(self, port=None, wlan=None):
-        """wlan=None: ohne Anschlussangabe zuerst die eingetragene ESP32-WLAN-Verbindung versuchen, dann USB; wlan=False: nur USB."""  # v1.09
+        # """wlan=None: ohne Anschlussangabe zuerst die eingetragene ESP32-WLAN-Verbindung versuchen, dann USB; wlan=False: nur USB."""  # v1.09  # v1.57 (entfallen)
+        """wlan=None: ohne Anschlussangabe zuerst die eingetragene ESP32-WLAN-Verbindung versuchen, dann USB; wlan=False: nur USB.
+        Meldungen und Rückfragen kommen erst nach dem Freigeben der Sperre: Trennen und Neuverbinden warten nicht auf die Antwort (Issue 430)."""  # v1.09  # v1.57
+        dialogs = []  # v1.57
         with self._conn_lock:
             if (port is None or wlan) and wlan is not False and self.wifi_target_provider is not None:  # v1.09/v1.10
                 try:
@@ -1074,9 +1242,21 @@ class SerialMixin:
                     if self.connectIP(target[0], esp32_password=target[1]) and self.is_connection_open():
                         return True
                     logger.info("connect: WLAN %s nicht erreichbar, weiter mit USB", target[0])
-            return self._connect(port)
+            # return self._connect(port)  # v1.57 (entfallen)
+            result = self._connect(port, dialogs)  # v1.57
+        for show in dialogs:  # v1.57
+            result = show() is True  # v1.57
+        return result  # v1.57
 
-    def _connect(self, port=None):
+    # def _connect(self, port=None):  # v1.57 (entfallen)
+    def _connect(self, port=None, dialogs=None):  # v1.57
+        """dialogs: Liste für Meldungen, die der Aufrufer nach dem Freigeben der Sperre zeigt (None: gleich zeigen)"""  # v1.57
+        def later(show):  # v1.57
+            if dialogs is None:  # v1.57
+                return show() is True  # v1.57
+            dialogs.append(show)  # v1.57
+            return False  # v1.57
+
         if port is None and self.sheet_port_provider is not None:  # v1.14 (Issue 59): Anschluss des aktiven Blatts
             try:  # v1.14
                 port = self.sheet_port_provider() or None  # v1.14
@@ -1090,7 +1270,8 @@ class SerialMixin:
             port = "COM" + port                        # wie F00.port_check_format
         if self._s3_usb_blocked(port):  # v1.43: ESP32-S3 am USB-Stecker: gesperrt, der UART-Stecker gilt
             logger.info("Verbinden %s gesperrt: ESP32-S3 am USB-Stecker", port)  # v1.43
-            self._msg(tr("Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.").replace("#1#", port), tr("ESP32-S3: USB-Stecker"))  # v1.43 (beim stillen Verbinden nur ins Protokoll)
+            # self._msg(tr("Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.").replace("#1#", port), tr("ESP32-S3: USB-Stecker"))  # v1.43 (beim stillen Verbinden nur ins Protokoll)  # v1.57 (entfallen)
+            later(lambda: self._msg(tr("Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.").replace("#1#", port), tr("ESP32-S3: USB-Stecker")))  # v1.43 (beim stillen Verbinden nur ins Protokoll)  # v1.57
             return self._fail_connect()  # v1.43
         if port.startswith("IP:"):
             ok = self.connectIP(IPAdresse=port[3:])  # v1.20
@@ -1118,12 +1299,14 @@ class SerialMixin:
         if self.is_connection_open():
             self.disconnect()
         if port == "" or port.upper() == "NO DEVICE":
-            self._msg("Es ist kein Port ausgewählt.", "Verbinden")
+            # self._msg("Es ist kein Port ausgewählt.", "Verbinden")  # v1.57 (entfallen)
+            later(lambda: self._msg("Es ist kein Port ausgewählt.", "Verbinden"))  # v1.57
             return self._fail_connect()
         self._set_connect_status(tr('Versuch sich mit dem Gerät am Port ') + port + " zu verbinden ...", "red")  # v1.16: Gerät statt ARDUINO
         status, err = self._open_and_handshake(port)  # v1.20: Oeffnen und Handshake exklusiv (PORT_ACCESS_LOCK)
         if status == "ok":  # v1.20
             self._remember_port(port)  # v1.46
+            self._query_right_arduino(port)  # v1.59
             return True  # v1.20
         if status == "open_error":  # v1.20: Fehlerdialog AUSSERHALB der Sperre (der Dialog Geraeteauswahl braucht sie fuer seine Abfragen)
             macro = self.MacroDef.data.get("StartPage", {}) if getattr(self, "MacroDef", None) else {}
@@ -1135,22 +1318,34 @@ class SerialMixin:
                     logger.info("Stilles Verbinden: Anschluss %s nicht vorhanden, keine Geraeteauswahl", port)  # v1.34
                     return False  # v1.34
                 logger.info("Verbinden: Anschluss %s ist am Rechner nicht vorhanden, Geraeteauswahl ohne Rueckfrage", port)  # v1.34
-                answer = 6  # v1.34
-            else:  # v1.34: Anschluss vorhanden, aber nicht zu oeffnen (meist von einem anderen Programm belegt): Grund nennen, Ja/Nein
-                logger.info("Verbinden: Anschluss %s ist vorhanden, liess sich aber nicht oeffnen: %s", port, err)  # v1.34
-                text = text + "\n\n" + tr("Der Port ist vorhanden, lässt sich aber nicht öffnen. Wahrscheinlich benutzt ihn gerade ein anderes Programm (zum Beispiel ein Serial Monitor oder die ARDUINO IDE).")  # v1.34
-                answer = self._msg(text, title, 4 + 32)   # vbYesNo + vbQuestion  # v1.34
-                self._fail_connect()  # v1.34
-            if answer == 6:                               # Ja: anderen Port waehlen
-                try:
-                    import proggen.M07_COM_Port_New as M07New
-                    import proggen.M25_Columns as M25
-                    res, new_port = M07New.Show_USB_Port_Dialog(M25.COMPort_COL, " ")
-                    if res:
-                        return self._connect(new_port)
-                except Exception:                         # noqa: BLE001
-                    logger.info("Portauswahl nicht moeglich", exc_info=True)
-            return False
+                # answer = 6  # v1.34  # v1.57 (entfallen)
+            # else:  # v1.34: Anschluss vorhanden, aber nicht zu oeffnen (meist von einem anderen Programm belegt): Grund nennen, Ja/Nein  # v1.57 (entfallen)
+                # logger.info("Verbinden: Anschluss %s ist vorhanden, liess sich aber nicht oeffnen: %s", port, err)  # v1.34  # v1.57 (entfallen)
+                # text = text + "\n\n" + tr("Der Port ist vorhanden, lässt sich aber nicht öffnen. Wahrscheinlich benutzt ihn gerade ein anderes Programm (zum Beispiel ein Serial Monitor oder die ARDUINO IDE).")  # v1.34  # v1.57 (entfallen)
+                # answer = self._msg(text, title, 4 + 32)   # vbYesNo + vbQuestion  # v1.34  # v1.57 (entfallen)
+                # self._fail_connect()  # v1.34  # v1.57 (entfallen)
+            # if answer == 6:                               # Ja: anderen Port waehlen  # v1.57 (entfallen)
+                # try:  # v1.57 (entfallen)
+                    # import proggen.M07_COM_Port_New as M07New  # v1.57 (entfallen)
+                    # import proggen.M25_Columns as M25  # v1.57 (entfallen)
+                    # res, new_port = M07New.Show_USB_Port_Dialog(M25.COMPort_COL, " ")  # v1.57 (entfallen)
+                    # if res:  # v1.57 (entfallen)
+                        # return self._connect(new_port)  # v1.57 (entfallen)
+                # except Exception:                         # noqa: BLE001  # v1.57 (entfallen)
+                    # logger.info("Portauswahl nicht moeglich", exc_info=True)  # v1.57 (entfallen)
+            # return False  # v1.57 (entfallen)
+                return later(lambda: self._other_port())  # v1.57
+            # Anschluss vorhanden, aber nicht zu oeffnen (meist von einem anderen Programm belegt): Grund nennen, Ja/Nein  # v1.57
+            logger.info("Verbinden: Anschluss %s ist vorhanden, liess sich aber nicht oeffnen: %s", port, err)  # v1.34  # v1.57
+            kind = open_error_kind(err, port)  # v1.66
+            if kind == "rights":  # v1.60  # v1.66
+                text = text + "\n\n" + HP.rights_text(port)  # v1.60
+            elif kind == "device":  # v1.66
+                text = text + "\n\n" + HP.device_error_text(port, windows_error_number(err))  # v1.66
+            else:  # v1.60
+                text = text + "\n\n" + tr("Der Port ist vorhanden, lässt sich aber nicht öffnen. Wahrscheinlich benutzt ihn gerade ein anderes Programm (zum Beispiel ein Serial Monitor oder die ARDUINO IDE).")  # v1.34  # v1.57
+            self._fail_connect()  # v1.34  # v1.57
+            return later(lambda: self._msg(text, title, 4 + 32) == 6 and self._other_port())   # vbYesNo + vbQuestion, Ja: anderen Port waehlen  # v1.57
         if status == "dropped":  # v1.20
             return self._fail_connect()  # v1.20
         # status == "read_error"  # v1.20
@@ -1163,9 +1358,11 @@ class SerialMixin:
         _other = self._other_device_type(port)  # v1.45: die Geräteauswahl hat hier ein anderes MobaLedLib-Gerät erkannt (PicoServo-Tiny ...)
         if _other:  # v1.45
             logger.info("Verbinden %s: am Anschluss ist ein anderes MobaLedLib-Geraet (%s), keine LichtMaschine", port, _other)  # v1.45
-            self._msg(tr("Am Anschluss {port} ist ein anderes MobaLedLib-Gerät angeschlossen ({typ}), keine LichtMaschine. Auf ihm läuft eine eigene Firmware, zum Beispiel PicoServo-Tiny für Servos. Mit ihm kann sich das Studio nicht als LichtMaschine verbinden.", port=port, typ=_other) + "\n\n"  # v1.45
+            # self._msg(tr("Am Anschluss {port} ist ein anderes MobaLedLib-Gerät angeschlossen ({typ}), keine LichtMaschine. Auf ihm läuft eine eigene Firmware, zum Beispiel PicoServo-Tiny für Servos. Mit ihm kann sich das Studio nicht als LichtMaschine verbinden.", port=port, typ=_other) + "\n\n"  # v1.45  # v1.57 (entfallen)
+            later(lambda: self._msg(tr("Am Anschluss {port} ist ein anderes MobaLedLib-Gerät angeschlossen ({typ}), keine LichtMaschine. Auf ihm läuft eine eigene Firmware, zum Beispiel PicoServo-Tiny für Servos. Mit ihm kann sich das Studio nicht als LichtMaschine verbinden.", port=port, typ=_other) + "\n\n"  # v1.45  # v1.57
                       + tr("Soll das Gerät wieder als LichtMaschine arbeiten, das MobaLedLib-Programm mit dem Knopf 'Zum Arduino schicken' neu aufspielen. Findet das Hochladen den Pico nicht, den Pico mit gedrückter BOOTSEL-Taste anstecken."),  # v1.45
-                      tr("Keine LichtMaschine an diesem Anschluss"))  # v1.45
+                      # tr("Keine LichtMaschine an diesem Anschluss"))  # v1.45  # v1.57 (entfallen)
+                      tr("Keine LichtMaschine an diesem Anschluss")))  # v1.45  # v1.57
             return False  # v1.45
         if rx_bad:  # v1.33: Zeichen kommen an, sind aber unlesbar: anderes Programm auf dem Geraet oder falsche Baudrate
             _hint = tr("Das Gerät sendet unlesbare Zeichen. Wahrscheinlich läuft darauf ein anderes Programm oder es verwendet eine andere Baudrate (erwartet: 115200).")  # v1.33
@@ -1178,12 +1375,26 @@ class SerialMixin:
             _cable = self._pico_no_answer_hint(port)  # v1.45: Pico ohne Antwort: vielleicht läuft eine andere Firmware (PicoServo-Tiny)
         if _cable:  # v1.43
             _hint = _hint + "\n\n" + _cable  # v1.43
-        self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33
+        # self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33  # v1.57 (entfallen)
+        later(lambda: self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33  # v1.57
                   + tr("Prüfe, ob das richtige MobaLedLib-Programm auf das Gerät geladen ist. Es muss mit dem Compilerschalter") + "\n  #define RECEIVE_LED_COLOR_PER_RS232\n"  # v1.33
                   + tr("übersetzt sein. Das Programm kann mit dem Knopf 'Zum Arduino schicken' geladen werden.") + "\n\n"  # v1.33
                   + tr("Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss im Reiter LichtMaschine der Optionen das Board Uno eingestellt sein, bevor das Programm geladen wird."),  # v1.33  # v5.74
-                  tr("Fehler beim Lesen der Antwort des Geräts"))  # v1.33
+                  # tr("Fehler beim Lesen der Antwort des Geräts"))  # v1.33  # v1.57 (entfallen)
+                  tr("Fehler beim Lesen der Antwort des Geräts")))  # v1.33  # v1.57
         return False  # v1.20
+
+    def _other_port(self):  # v1.57
+        """Geräteauswahl zeigen und mit dem gewählten Anschluss verbinden"""  # v1.57
+        try:  # v1.57
+            import proggen.M07_COM_Port_New as M07New  # v1.57
+            import proggen.M25_Columns as M25  # v1.57
+            res, new_port = M07New.Show_USB_Port_Dialog(M25.COMPort_COL, " ")  # v1.57
+            if res:  # v1.57
+                return self.connect(new_port)  # v1.57
+        except Exception:                         # noqa: BLE001  # v1.57
+            logger.info("Portauswahl nicht moeglich", exc_info=True)  # v1.57
+        return False  # v1.57
 
     @staticmethod
     def _s3_usb_blocked(port):  # v1.43
@@ -1286,11 +1497,13 @@ class SerialMixin:
             finally:
                 self.monitor_only = False
                 self.dtr_override = saved_dtr
+            if status != "ok":
+                self._fail_connect()  # v1.64: unter der Sperre; sonst kann ein parallel geöffneter Anschluss verwaist bleiben
         if status == "ok":
             return True
-        self._fail_connect()
         if status == "open_error":
-            self._msg("Der Port {} konnte nicht geöffnet werden.".format(port), tr("Fehler beim Öffnen der Verbindung"))
+            # self._msg("Der Port {} konnte nicht geöffnet werden.".format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56 (entfallen)
+            self._msg(tr("Der Port {} konnte nicht geöffnet werden.").format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56
         return False
 
     def _is_connected_to(self, target, via_ip=False):  # v1.20
@@ -1419,6 +1632,8 @@ class SerialMixin:
             trials, start = 0, time.time()
             retry_interval, max_tries = connect_values()  # v1.42: Abstand und Höchstzahl der Anfragen '#?' aus Platform_Parameters.csv (100 ms, 20)
             t_query = start  # v1.39
+            min_wait = RESET_ANSWER_TIMEOUT if resets_on_open(self._dtr_on_open is not False) else 0.0  # v1.61: so lange mindestens fragen, auch nach max_tries Versuchen
+            tail = b""  # v1.61: Ende des vorigen Blocks, eine Bootmeldung kann auf zwei Blöcke verteilt sein
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
                 # while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt  # v1.40 (entfallen)
                 while True:                                   # v1.40, v1.42: Anfrage im Abstand retry_interval, höchstens max_tries Versuche (Plattform-Parameter)
@@ -1430,6 +1645,9 @@ class SerialMixin:
                         _raw = self.arduino.read(self.arduino.in_waiting)  # v1.33
                         self._rx_info = (self._rx_info[0] + len(_raw), self._rx_info[1] or any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in _raw))  # v1.33
                         txt += _raw.decode(errors="ignore")  # v1.33
+                        if not min_wait and boot_seen(tail + _raw):  # v1.61: das Gerät startet gerade (auch unter Windows, zum Beispiel nach dem Hochladen)
+                            min_wait = RESET_ANSWER_TIMEOUT  # v1.61
+                        tail = (tail + _raw)[-32:]  # v1.61
                         if b"rst:" in _raw or b"waiting for download" in _raw:  # v1.39: Meldung des Boot-ROM des ESP32 (Grund des Resets, Startmodus)
                             logger.info("Verbinden %s: Reset-Meldung des ESP32 (Boot-ROM, %.2f s nach der ersten Anfrage): %s", port, time.time() - t_query, _raw.decode(errors="replace").strip().replace("\r\n", " | ")[:300])  # v1.39
                         pos = txt.find(t1)
@@ -1444,7 +1662,8 @@ class SerialMixin:
                     if time.time() - start >= retry_interval:  # v1.40, v1.42
                         trials += 1
                         # if trials > 3:  # v1.40 (entfallen)
-                        if trials >= max_tries:  # v1.40, v1.42
+                        # if trials >= max_tries:  # v1.40, v1.42  # v1.61 (entfallen)
+                        if trials >= max_tries and time.time() - t_query >= min_wait:  # v1.61
                             read_error = True
                             break
                         start = time.time()
@@ -1615,6 +1834,9 @@ class SerialMixin:
         """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
         wieder aus wie nach dem Öffnen. Pico: siehe _reset_pico. Rückgabe True, wenn der Reset ausgelöst wurde; False bei WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
         with self._conn_lock:  # v1.47
+            if self.cfg_lines is not None:  # v1.65: die Konfiguration wird gerade übertragen; ein Reset würde sie abbrechen (für alle Geräte, nicht nur Pico)
+                logger.info("Reset abgelehnt: die Konfiguration wird gerade übertragen")  # v1.65
+                return False  # v1.65
             kind = self.reset_kind()  # v1.47
             if not kind:  # v1.47
                 return False  # v1.47
@@ -1638,9 +1860,7 @@ class SerialMixin:
     def _reset_pico(self) -> bool:  # v1.51
         """Neustart des Pico, Aufruf unter _conn_lock. Zuerst der Befehl ~MLLRESET. Kennt ihn die Firmware nicht, startet der Pico über den Bootmodus neu (headless_pico_reset, der Flash
         bleibt unverändert). Der USB-Anschluss verschwindet dabei: die Verbindung wird geschlossen und danach selbsttätig neu aufgebaut."""
-        if self.cfg_lines is not None:                         # die Konfiguration wird gerade übertragen
-            return False
-        ser = self.arduino
+        ser = self.arduino  # v1.67: die Prüfung 'Konfiguration wird übertragen' steht in reset_device
         port = str(getattr(self, "ARDUINO_current_portname", "") or getattr(ser, "portstr", "") or getattr(ser, "port", "") or "")
         monitor = bool(getattr(self, "monitor_connected", False))
         self.clear_tx_queue()

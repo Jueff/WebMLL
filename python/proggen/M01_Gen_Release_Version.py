@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - M01_Gen_Release_Version.py
+# Datei-Version: 1.02 (2026-12-30) - M01_Gen_Release_Version.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M01_Gen_Release_Version.py
 # Path:           proggen/M01_Gen_Release_Version.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 518 (5.4): Suche der ersten sichtbaren Zeile ist begrenzt, Breite der Filterspalte. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
 #   1.00  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
@@ -108,7 +109,8 @@ def __Update_Version_InActSheet(SetCursorPos):
         P01.Range(SetCursorPos).Select()
     else:
         Row = M02.FirstDat_Row
-        while P01.Cells(Row, 1).EntireRow.Hidden:
+        # while P01.Cells(Row, 1).EntireRow.Hidden:  # v1.02 (entfallen)
+        while Row < M30.LastUsedRow() and P01.Cells(Row, 1).EntireRow.Hidden:  # v1.02
             Row = Row + 1
         P01.Cells(Row, M25.Descrip_Col).Select()
     return
@@ -183,7 +185,8 @@ def __Release_or_Debug_Version(Release):
                 M25.Make_sure_that_Col_Variables_match(Sh)
                 P01.Columns(M02.Enable_Col).ColumnWidth = 5.8*factor #*HL
                 if Sh.Name == 'Examples':
-                    P01.Columns(M25.Filter__Col).ColumnWidt = 11*factor
+                    # P01.Columns(M25.Filter__Col).ColumnWidt = 11*factor  # v1.02 (entfallen)
+                    P01.Columns(M25.Filter__Col).ColumnWidth = 11*factor  # v1.02
                     P01.Columns(M25.Inp_Typ_Col).ColumnWidth = 22*factor
                 else:
                     P01.Columns(M25.Filter__Col).ColumnWidth = 5.8*factor
@@ -218,7 +221,8 @@ def set_columnwidth(Sh):
         M25.Make_sure_that_Col_Variables_match(Sh)
         P01.Columns(M02.Enable_Col).ColumnWidth = 5.8*factor #*HL
         if Sh.Name == 'Examples':
-            P01.Columns(M25.Filter__Col).ColumnWidt = 11*factor
+            # P01.Columns(M25.Filter__Col).ColumnWidt = 11*factor  # v1.02 (entfallen)
+            P01.Columns(M25.Filter__Col).ColumnWidth = 11*factor  # v1.02
             P01.Columns(M25.Inp_Typ_Col).ColumnWidth = 16*factor
         else:
             P01.Columns(M25.Filter__Col).ColumnWidth = 5.8*factor

@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.04  2026-12-25  Ersatzobjekt für M02 um SF_PRO_SOUND_LED ergänzt (M06 1.43). Zeile mit '# v1.04'
+#   1.04  2026-12-25  Ersatzobjekt für M02 um SF_PRO_SOUND_LED ergänzt (M06 1.50). Zeile mit '# v1.04'
 #   1.03  2026-12-11  Ohne schnelles Update (DynMode falsch) bleiben die Mainboard_LED Defines in der Kopfdatei (M06 1.27, Remove_Mainboard_LED_Defines mit DynMode); Write_Identify_Defines schreibt MLL_IDENTIFY auch ohne Konfigurationsdatei (ESP32: MLL_STATUS_LED_OFFSET, Pico: MLL_LED_BUS_PINS); die ino bindet MLLAdminCommunication.h dafuer ein
 #   1.02  2026-11-27  Pico: keine Mainboard_LED Defines mehr in der Kopfdatei (M06 1.26): Write_Pico_Mainboard_LED_Defines entfaellt, Remove_Mainboard_LED_Defines gilt auch fuer den Pico; MLLIdentify.h 1.01 setzt die Pins als Ausgang
 #   1.01  2026-11-27  ESP32: Remove_Mainboard_LED_Defines entfernt die Zeilen #undef/#define Mainboard_LEDn aus dem Konfigurationstext, andere Boards und andere Zeilen bleiben (M06 1.23)

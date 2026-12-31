@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-24) - M18a_Load_PicoConfig.py
+# Datei-Version: 1.04 (2026-12-30) - M18a_Load_PicoConfig.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18a_Load_PicoConfig.py
 # Path:           proggen/M18a_Load_PicoConfig.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.04
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-30  Issue 518: DeleteElementAt und InsertElementAt liefern das Feld zurück. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.01  2026-10-18  __Copy_and_Clear_Sheet: Vorlagenzeilen des neuen Blatts ganz loeschen (EntireRow.ClearContents); die Zeile RGB_Heartbeat(#LED) blieb beim Laden einer Pico-Konfiguration im neuen Blatt stehen; davor Original-Port, nicht erfasst
@@ -251,10 +252,12 @@ def __Read_Line(line):
         # Problem "Selectrix" has an additional column "Bitposition"
         if __Import_Page_ID == 'Selectrix':
             parts = __Adapt_Adress_and_Typ_from_Selectrix(parts)
-            M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)
+            # M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)  # v1.04 (entfallen)
+            parts = M30.DeleteElementAt(M25.Inp_Typ_Col - 1, parts)  # v1.04
             # delete the "Bitposition" column
         if Page_ID == 'Selectrix':
-            M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')
+            # M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')  # v1.04 (entfallen)
+            parts = M30.InsertElementAt(M25.Inp_Typ_Col - 2, parts, '')  # v1.04
             # insert the "Bitposition" column
             parts = __Adapt_Adress_and_Typ_to_Selectrix(parts)
     Row = M30.LastFilledRowIn_ChkAll(P01.ActiveSheet)

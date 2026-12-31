@@ -1,10 +1,10 @@
-# Datei-Version: 1.10 (2026-12-28) - M37_Inst_Libraries.py
+# Datei-Version: 1.11 (2026-12-29) - M37_Inst_Libraries.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M37_Inst_Libraries.py
 # Path:           proggen/M37_Inst_Libraries.py
-# Version:        1.10
-# Last Update:    2026-12-28
-# Author:         Harold Linke
+# Version:        1.11
+# Last Update:    2026-12-29
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.01  2026-10-20  Update der ARDUINO Bibliotheken (Linux): Antwort Nein auf die Frage ist kein Fehler mehr (UPDATE_DECLINED statt Fehler 1 beim Ausfuehren des Update Programms ''); davor Original-Port, nicht erfasst
@@ -17,6 +17,7 @@
 #   1.08  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
 #   1.09  2026-12-28  Issue 401: Schreibfehler im Titel der Meldung zum Update der Bibliotheken. Zeile mit '# v1.09'
 #   1.10  2026-12-28  Excel-Datei abgelöst: Create_Restart_Cmd und Restart_ProgGen.cmd (Neustart von Excel) entfernt
+#   1.11  2026-12-29  Issue 529: Board-Pakete und NmraDcc werden nicht mehr vor der Frage gelöscht. Nach dem Ja werden die Ordner nur zur Seite geschoben (Replace_Folders) und bei gescheiterter Installation zurückgeholt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -72,6 +73,8 @@ import urllib.request
 import os
 import re  # v1.06
 import logging  # v1.06
+import contextlib  # v1.11
+import tempfile  # v1.11
 
 import proggen.M02_Public as M02
 import proggen.M02a_Public as M02a
@@ -837,6 +840,8 @@ def Create_Do_Update_Script_Linux_part1(Pause_at_End):
 
     URLList = String()
 
+    ReplaceLibs = []  # v1.11: Bibliotheken, deren Ordner vor der Neuinstallation weichen muss
+
     Row = int()
 
     #Sh = X02.Worksheet
@@ -868,7 +873,8 @@ def Create_Do_Update_Script_Linux_part1(Pause_at_End):
                     LibList = LibList + '",'
                     # 19.10.21: Juergen Workaround for problem that libraries with 'unknown' versions are not updated
                     if Sh.Cells(Row, Libr_Name_Col) == 'NmraDcc' and  ( Sh.Cells(Row, DetectVer_Col) == '2.0.7' or Sh.Cells(Row, DetectVer_Col) == '2.0.8' ) :
-                        M30.Del_Folder(M02.Sketchbook_Path + '/libraries/' + Sh.Cells(Row, Libr_Name_Col))
+                        # M30.Del_Folder(M02.Sketchbook_Path + '/libraries/' + Sh.Cells(Row, Libr_Name_Col))  # v1.11 (entfallen)
+                        ReplaceLibs.append(M02.Sketchbook_Path + '/libraries/' + str(Sh.Cells(Row, Libr_Name_Col)))  # v1.11
                     ForceReinstall = True
                 else:
                     #*HL __Add_Update_from_Other_Source(fp, Row)
@@ -888,19 +894,59 @@ def Create_Do_Update_Script_Linux_part1(Pause_at_End):
                     if InStr(URLList, Sh.Cells(Row, Other_Src_Col) + ',') == 0:
                         URLList = URLList + Sh.Cells(Row, Other_Src_Col) + ','
                 M08F.Create_Packages_Dir_if_not_Available()
-                Board_and_Proc = Sh.Cells(Row, Libr_Name_Col)
-                Board = Split(Board_and_Proc, ':')(0)
-                BoardDir = Environ(M02.Env_USERPROFILE) + M02.AppLoc_Ardu + 'packages/' + Board
-                if Dir(BoardDir, vbDirectory) != '':
-                    Debug.Print('__Create_Do_Update_Script_Linux_part1 - Deleting: ' + BoardDir)
-                    M30.Del_Folder(BoardDir)
+                # Board_and_Proc = Sh.Cells(Row, Libr_Name_Col)  # v1.11 (entfallen): das Board-Paket wird erst nach der Frage ersetzt (part2)
+                # Board = Split(Board_and_Proc, ':')(0)  # v1.11 (entfallen)
+                # BoardDir = Environ(M02.Env_USERPROFILE) + M02.AppLoc_Ardu + 'packages/' + Board  # v1.11 (entfallen)
+                # if Dir(BoardDir, vbDirectory) != '':  # v1.11 (entfallen)
+                #     Debug.Print('__Create_Do_Update_Script_Linux_part1 - Deleting: ' + BoardDir)  # v1.11 (entfallen)
+                #     M30.Del_Folder(BoardDir)  # v1.11 (entfallen)
         Row = Row + 1
     if ForceReinstall == True:
         if Dir(Environ(M02.Env_USERPROFILE) + '/AppData/Local/Temp/pyMobaLedLib_build/ESP32/includes.cache') != '':
             Kill(Environ(M02.Env_USERPROFILE) + '/AppData/Local/Temp/pyMobaLedLib_build/ESP32/includes.cache')
-    return UpdCnt,LibList,BrdList,OthersourceList,URLList
+    return UpdCnt,LibList,BrdList,OthersourceList,URLList,ReplaceLibs  # v1.11
 
-def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList):
+BACKUP_DIR_NAME = 'mll_update_backup'  # v1.11
+
+@contextlib.contextmanager  # v1.11
+def Replace_Folders(folders):  # v1.11
+    """Schiebt Ordner vor einer Neuinstallation zur Seite (nach <zwei Ebenen höher>/mll_update_backup, also neben packages bzw. libraries).
+    Setzt der Aufrufer result["ok"], wird der alte Stand gelöscht, sonst (auch bei einer Ausnahme) zurückgeholt."""
+    moved = []  # v1.11
+    result = {"ok": False}  # v1.11
+    try:  # v1.11
+        for folder in folders:  # v1.11
+            folder = os.path.normpath(folder)  # v1.11
+            if not os.path.isdir(folder):  # v1.11
+                continue  # v1.11
+            root = os.path.join(os.path.dirname(os.path.dirname(folder)), BACKUP_DIR_NAME)  # v1.11
+            os.makedirs(root, exist_ok=True)  # v1.11
+            # je Lauf ein neuer Unterordner: eine Sicherung aus einem abgebrochenen Lauf wird nie überschrieben  # v1.11
+            backup = os.path.join(tempfile.mkdtemp(dir=root), os.path.basename(folder))  # v1.11
+            os.rename(folder, backup)  # v1.11: scheitert bei einer geöffneten Datei, ohne etwas zu löschen
+            logging.info("Vor der Neuinstallation verschoben: %s -> %s", folder, backup)  # v1.11
+            moved.append((folder, backup))  # v1.11
+        yield result  # v1.11
+    finally:  # v1.11
+        for folder, backup in moved:  # v1.11
+            try:  # v1.11
+                if result["ok"]:  # v1.11
+                    shutil.rmtree(backup, ignore_errors=True)  # v1.11
+                else:  # v1.11
+                    if os.path.isdir(folder):  # v1.11: Reste der gescheiterten Installation
+                        shutil.rmtree(folder)  # v1.11
+                    os.rename(backup, folder)  # v1.11
+                for empty in (os.path.dirname(backup), os.path.dirname(os.path.dirname(backup))):  # v1.11
+                    with contextlib.suppress(OSError):  # v1.11
+                        os.rmdir(empty)  # v1.11
+            except OSError as e:  # v1.11
+                logging.error("Alter Stand nicht zurückgeholt, er liegt in %s: %s", backup, e)  # v1.11
+                Show_Rename_Error(backup)  # v1.11
+
+def Show_Rename_Error(path):  # v1.11
+    P01.MsgBox(M09.Get_Language_Str('Fehler beim Umbenennen des Verzeichnisses:') + vbCr + '  \'' + str(path) + '\'', vbCritical, M09.Get_Language_Str('Fehler beim Aktualisieren der Bibliotheken'))  # v1.11
+
+def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList,ReplaceLibs=()):  # v1.11
     # if P01.MsgBox(M09.Get_Language_Str(' Folgende ARDUINO Bibliotheken müssen aktualisiert werden:\nLibraries:' + repr(LibList)+"\nBoards:"+repr(BrdList)+"\nOthersource:"+repr(OthersourceList)+'\n Soll das Update ausgeführt werden?'), vbQuestion + vbYesNo, M09.Get_Language_Str('ARDUINO Bibilothem update')) != vbYes:  # v1.09 (entfallen)
     if P01.MsgBox(M09.Get_Language_Str(' Folgende ARDUINO Bibliotheken müssen aktualisiert werden:\nLibraries:' + repr(LibList)+"\nBoards:"+repr(BrdList)+"\nOthersource:"+repr(OthersourceList)+'\n Soll das Update ausgeführt werden?'), vbQuestion + vbYesNo, M09.Get_Language_Str('ARDUINO Bibliotheken Update')) != vbYes:  # v1.09
         # shutdown and restart
@@ -919,7 +965,15 @@ def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList
         Debug.Print('@if exist "%USERPROFILE%\\AppData\\Local\\Temp\\pyMobaLedLib_build\\ESP32\\includes.cache" del "%USERPROFILE%\\AppData\\Local\\Temp\\pyMobaLedLib_build\\ESP32\\includes.cache"', '\n')
         
         CommandStr = '"' + M08.Find_ArduinoExe() + '"' + ' --install-library ' + LibList
-        Res = PG.get_dialog_parent().execute_shell_cmd(CommandStr,"Install Libraries" + repr(LibList))
+        # Res = PG.get_dialog_parent().execute_shell_cmd(CommandStr,"Install Libraries" + repr(LibList))  # v1.11 (entfallen)
+        try:  # v1.11
+            with Replace_Folders(ReplaceLibs) as replaced:  # v1.11
+                Res = PG.get_dialog_parent().execute_shell_cmd(CommandStr,"Install Libraries" + repr(LibList))  # v1.11
+                replaced["ok"] = Res == M40.Success  # v1.11
+        except OSError as e:  # v1.11
+            logging.error("Install Libraries: %s", e)  # v1.11
+            Show_Rename_Error(e.filename)  # v1.11
+            return M40.Failure  # v1.11
         #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, M40.PromptUser)        
         #VBFiles.writeText(fp, ' 2>&1 | find /v " StatusLogger " | find /v " INFO c.a" | find /v " WARN p.a" | find /v " WARN c.a"', '\n')
         #VBFiles.writeText(fp, 'ECHO.', '\n')
@@ -940,27 +994,45 @@ def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList
         Debug.Print('ECHO.', '\n')
         # 09.03.21 Juergen: delete cache file to force an ESP32 rebuild, otherwise prebuild library versions would still be used
         #VBFiles.writeText(fp, '@if exist "%USERPROFILE%\\AppData\\Local\\Temp\\pyMobaLedLib_build\\ESP32\\includes.cache" del "%USERPROFILE%\\AppData\\Local\\Temp\\pyMobaLedLib_build\\ESP32\\includes.cache"', '\n')
-        for Brd in Split(BrdList, ','):
-            
-            #VBFiles.writeText(fp, '"' + M08.Find_ArduinoExe() + '"')
-            #VBFiles.writeText(fp, ' --install-boards ' + Brd)
-            #if URLList != '':
-            #    VBFiles.writeText(fp, ' --pref "boardsmanager.additional.urls=' + URLList + '"')
+        packages = {}  # v1.11: Paketordner -> seine Platinen (ein Ordner wird nur einmal verschoben)
+        for Brd in Split(BrdList, ','):  # v1.11
+            packages.setdefault(str(Brd).split(':')[0], []).append(Brd)  # v1.11
+        boards_failed = False  # v1.11
+        for Package, Brds in packages.items():  # v1.11
+            BoardDir = Environ(M02.Env_USERPROFILE) + M02.AppLoc_Ardu + 'packages/' + Package  # v1.11
+            try:  # v1.11
+                with Replace_Folders([BoardDir]) as replaced:  # v1.11
+                    results = []  # v1.11
+                    for Brd in Brds:  # v1.11
+                        #VBFiles.writeText(fp, '"' + M08.Find_ArduinoExe() + '"')
+                        #VBFiles.writeText(fp, ' --install-boards ' + Brd)
+                        #if URLList != '':
+                        #    VBFiles.writeText(fp, ' --pref "boardsmanager.additional.urls=' + URLList + '"')
                 
-            CommandStr = '"' + M08.Find_ArduinoExe() + '"' + ' --install-boards ' + Brd
-            # Wie im VBA-Code (Create_Do_Update_Script): jede Platine bekommt ALLE URLs. Nur die Zeilen mit einer URL stehen in URLList, die Platinen in BrdList: Die i-te URL gehoert
-            # nicht zur i-ten Platine (zum Beispiel arduino:avr hat keine URL). So fand esp32:esp32 seinen Paketindex nicht und rp2040:rp2040 bekam gar keinen.
-            if URLList != '':  # v1.02
-                CommandStr = CommandStr + ' --pref "boardsmanager.additional.urls=' + URLList + '"'  # v1.02
+                        CommandStr = '"' + M08.Find_ArduinoExe() + '"' + ' --install-boards ' + Brd
+                        # Wie im VBA-Code (Create_Do_Update_Script): jede Platine bekommt ALLE URLs. Nur die Zeilen mit einer URL stehen in URLList, die Platinen in BrdList: Die i-te URL gehoert
+                        # nicht zur i-ten Platine (zum Beispiel arduino:avr hat keine URL). So fand esp32:esp32 seinen Paketindex nicht und rp2040:rp2040 bekam gar keinen.
+                        if URLList != '':  # v1.02
+                            CommandStr = CommandStr + ' --pref "boardsmanager.additional.urls=' + URLList + '"'  # v1.02
                 
-            #PG.dialog_parent.execute_shell_cmd(CommandStr)
-            Res = PG.get_dialog_parent().execute_shell_cmd(CommandStr,"Install Boards" + Brd)
-            #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, M40.PromptUser)                        
-            #VBFiles.writeText(fp, ' 2>&1 | find /v " StatusLogger " | find /v " INFO c.a" | find /v " WARN p.a" | find /v " WARN c.a"', '\n')
-            #VBFiles.writeText(fp, 'ECHO.', '\n')
-            #VBFiles.writeText(fp, 'ECHO Error %ERRORLEVEL%', '\n')
-            #VBFiles.writeText(fp, 'IF ERRORLEVEL 1 Goto ErrorMsg', '\n')
-            #VBFiles.writeText(fp, '', '\n')
+                        #PG.dialog_parent.execute_shell_cmd(CommandStr)
+                        Res = PG.get_dialog_parent().execute_shell_cmd(CommandStr,"Install Boards" + Brd)
+                        results.append(Res == M40.Success)  # v1.11
+                        #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, M40.PromptUser)                        
+                        #VBFiles.writeText(fp, ' 2>&1 | find /v " StatusLogger " | find /v " INFO c.a" | find /v " WARN p.a" | find /v " WARN c.a"', '\n')
+                        #VBFiles.writeText(fp, 'ECHO.', '\n')
+                        #VBFiles.writeText(fp, 'ECHO Error %ERRORLEVEL%', '\n')
+                        #VBFiles.writeText(fp, 'IF ERRORLEVEL 1 Goto ErrorMsg', '\n')
+                        #VBFiles.writeText(fp, '', '\n')
+                    replaced["ok"] = all(results)  # v1.11
+                    if not replaced["ok"]:  # v1.11
+                        boards_failed = True  # v1.11
+            except OSError as e:  # v1.11
+                logging.error("Install Boards: %s", e)  # v1.11
+                Show_Rename_Error(e.filename)  # v1.11
+                boards_failed = True  # v1.11
+        if boards_failed:  # v1.11: die alte Version ist wieder da, der Fehler darf nicht untergehen; "Other Source" bleibt dann unberührt
+            return M40.Failure  # v1.11
     #Print #fp, "Pause" ' Debug
     #if Pause_at_End:
     #    VBFiles.writeText(fp, 'Pause', '\n')
@@ -1268,7 +1340,7 @@ def Update_All_Selected_Libraries_Linux():
             #hwnd = Application.hwnd
             while 1:
                 UnzipList = ''
-                updcnt,LibList,BrdList,OthersourceList,URLList = Create_Do_Update_Script_Linux_part1(Pause_at_End)
+                updcnt,LibList,BrdList,OthersourceList,URLList,ReplaceLibs = Create_Do_Update_Script_Linux_part1(Pause_at_End)  # v1.11
                 if (updcnt == 0):
                     P01.MsgBox(M09.Get_Language_Str('Es wurden keine Zeilen zur Installation ausgewählt. Die Zeilen müssen mit einem Häkchen in der Spalte \'Select\' markiert werden.' + vbCr + 'Für die ausgewählten Zeilen wird die neueste Software installiert, es sei den in der Spalte "Required Version" ist eine ' + 'bestimmte Version angegeben.'), vbInformation, M09.Get_Language_Str('Keine Zeilen zur Installation ausgewählt.'))
                     break #*HL GoTo(EndFunc)
@@ -1283,7 +1355,7 @@ def Update_All_Selected_Libraries_Linux():
                 if Dir('libraries/*', vbDirectory) == '':
                     MkDir('libraries/')
                 ChDir(M02.Sketchbook_Path + '/libraries/')
-                Res = Create_Do_Update_Script_Linux_part2(LibList,BrdList,OthersourceList,URLList)
+                Res = Create_Do_Update_Script_Linux_part2(LibList,BrdList,OthersourceList,URLList,ReplaceLibs)  # v1.11
                 #CommandStr = PG.ThisWorkbook.Path + '/' + __UPDATE_LIB_CMD_NAME
                 #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, M40.PromptUser)
                 if (Res == M40.Success) or (Res == M40.Timeout):

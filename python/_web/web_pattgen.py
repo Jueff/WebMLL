@@ -1,12 +1,14 @@
-# Datei-Version: 1.32 (2026-12-24) - web_pattgen.py
+# Datei-Version: 1.34 (2026-12-30) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.32
-# Last Update:    2026-12-24
+# Version:        1.34
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-30  Issue 519: Hinweis zur Kanalzahl nach dem Speichern. Zeilen mit '# v1.34'
+#   1.33  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang. Zeilen mit '# v1.33'
 #   1.32  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus forms/pattern_select.py werden in pattgen/D00_Forms.py angelegt, kein install mehr
 #   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.30  2026-12-24  Umleitung von tk.messagebox (web_dialogs.redirect_messagebox) entfernt: alle Meldungen laufen direkt ueber X02.MsgBox (Issue 241, Schritt B)
@@ -35,8 +37,6 @@
 #   1.21  2026-11-01  Beschreibung des Blatts aus msoTextBox0, aenderbar (Textfeld), wird beim Speichern wieder als msoTextBox0 geschrieben
 #   1.22  2026-11-04  Knopf Test Pattern: das Muster der Seite auf dem Bildschirm abspielen (LED-Kreise, Zeiten, PingPong, Goto), wie im Excel-Programm (web_pattern_test, headless_pattern_test)
 #   1.23  2026-11-14  Patterngenerator: Haken RGB LED in der Tabellenkopfzeile, LED-Farbe waehlen (Rechtsklick), Rampen und Goto-Pfeile in den Zellen, Bilder als eigene Zeile, Analog_Trend (Beitrag des Fork-Entwicklers)
-#   1.24  2026-11-16  Kopieren/Einfuegen ueber window.mllClipSet/mllClipGet (auch ohne sicheren Kontext, http)
-#   1.25  2026-11-24  Hilfe-Link: Wiki-Seite patterngenerator im Namensraum mobaledlibstudio
 # ----------------------------------------------------------------------------------------------
 """Reiter "Patterngenerator" im Browser.
 
@@ -442,7 +442,8 @@ class PatternView:
             return False  # v1.01
         ws = self.ws  # v1.01
         self.busy = True  # v1.01
-        web_dialogs.set_bridge(asyncio.get_running_loop(), self.client)  # v1.08
+        # web_dialogs.set_bridge(asyncio.get_running_loop(), self.client)  # v1.08  # v1.33 (entfallen)
+        bridge = web_dialogs.set_bridge(asyncio.get_running_loop(), self.client)  # v1.08  # v1.33
 
         def worker():  # v1.01
             try:  # v1.01
@@ -452,13 +453,15 @@ class PatternView:
                 raise RuntimeError("Das Makro wurde mit EndProg beendet") from None  # v1.01
         ok = True  # v1.01
         try:  # v1.01
-            await run.io_bound(worker)  # v1.01
+            # await run.io_bound(worker)  # v1.01  # v1.33 (entfallen)
+            await run.io_bound(web_dialogs.in_own_context(worker))  # v1.01  # v1.33
         except Exception as ex:                          # noqa: BLE001  # v1.01
             ok = False  # v1.01
             logger.exception("Aktion im Patterngenerator fehlgeschlagen")  # v1.01
             ui.notify(tr('Fehler: {ex}', ex=ex), type="negative")  # v1.18
         finally:  # v1.01
-            web_dialogs.clear_bridge()  # v1.01
+            # web_dialogs.clear_bridge()  # v1.01  # v1.33 (entfallen)
+            web_dialogs.clear_bridge(bridge)  # v1.01  # v1.33
             self.busy = False  # v1.01
         if refresh == "always" or (refresh == "auto" and ws.tksheet.version != self._shown_version):  # v1.01
             self.show()  # v1.01
@@ -777,6 +780,12 @@ class PatternView:
 #         await self.after_load(ok, result)  # v1.27  # v1.27 (entfallen)
         if not result.get("cancelled"):await self.after_load(ok,result)  # v1.27
 
+    def show_save_warnings(self):  # v1.34
+        """Issue 519: Hinweise zur Kanalzahl nach dem Speichern oder Exportieren, eine Meldung fuer alle Blaetter"""  # v1.34
+        texts = getattr(self.page, "save_warnings", [])  # v1.34
+        if texts:  # v1.34
+            ui.notify("\n".join(texts[:8] + (["…"] if len(texts) > 8 else [])), type="warning", multi_line=True, timeout=15000, close_button=True)  # v1.34
+
     async def save_download(self, all_sheets, dlg):  # v1.07
         if all_sheets and not self.page.data_sheets():  # v1.07
             ui.notify("Es gibt keine Seiten zum Speichern.", type="warning")  # v1.07
@@ -793,6 +802,7 @@ class PatternView:
         ok = await self.action(fn, refresh="never")  # v1.07
         if ok and "file" in result:  # v1.07
             path, name = result["file"]  # v1.07
+            self.show_save_warnings()  # v1.34
             if self.offer_download is not None:  # v1.07
                 self.offer_download(path, name)  # v1.07
             else:  # v1.07

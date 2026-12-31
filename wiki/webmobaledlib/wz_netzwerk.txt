@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Zugriff aus dem Netz ======
-//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.09 (2026-12-28), gilt für Version 7.06//
 
 Normalerweise bedienst du MobaLedLib Studio auf dem Rechner, auf dem sie läuft. Du kannst sie aber auch von einem **anderen Gerät im Heimnetz** aus bedienen: vom **Laptop**, **Tablet** oder **Smartphone**, zum Beispiel direkt an der Modellbahn. Das ist besonders praktisch mit dem **Raspberry Pi**, der ohne Bildschirm an der Anlage bleibt.
 
@@ -29,6 +29,10 @@ Du musst dafür **keine Datei von Hand ändern**.
 
 **Bedienen nie mit zwei Browsern gleichzeitig.** Es sollte immer nur **ein Browser** mit der Oberfläche arbeiten.
 
+===== Unter welchen Namen antwortet das Programm? (seit 7.06) =====
+
+Zum Schutz vor fremden Webseiten antwortet MobaLedLib Studio nur unter der **IP-Adresse**, dem **Rechnernamen** und üblichen Namen im Heimnetz, zum Beispiel ''raspberrypi.local'' oder ''raspberrypi.fritz.box''. Benutzt du einen **anderen Namen**, zum Beispiel über einen Reverse Proxy, öffne die Oberfläche einmal über die IP-Adresse und trage ihn unter //Einstellungen → Netzzugriff → Weitere Namen// ein. Er gilt sofort.
+
 ===== Das Passwort ändern =====
 
   - Öffne das Menü **Einstellungen, Netzzugriff**.
@@ -44,6 +48,7 @@ Solange das Standardpasswort gilt, zeigt der Block eine **Warnung**.
 ^ Was passiert ^ Was hilft ^
 | Das andere Gerät zeigt einen Ladefehler | Meist blockiert die **Firewall** des Rechners. Unter **Windows**: Menü **Einstellungen, Netzzugriff**, Bereich **Firewall**, Knopf **Zugriff aus dem Netz freigeben**. Das Netzwerk muss als **Privat** eingestellt sein (nicht „Öffentlich“). |
 | ''raspberrypi.local'' wird nicht gefunden | Das geht nicht in jedem Netz (Gastnetz, manche Router, Android). Nimm statt des Namens die **IP-Adresse** und hänge ''**:8080**'' an. |
+| Meldung „Die Oberfläche ist unter dem Namen … nicht zugelassen“ | Öffne die Oberfläche über die **IP-Adresse** und trage den Namen unter //Einstellungen → Netzzugriff → Weitere Namen// ein. |
 | Der Schalter ist grau und lässt sich nicht einschalten | Die Adresse ist von außen vorgegeben (Startparameter oder Umgebungsvariable). Die Seite nennt den Grund. |
 | Auf dem **iPad oder iPhone** bricht die Verbindung ab, zum Beispiel beim Wechsel der **Tabelle** (Meldung //Connection lost//) | Aktualisiere das Programm auf Version **3.05 oder neuer**. Seit dieser Version merkt sich das Programm die Anmeldung mit einem **Cookie**; Safari, Chrome und Firefox auf dem iPad senden die Anmeldung sonst nicht mit der Dauerverbindung. **Cookies müssen erlaubt sein.** Nach einem Neustart des Programms oder einer Passwortänderung meldest du dich neu an. |
 | **Firefox oder Chrome** auf dem iPad/iPhone zeigt **gar keine Verbindung** und keine Anmeldung | iOS verlangt für Apps die Berechtigung **Lokales Netzwerk**. Schalte sie ein: **Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk** (oder in den Einstellungen unter dem Namen des Browsers). Oder benutze **Safari**. |

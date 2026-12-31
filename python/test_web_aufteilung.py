@@ -1,12 +1,17 @@
-# Datei-Version: 1.01 (2026-12-27) - test_web_aufteilung.py
+# Datei-Version: 1.06 (2026-12-30) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.01
-# Last Update:    2026-12-27
-# Author:         Harold Linke
+# Version:        1.06
+# Last Update:    2026-12-30
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  JS_COLUMN_FIT prüfen
+#   1.05  2026-12-30  JS_APP_OFFLINE und JS_CLOSE_PAGE prüfen
+#   1.04  2026-12-30  Die Suche der Windows-App läuft auch unter Linux und macOS im Test, Reihenfolge App vor Standardbrowser. Zeilen mit '# v1.04'
+#   1.03  2026-12-30  Suche der installierten Browser-App (Windows, Mac, Linux). Zeilen mit '# v1.03'
+#   1.02  2026-12-30  MLL_BROWSER/BROWSER unter Windows. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
 # ----------------------------------------------------------------------------------------------
@@ -36,7 +41,7 @@ from _web import web_js, web_logic, web_start  # noqa: E402
 NODE = shutil.which("node")
 PARTS = {"_web.web_logic": web_logic, "_web.web_js": web_js, "_web.web_start": web_start}
 EXPRESSIONS = ("JS_CELL_STYLE", "JS_CELL_CONTEXT", "EDIT_CELL_JS", "JS_CELL_KEYDOWN", "JS_EDITABLE", "JS_TOOLTIP", "JS_ROW_HEIGHT")
-SCRIPTS = ("JS_FIND", "JS_MENU_FIT", "JS_HOTKEYS", "JS_INCR_SAVE", "JS_COPY_HELPER", "JS_ROW_DRAG", "SCROLL_JS", "CLIP_JS", "DROP_JS", "JS_DBLCLICK", "JS_SPACE_KEY", "JS_DIALOG_KEYS")
+SCRIPTS = ("JS_FIND", "JS_MENU_FIT", "JS_HOTKEYS", "JS_INCR_SAVE", "JS_COPY_HELPER", "JS_ROW_DRAG", "SCROLL_JS", "CLIP_JS", "DROP_JS", "JS_DBLCLICK", "JS_SPACE_KEY", "JS_DIALOG_KEYS", "JS_APP_OFFLINE", "JS_CLOSE_PAGE", "JS_COLUMN_FIT")
 
 
 class NameTests(unittest.TestCase):
@@ -101,6 +106,84 @@ class StartTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"MLL_PORT": "8123"}), mock.patch.object(sys, "argv", ["webmobaledlib.py", "--no-browser", "--unbekannt"]):
             args = web_start.parse_arguments()
         self.assertEqual((args.host, args.port, args.no_browser, args.restart, args.open_if_running), (None, 8123, True, False, False))
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.02
+    def test_mll_browser_before_default_browser(self):  # v1.02
+        app = sys.executable
+        for value in (app, f'"{app}"', f'"{app}" --app-id=abc'):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start, "_run_opener", return_value=True) as run, mock.patch.object(web_start.os, "startfile") as start:
+                self.assertTrue(web_start.open_browser("http://localhost:8080").startswith("MLL_BROWSER"), value)
+            self.assertEqual(run.call_args[0][0][0], app)
+            self.assertEqual(run.call_args[0][0][-1], "http://localhost:8080")
+            start.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.02
+    def test_default_browser_without_usable_mll_browser(self):  # v1.02
+        for value in ("", "gibt_es_nicht.exe", '"offen'):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start.os, "startfile") as start, mock.patch.object(web_start, "find_browser_app", return_value=[]):  # v1.03
+                self.assertEqual(web_start.open_browser("http://localhost:8080"), "Standardbrowser (Windows)", value)
+            start.assert_called_once_with("http://localhost:8080")
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.03
+    def test_installed_app_is_opened_without_url(self):  # v1.03
+        app = [r"C:\x\chrome_proxy.exe", "--app-id=abc"]
+        with mock.patch.dict(os.environ, {"MLL_BROWSER": "", "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app", return_value=app), mock.patch.object(web_start, "_run_opener", return_value=True) as run, mock.patch.object(web_start.os, "startfile") as start:
+            self.assertEqual(web_start.open_browser("http://localhost:8080"), "installierte App")
+        self.assertEqual(run.call_args[0][0], app)
+        start.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")  # v1.03
+    def test_app_search_only_for_default_address_without_mll_browser(self):  # v1.03
+        for value, url in (("", "http://localhost:8123"), (sys.executable, "http://localhost:8080")):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": value, "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app") as find, mock.patch.object(web_start, "_run_opener", return_value=True), mock.patch.object(web_start.os, "startfile"):
+                web_start.open_browser(url)
+            find.assert_not_called()
+
+    @unittest.skipIf(os.name == "nt", "nur Linux und macOS")  # v1.04
+    def test_installed_app_first_then_default_browser(self):  # v1.04
+        app, url = ["chrome", "--app-id=abc"], "http://localhost:8080"
+        for works in (True, False):
+            with mock.patch.dict(os.environ, {"MLL_BROWSER": "", "BROWSER": ""}), mock.patch.object(web_start, "find_browser_app", return_value=app), mock.patch.object(web_start.shutil, "which", return_value="/usr/bin/x"), mock.patch.object(web_start, "_run_opener", side_effect=lambda cmd, *_a: cmd != app or works) as run:
+                name = web_start.open_browser(url)
+            self.assertEqual(name == "installierte App", works, name)
+            self.assertEqual(run.call_args_list[0][0][0], app)
+            self.assertEqual(run.call_count, 1 if works else 2)
+
+    @mock.patch.object(web_start.os, "name", "nt")  # v1.04
+    @mock.patch.object(web_start.sys, "platform", "win32")  # v1.04
+    def test_find_browser_app(self):  # v1.03
+        line = 'C:\\x\\chrome_proxy.exe\t --profile-directory="Profile 1" --app-id=abc\n'
+        for output, expected in (("C:\\x\\anderes.exe\t--app-id=abc\n" + line, ["C:\\x\\chrome_proxy.exe", "--profile-directory=Profile 1", "--app-id=abc"]), ("", [])):
+            with mock.patch.object(web_start.subprocess, "run", return_value=mock.Mock(stdout=output)), mock.patch.object(web_start.os.path, "isfile", return_value=True):
+                self.assertEqual(web_start.find_browser_app(), expected)
+        with mock.patch.object(web_start.subprocess, "run", side_effect=OSError):
+            self.assertEqual(web_start.find_browser_app(), [])
+
+    def test_find_mac_app(self):  # v1.03
+        import plistlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(web_start._find_mac_app(home), [])
+            app = os.path.join(home, "Applications", "MobaLedLib Studio.app")
+            os.makedirs(os.path.join(app, "Contents"))
+            for info, expected in (({"CFBundleIdentifier": "com.example.tool"}, []), ({"CFBundleIdentifier": "com.apple.Safari.WebApp.1"}, ["open", app]),
+                                   ({"CrAppModeShortcutID": "abc"}, ["open", app])):
+                with open(os.path.join(app, "Contents", "Info.plist"), "wb") as handle:
+                    plistlib.dump(info, handle)
+                self.assertEqual(web_start._find_mac_app(home), expected, info)
+
+    def test_find_linux_app(self):  # v1.03
+        import tempfile
+        program = sys.executable.replace("\\", "/")
+        with tempfile.TemporaryDirectory() as folder:
+            def write(name, text):
+                with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+                    handle.write(text)
+            write("MobaLedLibStudio.desktop", "[Desktop Entry]\nName=MobaLedLib Studio\nExec=start_linux.sh\n")
+            write("anderes.desktop", f'[Desktop Entry]\nName=Anderes\nExec="{program}" --app-id=x\n')
+            self.assertEqual(web_start._find_linux_app(folder), [])
+            write("chrome-abc-Default.desktop", f'[Desktop Entry]\nName=MobaLedLib Studio\nExec="{program}" --app-id=abc %U\n[Desktop Action neu]\nExec=falsch\n')
+            self.assertEqual(web_start._find_linux_app(folder), [program, "--app-id=abc"])
 
     def test_browser_host(self):
         self.assertEqual([web_start.browser_host(h) for h in ("0.0.0.0", "127.0.0.1", "192.168.1.5", "fe80::1")], ["localhost", "localhost", "192.168.1.5", "[fe80::1]"])

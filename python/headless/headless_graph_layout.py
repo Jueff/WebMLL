@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-24) - headless_graph_layout.py
+# Datei-Version: 1.08 (2026-12-30) - headless_graph_layout.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_graph_layout.py
 # Path:           headless/headless_graph_layout.py
-# Version:        1.07
-# Last Update:    2026-12-24
+# Version:        1.08
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-30  Issue 533 (4.10): Der Bildtyp des Hintergrundbilds wird aus dem Bild gelesen, nicht aus der Datei übernommen. Zeilen mit '# v1.08'
 #   1.00  2026-10-28  Neu: Layout der Anlagenansicht (Bild, Positionen, Sicherung und Austausch), Stufe 3
 #   1.01  2026-10-28  image_bytes: ungueltige Base64-Daten werden erkannt (validate=True)
 #   1.02  2026-10-28  Stufe 3: Groesse begrenzen (clamp_size), Raster (snap_value, snap_pos) und Ausrichten (align_positions)
@@ -285,7 +286,11 @@ def image_bytes(layout: dict):
         raw = base64.b64decode(image["data"], validate=True)                 # ohne validate wuerden ungueltige Zeichen einfach uebergangen  # v1.01
     except (ValueError, TypeError):
         return None, None
-    return (raw, str(image.get("mime") or "image/jpeg")) if raw else (None, None)  # v1.01
+    # return (raw, str(image.get("mime") or "image/jpeg")) if raw else (None, None)  # v1.01  # v1.08 (entfallen)
+    try:  # v1.08
+        return raw, sniff_image(raw)[0]  # v1.08
+    except ValueError:  # v1.08
+        return None, None  # v1.08
 
 
 def export_json(layout: dict) -> str:
@@ -310,11 +315,13 @@ def import_json(text: str) -> dict:
             continue
     image = layout.get("image")
     if isinstance(image, dict):
-        raw, _mime = image_bytes({"image": image})
+        # raw, _mime = image_bytes({"image": image})  # v1.08 (entfallen)
+        raw, mime = image_bytes({"image": image})  # v1.08
         if raw is None:
             image = None
         else:
-            image = {"data": str(image["data"]), "mime": str(image.get("mime") or "image/jpeg"), "w": int(image.get("w") or 0), "h": int(image.get("h") or 0)}
+            # image = {"data": str(image["data"]), "mime": str(image.get("mime") or "image/jpeg"), "w": int(image.get("w") or 0), "h": int(image.get("h") or 0)}  # v1.08 (entfallen)
+            image = {"data": str(image["data"]), "mime": mime, "w": int(image.get("w") or 0), "h": int(image.get("h") or 0)}  # v1.08
             if not image["w"] or not image["h"]:
                 image = process_image(raw)
     else:

@@ -1,12 +1,14 @@
-# Datei-Version: 1.15 (2026-12-28) - headless_app_controller.py
+# Datei-Version: 1.17 (2026-12-30) - headless_app_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_app_controller.py
 # Path:           headless/headless_app_controller.py
-# Version:        1.15
-# Last Update:    2026-12-28
+# Version:        1.17
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-30  Issue 532 (3.9): Beenden meldet auch einen Fehler beim Schreiben der Einstellungen. Zeilen mit '# v1.17'
+#   1.16  2026-12-28  Issues 416 und 418: Beenden speichert alle Mappen und meldet Fehler, unlesbare Einstellungen werden aufgehoben. Zeilen mit '# v1.16'
 #   1.15  2026-12-28  Issue 65, Schritt 2: platformio_available sucht über headless_pio.find. Zeilen mit '# v1.15'
 #   1.14  2026-12-27  Issue 332: IPUploadTimeout und UseConfig (WLAN-Pico) entfernt
 #   1.09  2026-11-08  Die Suche nach der ARDUINO IDE schreibt keine Warnung mehr ins Protokoll, wenn PlatformIO installiert ist (Standard seit 2.92): dann nur eine Info (fruehere Versionen ohne Eintrag)
@@ -95,8 +97,8 @@ class HeadlessAppController(SerialMixin, HeadlessController):
             userdata.copy_if_missing(os.path.normpath(os.path.join(self.settings_dir, fname)), os.path.join(self.settings_dir, userdata.flat(fname)))  # v1.11
         # self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.data_dir)  # v1.11 (entfallen)
         # self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.data_dir)  # v1.11 (entfallen)
-        self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.settings_dir)  # v1.11
-        self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.settings_dir)  # v1.11
+        self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.settings_dir, keep_broken=True)  # v1.11  # v1.16
+        self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.settings_dir, keep_broken=True)  # v1.11  # v1.16
         filedir = self.mainfile_dir                       # die Definitionen (MacroDef ...) gehoeren zum Programm
         self.ConfigData.data.update(self.command_line_args)
         if hasattr(sys, "_MEIPASS"):                      # PyInstaller-Bundle
@@ -246,12 +248,16 @@ class HeadlessAppController(SerialMixin, HeadlessController):
     def setConfigDataDict(self, param_dict):
         self.ConfigData.data.update(param_dict)
 
-    def SaveConfigData(self):
-        self.ConfigData.save()
+    # def SaveConfigData(self):  # v1.17 (entfallen)
+        # self.ConfigData.save()  # v1.17 (entfallen)
+    def SaveConfigData(self, strict=False):  # v1.17
+        self.ConfigData.save(strict)  # v1.17
 
-    def SaveParamData(self):
+    # def SaveParamData(self):  # v1.17 (entfallen)
+    def SaveParamData(self, strict=False):  # v1.17
         if self.ParamData.data:
-            self.ParamData.save()
+            # self.ParamData.save()  # v1.17 (entfallen)
+            self.ParamData.save(strict)  # v1.17
 
     # ------------------------------------------------------------------ Seiten und Verbindung (Web)
     ARDUINO_status = ""
@@ -311,23 +317,36 @@ class HeadlessAppController(SerialMixin, HeadlessController):
         """Wie cancel_step2_with_save / cancel_step2_without_save in pyMobaLedLib.py:
         Konfiguration sichern, pro Workbook das Ereignis BeforeClose ausloesen und das
         temporaere Workbook-JSON speichern. (Fensterposition und persistente Makroparameter
-        gibt es im Web nicht.)"""
+        gibt es im Web nicht.)
+        Scheitert das Speichern einer Mappe, werden die übrigen trotzdem gespeichert, danach geht der Fehler an den Aufrufer."""  # v1.16
         import ExcelAPI.XLA_Application as P01
+        error = None  # v1.16
         try:
             if self.is_connection_open():
                 self.disconnect()                # LEDs aus, "#X" senden, Port schliessen
         except Exception:                        # noqa: BLE001
             logger.debug("Trennen beim Beenden fehlgeschlagen", exc_info=True)
         if save:
-            self.SaveConfigData()
-            self.SaveParamData()
+            # self.SaveConfigData()  # v1.17 (entfallen)
+            # self.SaveParamData()  # v1.17 (entfallen)
+            for write in (self.SaveConfigData, self.SaveParamData):  # v1.17
+                try:  # v1.17
+                    write(strict=True)  # v1.17
+                except Exception as ex:                  # noqa: BLE001  # v1.17
+                    error = error or ex  # v1.17
         for wb in list(P01.Workbooks):
             wb.Evt_Workbook_BeforeClose()
             if save:
                 fname = wb.workbookfilename
                 if fname is None:
                     fname = os.path.join(self.data_dir, userdata.flat(self.tempworkbookFilname) + "_" + wb.Name + ".json")
-                wb.Save(filename=fname)
+                # wb.Save(filename=fname)  # v1.16 (entfallen)
+                try:  # v1.16
+                    wb.Save(filename=fname)  # v1.16
+                except Exception as ex:                  # noqa: BLE001  # v1.16
+                    error = error or ex  # v1.16
+        if error is not None:  # v1.16
+            raise error  # v1.16
 
     # ------------------------------------------------------------------ abgeleitete Werte
     def get_font(self, fontname):

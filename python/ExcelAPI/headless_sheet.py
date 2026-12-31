@@ -1,12 +1,14 @@
-# Datei-Version: 1.04 (2026-11-25) - headless_sheet.py
+# Datei-Version: 1.06 (2026-12-30) - headless_sheet.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_sheet.py
 # Path:           ExcelAPI/headless_sheet.py
-# Version:        1.04
-# Last Update:    2026-11-25
+# Version:        1.06
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-30  Issue 532: Farben, Zeilenhöhen und ausgeblendete Zeilen wandern beim Verschieben mit. Zeilen mit '# v1.06'
+#   1.05  2026-12-30  Issue 506: Neu eingefügte Zeilen bleiben sichtbar, wenn andere Zeilen ausgeblendet sind. Zeilen mit '# v1.05'
 #   1.01  2026-10-17  getColorAt/setColorAt: Zellfarben fuer den Patterngenerator (bisher No-Op); davor 1.00 (2026-10-12), nicht erfasst
 #   1.02  2026-10-19  Zeilenhoehen nach Datenzeile speichern (data_row_height), get_row_heights und row_positions fuer die angezeigten Zeilen; vorher rutschten die Hoehen auf andere Zeilen, wenn danach Zeilen versteckt wurden
 #   1.04  2026-11-25  insert_column und delete_column: eine Spalte einfuegen oder entfernen (Daten, Farben, Breiten, versteckte Spalten wandern mit); gebraucht fuer den Wechsel zwischen Selectrix und DCC/LNet/CAN
@@ -471,6 +473,16 @@ class HeadlessSheet:
         rest_ids[ins:ins] = moved_ids
         self._data = rest
         self._row_ids = rest_ids
+        order = [i for i in range(len(rest)) if i not in idxs]      # alter Index je neuer Zeile  # v1.06
+        order[ins:ins] = idxs  # v1.06
+        new = {old: i for i, old in enumerate(order)}  # v1.06
+        self._row_h = {new.get(r, r): h for r, h in self._row_h.items()}  # v1.06
+        self._row_hl = {new.get(r, r): h for r, h in self._row_hl.items()}  # v1.06
+        self._cell_hl = {(new.get(r, r), c): h for (r, c), h in self._cell_hl.items()}  # v1.06
+        self._manual_rows = {new.get(r, r) for r in self._manual_rows}  # v1.06
+        self._manual_cells = {(new.get(r, r), c) for r, c in self._manual_cells}  # v1.06
+        if self.displayed_rows:  # v1.06
+            self.displayed_rows = sorted(new.get(r, r) for r in self.displayed_rows)  # v1.06
 
     def _shift(self, at: int, n: int):
         """Index-Verwaltung nach Einfügen (n>0) oder Löschen (n=-1) einer Zeile."""
@@ -484,7 +496,11 @@ class HeadlessSheet:
         self._manual_rows = {mv(r) for r in self._manual_rows if not (n < 0 and r == at)}  # v1.03
         self._manual_cells = {(mv(r), c) for (r, c) in self._manual_cells if not (n < 0 and r == at)}  # v1.03
         if self.displayed_rows:
-            self.displayed_rows = sorted(mv(r) for r in self.displayed_rows if not (n < 0 and r == at))
+            # self.displayed_rows = sorted(mv(r) for r in self.displayed_rows if not (n < 0 and r == at))  # v1.05 (entfallen)
+            shown = {mv(r) for r in self.displayed_rows if not (n < 0 and r == at)}  # v1.05
+            if n > 0:  # v1.05
+                shown.update(range(at, at + n))  # v1.05
+            self.displayed_rows = sorted(shown)  # v1.05
 
     # ------------------------------------------------------------------ Spalten  # v1.04
     def insert_column(self, idx: int, width: int | None = None):  # v1.04

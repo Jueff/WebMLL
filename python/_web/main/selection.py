@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - selection.py
+# Datei-Version: 1.01 (2026-12-30) - selection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           selection.py
 # Path:           _web/main/selection.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Version 7.22, Issue 560: Breiten aus der automatischen Verteilung nicht am Blatt speichern. Zeilen mit '# v7.22'
 #   1.00  2026-12-25  Neu (Version 6.74, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Auswahl: Klicks auf Zellen, Symbole und Zeilennummern, markierte Zeilen, Zeilen verschieben, Escape, Spaltenbreite ziehen.
@@ -239,6 +240,8 @@ class Selection:
     async def on_column_resized(self, e):
         if e.args.get("finished") is False:          # waehrend des Ziehens nichts tun
             return
+        if e.args.get("source") == "sizeColumnsToFit":  # v7.22: Verteilung auf die Fensterbreite: das Blatt behaelt seine Breiten, sonst gingen sie in einem schmalen Fenster verloren
+            return  # v7.22
         try:
             cols = await self.page.grid.run_grid_method("getColumnState", timeout=5)        # Standard 1 s: auf langsamen Rechnern zu kurz
         except Exception:                            # noqa: BLE001

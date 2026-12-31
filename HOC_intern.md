@@ -1,5 +1,5 @@
-Datei-Version: 1.310 (2026-12-28) - HOC_intern.md
-Stand: Version 7.02
+Datei-Version: 1.337 (2026-12-30) - HOC_intern.md
+Stand: Version 7.27
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,879 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.27 (2026-12-30): Firmware
+
+**Anlass.** Die Punkte 6.3, 6.8 und 6.9 aus dem Sammel-Issue 535, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **ESP32 im WLAN (6.3):** Verschwindet der PC, ohne die Verbindung zu schließen (Ruhezustand, WLAN weg), blieb Port 2323 bis zum Neustart des ESP32 belegt. Der ESP32 fragt jetzt nach 15 s ohne Daten alle 5 s nach (TCP-Keepalive) und trennt nach drei Fragen ohne Antwort. Der Vorschlag im Issue (nach 30 s ohne Daten trennen) hätte auch gesunde Verbindungen getrennt, auf denen gerade nichts gesendet wird.
+- **Pico, Sound (6.8):** Die Interrupts sind schon beim Startbit gesperrt. Vorher konnte ein Interrupt das Startbit verlängern, der Soundbefehl kam dann falsch an.
+- **Tag/Nacht-Uhr (6.9):** Nach einer Pause von mehr als einer Sekunde und mehr als einer Periode (zum Beispiel nach dem Farbtest) läuft die Uhr normal weiter. Vorher holte sie die Pause im Zeitraffer nach. Kleinere Rückstände holt sie weiter nach, damit sie bei kurzer Periode nicht nachgeht.
+
+**Folge.** Die Änderungen wirken erst, wenn die Firmware einmal neu übertragen ist („Setup übertragen“, nicht nur das schnelle Update).
+
+**Prüfung.** Drei neue Tests in `test_codereview_firmware.py` übersetzen die echten Funktionen mit g++. Gesamtlauf aller Tests: rot nur `test_dyn_config_ext` (schon vorher). Firmware-Build-Test im Container mit PlatformIO 6.1.19 und den festen Ständen aus 7.26: 17 von 17 (Nano, Pico, ESP32, ESP32-S3). **Nicht geprüft:** ESP32 und Pico an der Hardware.
+
+**Neue Punkte für die Checkliste:** 838 bis 840, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.03 | TCP-Keepalive |
+| `LEDs_AutoProg/SoftwareSerialTX.cpp` | 1.01 | Pico: Startbit in der Sperre der Interrupts |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | 1.00 | Tag/Nacht-Uhr nach einer Pause |
+| `test_codereview_firmware.py` | 1.03 | neue Prüfungen |
+| `webmobaledlib.py` | 7.27 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.14 | neue Punkte |
+
+**Test-Release V4.1.0-7.27 (2026-12-30, „Ja, testrelease“ von Harold).** Enthält 7.20 bis 7.27, kein neuer Programmcode. Harold hat unter Windows mit 7.27 geprüft: „Setup übertragen“ mit Nano, ESP32 und Pico, Spaltenbreiten (Ziehen, Maximieren), Farben und Rückgängig, Abziehen des USB-Kabels im Farbtest. Im veröffentlichten ZIP von 7.19 lagen zwei erzeugte Dateien aus `Configuration/dyn` von Harolds PC, `zip_erstellen.bat` lässt sie jetzt weg. Das Update löscht sie, das Programm schreibt sie beim nächsten schnellen Update neu.
+
+**Prüfung des Pakets.** Gesamtlauf: alle 221 Testdateien bestanden, auch `test_dyn_config_ext`. Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.19 geprüft. Eingespielt mit dem Update-Code der alten Version: auf 7.19, auf 7.19 mit Änderungs-ZIP 7.21 und auf V4.0.1 (244 Löschungen), dazu die Änderungs-ZIP von 7.19 auf 7.27. Das aktualisierte Programm startet. Firmware-Build-Test im Container mit PlatformIO 6.1.19: 17 von 17. **Nicht geprüft:** `zip_erstellen.bat` 1.13 unter Windows, Update am Raspberry Pi.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `../zip_erstellen.bat` | 1.13 | ohne `dyn/MLLDynConfig.cpp` und `dyn/startmeldung.json` |
+| `../.gitignore` | – | `startmeldung.json` |
+| `install/BETATEST_Checkliste.md` | 5.15 | Prüfungen von Harold, Punkte 841 und 842 |
+| `install/ANLEITUNG_Installation.md` | 7.27 | nur Stand |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.61 | Stand 7.27, Test-Release |
+
+## 7.26 (2026-12-30): Update-Tests und feste Versionen
+
+**Anlass.** Issue 527 (Update-Weg ohne Tests für den Fehlerfall) und aus dem Sammel-Issue 538 die Punkte 9.2 und 9.3, von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Tests für das Update (527):** `test_update_sicherheit.py` spielt ein kleines vollständiges Release in ein eigenes Projekt ein. Geprüft sind: der Prozess endet mitten im Schreiben und `recover.py` stellt den alten Stand her, fehlende Sicherung, gesperrte Dateien beim Schreiben und Löschen, falsche Prüfsumme, Syntaxfehler im Release, ältere Version und viele Löschungen nur mit Bestätigung, `repair.py` (auch aus dem Zwischenspeicher und nach einem gescheiterten Zurücksetzen) und `release_tools.verify_zip`. Am Programm war dafür nichts zu ändern.
+- **Feste Versionen (538, 9.2):** Die Plattformen `atmelavr` 5.3.0 und `platform-raspberrypi` (Commit b106a27, Version 1.20.0) und die Bibliothek `EspSoftwareSerial` 8.2.0 stehen oben in `headless/headless_pio.py`. Die Plattform des Pico nennt auch das Framework arduino-pico mit festem Commit. Die Installationsskripte installieren PlatformIO 6.1.19. Ein schon installiertes PlatformIO bleibt, wie es ist.
+- **Arch und Manjaro (538, 9.3):** Die Gruppe der seriellen Anschlüsse heißt dort `uucp`. `install_linux.sh` und `install_pico_udev.sh` nehmen `dialout`, sonst `uucp`. Gibt es keine der beiden, kommt ein Hinweis statt eines Abbruchs.
+
+**Folge für vorhandene Installationen.** PlatformIO lädt die Plattformen für Nano und Pico beim ersten Hochladen einmal neu, wenn dort ein anderer Stand liegt. Das braucht Internet und dauert einige Minuten.
+
+**Prüfung.** Neue Tests und die Tests zu Update, PlatformIO und Hochladen. Der Firmware-Build-Test mit den neuen Ständen läuft zusammen mit 7.27. **Nicht geprüft:** Arch und Manjaro (nur mit einem Ersatz für `getent`), Installation unter Windows.
+
+**Neue Punkte für die Checkliste:** 836 bis 837, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio.py` | 1.02 | feste Stände der Plattformen |
+| `proggen/M08_ARDUINO.py`, `headless/headless_hex_upload.py` | 1.93, 1.05 | benutzen die festen Stände |
+| `install/install_windows.bat`, `install/install_platformio.sh` | 1.20, 1.02 | PlatformIO mit fester Version |
+| `install/install_linux.sh`, `install/install_pico_udev.sh` | 1.15, 1.01 | Gruppe `dialout` oder `uucp` |
+| `test_update_sicherheit.py` | 1.00 | neu |
+| `test_issues_v41.py`, `test_esp32s3.py` | 1.03, 1.10 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.26 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.13 | neue Punkte |
+
+## 7.25 (2026-12-30): Bedienung und Meldungen
+
+**Anlass.** Issue 498 und einzelne Punkte aus den Sammel-Issues 530 (Dezimalkomma, Kachel Uno), 534 (5.5, 5.10) und 537 (8.7), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Download von PlatformIO (498):** `headless/headless_certs.py` erkennt `HTTPClientError` und Zertifikatsfehler. Statt „In der Ausgabe wurde keine einzelne Fehlerzeile erkannt“ kommt eine Meldung zu Internetverbindung, Proxy und Zertifikat. Unter Windows folgt nach so einem Fehler ein zweiter Versuch: `REQUESTS_CA_BUNDLE` zeigt dann auf die Zertifikate aus certifi und die Stammzertifikate von Windows. Die Prüfung der Zertifikate bleibt an, eine eigene Einstellung des Anwenders geht vor. Die Umgebung steht in `headless_process.EXTRA_ENV` und gilt bis zum Beenden für alle Befehle.
+- **Dezimalkomma (530):** „1,5 Sek“ kommt als `1.5 Sek` in das Makro, wie im Makrodialog.
+- **Kachel Uno (530):** stellt den Uno ein statt des Nano.
+- **LM-Ausgang (534, 5.5):** höchstens 9 (`LED_CHANNELS - 1`). Steht ein größerer Wert in der Tabelle, rechnet `Update_Start_LedNr` die übrigen Zeilen weiter, die Meldung kommt beim Hochladen. Kommazahlen in Feldern für ganze Zahlen werden gemeldet statt abzubrechen.
+- **Zugzielanzeiger (534, 5.10):** Lässt sich eine Datei nicht lesen, zeigt der Reiter ihren Pfad und bietet die Sicherung an. `Stations.json` bekommt jetzt auch eine `.bak`. Die beschädigte Datei bleibt erhalten.
+- **Update (537, 8.7):** Scheitert der Neustart, kommen die Knöpfe zurück.
+
+**Prüfung.** `test_issues_v41.py` und die Tests zu Hochladen, Zugzielanzeiger, Update und Dialogen. **Nicht geprüft:** Windows mit einem Proxy, der HTTPS prüft (nur mit Ersatzobjekten). Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 830 bis 835, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_certs.py` | 1.00 | neu: Download-Fehler, Zertifikate von Windows |
+| `headless/headless_process.py` | 1.04 | `EXTRA_ENV` |
+| `headless/headless_upload.py`, `headless/headless_esp32_ota.py` | 1.05, 1.37 | zweiter Versuch nach einem Download-Fehler |
+| `proggen/M08_ARDUINO.py` | 1.92 | `Show_Download_Failed` |
+| `_web/forms/pattern_params.py` | 1.01 | Dezimalkomma |
+| `_web/main/startup.py` | 1.02 | Kachel Uno |
+| `_web/forms/macro_params.py`, `proggen/M20_PageEvents_a_Functions.py` | 1.34, 1.25 | Obergrenze LM-Ausgang, Kommazahlen |
+| `headless/headless_zugziel_stations.py`, `_web/main/tab_pages.py` | 1.01, 1.04 | beschädigte Dateien des Zugzielanzeigers |
+| `_web/main/update.py` | 1.07 | Knöpfe nach gescheitertem Neustart |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py`, `test_build_upload_failure.py` | 1.02, 1.11 | neue Prüfungen, angepasst |
+| `webmobaledlib.py` | 7.25 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.12 | neue Punkte |
+
+## 7.24 (2026-12-30): Verbindung
+
+**Anlass.** Punkte 2.3, 2.7 und 2.8 aus Issue 531 (Code-Review), von Harold am 2026-12-30 freigegeben.
+
+**Umsetzung.**
+- **Abriss beim Senden (2.3):** Bemerkte der Sendethread zuerst, dass das Gerät weg ist, stand nur „Nicht Verbunden“ da und niemand verband neu. Er geht jetzt denselben Weg wie der Empfangsthread (`_connection_lost`). Beim Verbinden und beim Schließen gilt das nicht. Bemerken beide den Abriss, kommt nur eine Meldung.
+- **Hochladen (2.7):** `web_shared_jobs.upload_running` sagt, ob gerade gebaut oder hochgeladen wird. DCC-Keyboard, Z21-Simulator, Testtasten und serieller Monitor verbinden dann nicht, auch die automatische Neuverbindung wartet. Der Zähler `SHARED_JOBS["n"]` zählt dabei nicht mit, dort steht auch der Befehl, der gerade verbindet.
+- **Testseiten (2.8):** Nach einem kurzen Abriss zum Browser (WLAN, Bildschirm aus) laufen Servo Test 1 und 2 und Sound Test weiter, wenn der Reiter noch offen ist. Beim Abriss geht wie bisher Wert 0 hinaus.
+
+**Prüfung.** `test_issues_v41.py` und alle Tests zu Verbindung, Hochladen und Testseiten. **Nicht geprüft:** Hardware, iPad. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 827 bis 829, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.68 | Abriss beim Senden, kein Verbinden während des Hochladens |
+| `_web/web_shared_jobs.py` | 1.01 | `upload_running` |
+| `headless/headless_process.py` | 1.03 | `any_running` |
+| `_web/web_dcckeyboard.py`, `_web/web_serial_page.py` | 1.08, 1.11 | Hinweis während des Hochladens |
+| `_web/main/tab_pages.py` | 1.03 | Testseiten laufen nach einem Abriss weiter |
+| `test_issues_v41.py` | 1.01 | neue Prüfungen |
+| `webmobaledlib.py` | 7.24 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.11 | neue Punkte |
+
+## 7.23 (2026-12-30): Speichern und Rückgängig
+
+**Anlass.** Harold hat am 2026-12-30 die Auswahl der Issues freigegeben, die neben 560 noch in V4.1.0 kommen. Diese Version enthält die Punkte zum Speichern aus Issue 532 (3.8, 3.9, 3.10, Farben beim Verschieben, `Multiplexer.ini`) und Punkt 8.3 aus Issue 537. Nummern: 7.22 ist Issue 560.
+
+**Umsetzung.**
+- **Verschieben (532):** `move_rows` nimmt Farben, Zeilenhöhen und die Merker für von Hand gesetzte Farben mit.
+- **Einstellungen (3.8):** Lassen sich die Einstellungen beim dauerhaften Speichern nicht schreiben, kommt der Fehler jetzt beim Anwender an. Die Tabellen werden vorher gespeichert und gehen nicht verloren.
+- **Wiederherstellen (3.9, 3.10):** Vor dem Wiederherstellen wird die Musterdatei als `*.vor_wiederherstellen.json` aufgehoben. „Beenden ohne Speichern“ stellt sie zurück, dauerhaftes Speichern löscht sie. Verworfene Stände, die nur Muster enthalten, werden beim Start auch angeboten.
+- **Rückgängig (532, 8.3):** Änderungen, die nach dem letzten Schritt ohne eigenen Schritt entstanden sind, werden vor dem Rückgängig als Schritt aufgenommen. Strg+Z und Strg+Y wirken nur im Reiter Programm Generator.
+- **Multiplexer:** `Multiplexer.ini` wird erst mit „Übernehmen“ geschrieben.
+
+**Nicht geändert (Harold):** Blätter, die in einer geladenen Sicherung fehlen, bleiben stehen (Issue 517).
+
+**Prüfung.** `test_issues_v41.py` und die Tests zum Speichern, Wiederherstellen, Multiplexer und Beenden. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 823 bis 826, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/headless_sheet.py` | 1.06 | `move_rows` nimmt Farben und Höhen mit |
+| `mlpyproggen/configfile.py` | 1.02 | `save(strict)` meldet Fehler |
+| `headless/headless_app_controller.py` | 1.17 | Fehler beim Speichern der Einstellungen weitergeben |
+| `_web/main/saving.py` | 1.09 | Musterdatei vor dem Wiederherstellen aufheben, Strg+Z nur im Programm Generator |
+| `_web/main/quit.py` | 1.07 | aufgehobene Musterdatei nach dem Speichern löschen |
+| `_web/main/editing.py` | 1.02 | Rückgängig behält spätere Änderungen |
+| `headless/headless_multiplexer.py`, `_web/web_multiplexer.py` | 1.01, 1.01 | Datei erst mit „Übernehmen“ schreiben |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_issues_v41.py` | 1.00 | neu |
+| `test_quit_unchanged.py` | 1.07 | wiederhergestellte Muster |
+| `webmobaledlib.py` | 7.23 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.10 | neue Punkte |
+
+## 7.22 (2026-12-30): Spaltenbreiten folgen der Fenstergröße (Issue 560)
+
+**Anlass.** Issue 560 (Jueff), von Harold für V4.1.0 gewünscht: Nach dem Ändern der Fenstergröße passten sich die Spalten erst beim Wechsel des Blatts an.
+
+**Umsetzung.**
+- `column_fit.js` ruft 120 ms nach der letzten Änderung der Breite `sizeColumnsToFit` auf. Eine Änderung nur der Höhe und das Aus- und Einblenden des Reiters lösen nichts aus.
+- `sizeColumnsToFit` geht von den Breiten der Spaltendefinition aus und hätte von Hand gezogene Breiten verworfen. Nach dem Ziehen trägt das Skript die Breiten deshalb dort ein.
+- Die verteilten Breiten werden nicht mehr am Blatt gespeichert, nur noch gezogene und vom Programm gesetzte. Vorher standen nach einem Blattwechsel im schmalen Fenster alle Spalten auf der Mindestbreite, auch wieder im breiten Fenster. Setzt ein Makro Breiten, verteilt `table.py` danach neu.
+
+**Prüfung.** Ganze Oberfläche in Chromium unter Linux mit NiceGUI 4.1.0 und 3.19.0: 1500, 1900, 600 und zurück, Spalte ziehen, laufende Eingabe, Bildlauf, Vergleich mit dem Blattwechsel. Gesamtlauf ohne Firmware-Build, rot nur `test_dyn_config_ext` (wie vorher). **Nicht geprüft:** Windows, Safari, iPad, Vollbild und Maximieren (gleicher Weg über die Breite). Kein Firmware-Code geändert.
+
+**Neuer Punkt für die Checkliste:** 822, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/mll_js/column_fit.js` | 1.00 | neu: Spalten bei neuer Fensterbreite verteilen |
+| `_web/web_js.py` | 1.03 | lädt `column_fit.js` |
+| `_web/main/selection.py` | 1.01 | verteilte Breiten nicht am Blatt speichern |
+| `_web/main/table.py` | 1.01 | nach neuen Breiten verteilen |
+| `webmobaledlib.py` | 7.22 | Einbau, VERSION, REQUIRED_FILES |
+| `test_spaltenbreiten.py` | 1.00 | neu |
+| `test_web_aufteilung.py` | 1.06 | prüft `JS_COLUMN_FIT` |
+| `install/BETATEST_Checkliste.md` | 5.09 | Punkt 822 |
+
+## 7.21 (2026-12-30): Fenster nach dem Beenden schließen
+
+**Anlass.** Harold hat den Knopf „Starten“ aus 7.20 unter Windows geprüft („Funktioniert“) und wünscht sich, dass die Seite „Programm beendet“ in der App verschwindet oder einen Knopf „Diese Seite schließen“ hat.
+
+**Umsetzung.** Im Fenster der App schließt sich die Seite nach 1,5 s, sonst erscheint der Knopf. Browser schließen nur Fenster ohne Vorgeschichte, deshalb ersetzt `quit.py` die Oberfläche mit `location.replace` statt weiterzublättern. Erlaubt der Browser das Schließen nicht (Reiter, in dem vorher eine andere Seite offen war), steht statt des Knopfs ein Hinweis da.
+
+**Prüfung.** Gesamtlauf ohne Firmware-Build, rot nur `test_dyn_config_ext` (wie vorher). Chromium unter Linux: Das App-Fenster schließt sich, ein Reiter mit Vorgeschichte zeigt den Hinweis. **Nicht geprüft:** Windows, Edge, Safari.
+
+**Neuer Punkt für die Checkliste:** 821, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/mll_js/close_page.js` | 1.00 | neu: Fenster schließen oder Knopf zeigen |
+| `_web/web_js.py` | 1.02 | lädt `close_page.js` |
+| `_web/main/quit.py` | 1.06 | Abschlussseite über `location.replace` |
+| `webmobaledlib.py` | 7.21 | Seite `/beendet` mit Knopf, VERSION, REQUIRED_FILES |
+| `csv/Languages.csv` | – | neue Texte |
+| `test_quit_unchanged.py`, `test_web_aufteilung.py` | 1.06, 1.05 | angepasst |
+| `install/ANLEITUNG_Installation.md` | 7.21 | Beenden |
+| `install/BETATEST_Checkliste.md` | 5.08 | Punkt 821, Prüfung zu 818 |
+| `../wiki/webmobaledlib/app_einrichten.txt` | 1.05 | Beenden |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.59 | Stand 7.21 |
+
+## 7.20 (2026-12-30): Angeheftetes Symbol der Browser-App, Kanalzahl beim Speichern (Issue 519)
+
+**Anlass.** Harold: „Wenn man dieses Icon an die Taskleiste anheftet, funktioniert es nicht richtig, da es nur den Browser öffnet und nicht MobaLedLib Studio.“ Das Symbol gehört zu Chrome oder Edge und öffnet nur `http://localhost:8080`; ohne laufendes Programm kam „Website nicht erreichbar“. Harold hat den Vorschlag mit dem Knopf „Starten“ gewählt und entschieden, dass der Timeline Editor bei der Kanalzahl nur noch warnt (Issue 519).
+
+**Umsetzung.**
+- **Seite:** Ein Service Worker (`mll_js/app_offline.js`, Adresse `/mll-app-offline.js`) zeigt für `/` und `/beendet` eine eigene Seite, wenn der Server nicht antwortet. Alles andere lässt er unberührt. Die Seite fragt `/mll-version` ab und lädt dann die Oberfläche. Browser erlauben das nur unter localhost.
+- **Knopf „Starten“ (Windows):** öffnet `mobaledlib://start`. Den Linktyp trägt `web_app_offline.register_link` beim Start in `HKEY_CURRENT_USER` ein. Der Befehl ist fest (`pythonw.exe webmobaledlib.py --open-if-running --no-browser`) und bekommt nichts aus dem Link. Nur bei Port 8080, ohne `MLL_DATA_DIR` und mit `venv_web`. Einen brauchbaren Eintrag einer anderen Installation ersetzt nur der Start über den Starter (`--open-if-running`), nicht der aus einer Entwicklungsumgebung.
+- **Kein zweites Fenster:** Mit `--no-browser` öffnet ein zweiter Start den Browser nicht mehr.
+- **Issue 519:** `reconcile_pcf_channels` ist entfallen. `channel_count_warnings` meldet nur noch Blätter mit Werten hinter der eingestellten Kanalzahl, gespeichert wird unverändert.
+
+**Verworfen.** Die angeheftete Verknüpfung umschreiben: Chrome ändert angeheftete Verknüpfungen selbst.
+
+**Prüfung.** Gesamtlauf ohne Firmware-Build, mit deutscher Systemsprache rot nur `test_dyn_config_ext` (wie vorher). Mit englischer Systemsprache scheitern sieben weitere Dateien, auf 7.19 genauso. In Chromium unter Linux geprüft: Programm beendet, Seite erscheint, nach dem Neustart kommt die Oberfläche von selbst. **Nicht geprüft:** Windows (Eintrag in der Registrierung, Rückfrage des Browsers, Start über den Knopf), Edge, Safari. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:** 818 bis 820, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_app_offline.py` | 1.00 | neu: Seite, Service Worker, Linktyp |
+| `_web/mll_js/app_offline.js` | 1.00 | neu: Service Worker |
+| `_web/web_js.py` | 1.01 | lädt `app_offline.js` |
+| `headless/headless_pattgen.py` | 1.29 | Issue 519: `channel_count_warnings` |
+| `_web/web_pattgen.py`, `_web/web_timeline.py` | 1.34, 1.21 | Hinweis zur Kanalzahl nach dem Speichern |
+| `csv/Languages.csv` | – | neue Texte |
+| `webmobaledlib.py` | 7.20 | Einbau, `--no-browser` beim zweiten Start, VERSION, REQUIRED_FILES |
+| `test_app_offline.py` | 1.00 | neu |
+| `test_timeline_v37.py` | 1.09 | Issue 519 |
+| `install/ANLEITUNG_Installation.md` | 7.20 | App an die Taskleiste anheften |
+| `install/BETATEST_Checkliste.md` | 5.07 | Punkte 818 bis 820 |
+| `../wiki/webmobaledlib/app_einrichten.txt` | 1.04 | App an die Taskleiste anheften |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.58 | Stand 7.20 |
+
+## 7.18 und 7.19 (2026-12-30): Pull Requests 557 und 559 (Jueff), Start als Browser-App
+
+**Anlass.** Harold: „Diese PR bitte noch in den Test-Release einbauen.“ Beide sind übernommen, 559 baut auf 557 auf. Geändert ist nur der Test: `test_find_browser_app` lief nur unter Windows, jetzt auch unter Linux und macOS.
+
+**Umsetzung.**
+- **557 (7.18):** `MLL_BROWSER` und `BROWSER` gelten auch unter Windows, vor dem Standardbrowser. `_browser_command` liest Anführungszeichen und Pfade mit Leerzeichen.
+- **559 (7.19):** Ohne diese Variablen sucht `find_browser_app` die als App installierte Oberfläche „MobaLedLib Studio“ (Windows: Verknüpfungen mit `--app-id`, macOS: App-Paket, Linux: `.desktop`-Datei). Nur für die Adresse `http://localhost:8080`. Ohne Fund bleibt es beim Standardbrowser.
+
+**Prüfung.** Gesamtlauf, rot ist nur `test_dyn_config_ext` (wie vorher). Jürgen hat die Chrome-App unter Windows 11 geprüft. **Nicht geprüft:** Edge, macOS, Linux und Raspberry Pi. Kein Firmware-Code geändert, der Firmware-Build-Test von 7.17 gilt weiter.
+
+**Neue Punkte für die Checkliste:**
+- Windows, Chrome oder Edge: die Oberfläche als App mit dem Namen „MobaLedLib Studio“ installieren, das Programm beenden und neu starten. Es öffnet sich die App, kein normales Browserfenster.
+- Raspberry Pi, Linux und Mac: dasselbe mit einer installierten App. Ohne installierte App öffnet sich wie bisher der Standardbrowser.
+- Windows: in der Umgebungsvariable `MLL_BROWSER` einen anderen Browser oder eine andere App eintragen. Das Programm benutzt diesen Eintrag.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_start.py` | 1.02 | `MLL_BROWSER` unter Windows, Suche der installierten App |
+| `test_web_aufteilung.py` | 1.04 | Tests dazu |
+| `webmobaledlib.py` | 7.19 | VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md` | 7.19 | Als App öffnen, `MLL_BROWSER`, Start beim Anmelden |
+| `install/BETATEST_Checkliste.md` | 5.06 | Punkte 815 bis 817, Prüfungen zu 7.17 eingetragen |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.57 | Stand 7.19 |
+
+**Nachtrag nach dem Test-Release (nur Wiki, keine neue Version):** Pull Request 558 (Jueff) übernommen: neue Seite `app_einrichten` (1.03, Einleitung an die automatische Suche angepasst), Link in `einfuehrung` (1.17).
+
+## 7.17 (2026-12-30): Leicht zu behebende Issues aus dem Code-Review vom 29.12.
+
+**Anlass.** Harold: „Von einem Code-Review sind viele neue Issues gekommen. Issues, die leicht korrigiert werden können, noch übernehmen und dann Testrelease bauen.“ Das Review von Jueff (Issues 506 bis 539) bezieht sich auf 7.13.
+
+**Umsetzung.** Vollständig behoben: 506, 508 bis 516, 518, 520 bis 525 und 528. Die Tabelle nennt je Datei die Nummer.
+- **510:** Der Timeline Editor speichert nur Einheiten, die auch `Convert_TimeStr_to_ms` versteht (`SHEET_UNITS`).
+- **511:** Beim Import wird nur das angehängte `/16` entfernt, `Calc_TimesStr` setzt es beim Export wieder an.
+- **512:** Der Vergleich der kopierten Bibliothek steht jetzt in `headless_pio.refresh_library_copy` und gilt auch für das Projekt der WLAN-Firmware.
+- **516:** `deleterows` und `int_moveRows` arbeiten mit Datenindizes, nicht mit angezeigten Zeilen.
+- **523, 524:** Der Namensanfang der Tabellen kommt nie aus der ZIP-Datei. Erweiterungen (Code für die LichtMaschine) werden nur mit eigenem Haken übernommen.
+- **525:** Vor jedem Hochladen prüft `M08.Check_ComPort` den Anschluss gegen ein Muster, weil er in eine Befehlszeile kommt.
+- **528:** Bei „Single LEDs“ rechnet `_shift_start` Adresse und Startkanal, `_stop_pattern` schaltet alle Kanäle aus. Bei 4 RGB-LEDs bleibt das Muster wie bisher.
+
+**Teilweise behoben:** 507 (Einträge zu Eingängen ab 256 und Prüfungen), 517 (alte Zeilen beim Laden; Blätter, die in der Datei fehlen, bleiben wie bisher stehen), Sammel-Issues 530, 531 und 533 bis 537 (nur die Punkte in der Tabelle).
+
+**Nicht umgesetzt:** 519 (widerspricht einem bewusst eingebauten Verhalten des Timeline Editors und `test_timeline_v37`, Entscheidung offen), 527 (Tests des Updaters), 532, 538, 539 und die übrigen Punkte der Sammel-Issues.
+
+**Prüfung.** `test_codereview_717.py` prüft die meisten Korrekturen. Rot ist im Gesamtlauf nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule). Firmware-Build-Test: 17 von 17 Varianten. **Nicht geprüft:** Hardware, Browser, Windows. Firmware geändert (`Counter.cpp`, `AnalogPattern.cpp`, `mcp_can_nd.cpp`): einmal „Setup übertragen“.
+
+**Neue Punkte für die Checkliste:**
+- Zeilen ausblenden, mitten in der Tabelle eine Zeile einfügen, danach mehrere Zeilen markieren und löschen oder verschieben. Die neue Zeile ist sichtbar, und genau die markierten Zeilen sind betroffen.
+- Eine kleine MLL_pgf-Datei laden, während eine größere Tabelle offen ist. Unter den geladenen Zeilen bleiben keine alten Zeilen, Farben oder Symbole stehen.
+- Timeline Editor: Zeiten wie `2s`, `1,5 min` und `500` eingeben, speichern und neu öffnen. Die Zeiten stimmen in der Tabelle und beim Testen, eine Meldung erscheint nicht.
+- Timeline Editor: Ein Muster mit PF_SLOW und lange Zeiten exportieren und wieder importieren. Die Zeiten sind dieselben.
+- Multiplexer mit einzelnen LEDs (Single LEDs) und zwei Gruppen, mit Hardware: Die zweite Gruppe schließt direkt an die erste an, beim Ausschalten sind alle LEDs aus.
+- „Haus“ öffnen, Räume hinzufügen: Die Höchstzahl der beleuchteten Räume geht mit. Ein Mindestwert über dem Höchstwert wird gemeldet.
+- Parameterdialog mit Farbbalken, „An LED zeigen“, mit Hardware: Die LED zeigt die Farbe, nach dem Schließen arbeitet die LichtMaschine normal weiter.
+- Einstellungen sichern und auf einem anderen PC übernehmen: Enthält die ZIP-Datei Erweiterungen, erscheint ein Haken. Ohne Haken bleiben die Erweiterungen dieses PCs unverändert.
+- Zugzielanzeiger: einen Bahnhof exportieren und wieder einspielen. WLAN-Name und Passwort bleiben eingetragen.
+- Hardware Optionen öffnen, in der Suche nichts wählen und schließen. Das Board des Blatts bleibt gleich.
+- „Setup übertragen“ auf Nano, ESP32 und Pico, auch über WLAN, mit Hardware: Übertragen klappt wie bisher. Zähler mit Zeitablauf arbeiten auch nach mehreren Minuten richtig.
+- Mehr als 256 Eingänge mit Push-Button-Tastern (ESP32 oder Pico, mit Hardware): Die Taster schalten die richtigen Ausgänge.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.39 | Issues 516, 517, 530: Löschen und Verschieben mehrerer Zeilen trotz ausgeblendeter Zeilen, Laden leert die Datenblätter vorher, Selection.Rows und Match zählen ab 1 |
+| `ExcelAPI/headless_sheet.py` | 1.05 | Issue 506: Neu eingefügte Zeilen bleiben sichtbar, wenn andere Zeilen ausgeblendet sind |
+| `_web/forms/house.py` | 1.16 | Issue 514: Die Höchstzahl folgt wieder der Zahl der Räume, Mindestwerte über dem Höchstwert werden gemeldet |
+| `_web/forms/macro_params.py` | 1.33 | Issue 515: „An LED zeigen“ schaltet die LichtMaschine in den Direktmodus und beim Ausschalten oder Schließen zurück |
+| `_web/forms/options.py` | 1.115 | Issue 522: Schließen und Suchen ändern das Board nur, wenn wirklich eines gewählt wurde |
+| `_web/main/quit.py` | 1.05 | Issue 531 (2.9): Herunterfahren und Neustart des Raspberry Pi erkennen auch Vorgänge in anderen Browserfenstern |
+| `_web/main/saving.py` | 1.08 | Issues 523, 524: Einstellungen übernehmen fragt, ob auch Erweiterungen übernommen werden |
+| `_web/main/update.py` | 1.06 | Issue 531 (2.5): Update anwenden fragt, wenn noch ein Vorgang läuft |
+| `_web/timeline2/pattern_timeline_editor_gui_v37.py` | 1.02 | Issue 533 (4.4): Goto-Text wird maskiert |
+| `_web/timeline_bridge.py` | 1.05 | Issue 530: Betriebsarten, die mit | verknüpft sind, werden erkannt |
+| `_web/timeline_editor.py` | 1.15 | Issues 510, 533 (4.4): Zeiten werden mit einer Einheit gespeichert, die auch die Tabelle versteht (s wird Sec, Minute wird Min), Goto-Text wird maskiert |
+| `_web/web_ansi.py` | 1.02 | Issue 536: Sprünge des Cursors sind begrenzt |
+| `_web/web_colorcheck.py` | 1.18 | Issue 537 (8.9): Keine negativen LED-Nummern |
+| `_web/web_dialogs.py` | 1.28 | Issue 537 (8.2): Angaben, die der eigene Vorgang nicht kennt, kommen aus dem gemeinsamen Bezug |
+| `_web/web_graph.py` | 1.21 | Issue 533 (4.10): Der Browser errät den Typ des Hintergrundbilds nicht |
+| `_web/web_log.py` | 1.30 | Issue 537: Die Einstellung „nie“ gilt auch nach einem Erfolg |
+| `_web/web_params.py` | 1.23 | Issue 513: Vorgaben von Schaltern und Auswahllisten werden richtig angezeigt |
+| `_web/web_settings_transfer.py` | 1.03 | Issues 523, 524: Der Namensanfang der Tabellen kommt nie aus der ZIP-Datei, Erweiterungen werden nur mit Haken übernommen |
+| `_web/web_update.py` | 1.22 | Issue 523: Pfade mit „..“ und absolute Pfade in der gespeicherten Dateiliste werden nie gelöscht |
+| `_web/web_usb_list.py` | 1.05 | Issue 537 (8.6): „Als Text kopieren“ geht auch ohne https |
+| `_web/web_z21.py` | 1.09 | Issue 530: Auch eine Rückmeldung mit neun Modulen wird aufgefüllt |
+| `_web/web_zugziel.py` | 1.03 | Issue 521: Beim Einspielen eines Bahnhofs bleiben WLAN-Zugang und Verbindungsdaten dieses Rechners erhalten |
+| `headless/headless_esp32_ota.py` | 1.36 | Issue 512: Eine veraltete Kopie der Bibliothek im Build-Ordner der WLAN-Firmware wird erneuert |
+| `headless/headless_extensions.py` | 1.07 | Issue 524: Namen eigener Erweiterungen werden auch beim Lesen der Datei geprüft, gelöscht wird nur im eigenen Ordner |
+| `headless/headless_graph_layout.py` | 1.08 | Issue 533 (4.10): Der Bildtyp des Hintergrundbilds wird aus dem Bild gelesen, nicht aus der Datei übernommen |
+| `headless/headless_pio.py` | 1.01 | Issue 512: refresh_library_copy vergleicht die kopierte Bibliothek MobaLedLib mit allen Unterordnern (aus M08_ARDUINO.py 1.90), auch für das Projekt der WLAN-Firmware |
+| `headless/headless_zugziel.py` | 1.05 | Issue 521: import_project ergänzt fehlende WLAN- und Verbindungsdaten aus dem vorhandenen Bahnhof |
+| `pattgen/M02_Main.py` | 1.01 | Issue 534 (5.3): Fehlermeldungen stürzen nicht mehr ab |
+| `pattgen/M04_Column_With.py` | 1.01 | Issue 530: Normale Spaltenbreite nimmt die Zahl der LEDs statt der Zeilennummer, leere Dauer in der ersten Spalte ohne Absturz |
+| `pattgen/M05_Goto_Gr_Calc_Height.py` | 1.01 | Issue 530: Die Höhe der Goto-Pfeile wird nicht mehr auf 0 oder 1 gerundet |
+| `pattgen/M06_Goto_Graph.py` | 1.01 | Issue 530: Goto-Pfeile über das letzte Feld hinaus stürzen nicht mehr ab, die Höhe der Pfeile wird unterschieden |
+| `pattgen/M08_Load_Sheet_Data.py` | 1.04 | Issue 520: Leere Felder in der Dauer-Zeile brechen das Laden nicht mehr ab, nach einem Fehler sind die Ereignisse wieder eingeschaltet |
+| `pattgen/M13_Goto_Act.py` | 1.02 | Issue 534 (5.3): Falsche Parameterzahl bei Counter führt zur Meldung statt zum Absturz |
+| `pattgen/M17_Import_a_Dec_Macro.py` | 1.04 | Issue 511: Zeiten mit /16 (PF_SLOW) kommen beim Import richtig an, Muster mit einem Zustand lassen sich importieren |
+| `proggen/M01_Gen_Release_Version.py` | 1.02 | Issue 518 (5.4): Suche der ersten sichtbaren Zeile ist begrenzt, Breite der Filterspalte |
+| `proggen/M06_Write_Header.py` | 1.49 | Issues 534 (5.3), 535 (6.5): Fehlermeldungen stürzen nicht mehr ab, CAN-Adressen nur bis 16383 |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.06 | Issue 534 (5.3): Falscher Typ in LED_to_Var führt zur Meldung statt zum Absturz |
+| `proggen/M06_Write_Header_SW.py` | 1.26 | Issues 507, 508 (Code-Review): Eingänge ab 256 bei Push-Button-Tastern, Prüfung der Variablennamen und Sound-Pins, Meldungen stürzen nicht mehr ab |
+| `proggen/M08_ARDUINO.py` | 1.91 | Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen |
+| `proggen/M09_Select_Macro.py` | 1.08 | Issue 533 (4.9): Text aus der Tabelle wird nicht mehr mit eval ausgewertet |
+| `proggen/M18_Save_Load.py` | 1.17 | Issue 518: Übernahme zwischen Selectrix und den anderen Protokollen verschiebt die Spalten richtig, Suche der ersten Zeile ist begrenzt |
+| `proggen/M18a_Load_PicoConfig.py` | 1.04 | Issue 518: DeleteElementAt und InsertElementAt liefern das Feld zurück |
+| `proggen/M20_PageEvents_a_Functions.py` | 1.24 | Issues 509, 530 (1.10): Erster Klick in eine LED-Spalte schaltet die Ereignisse nicht mehr ab, erster LED-Kanal bei mehreren Zeilen |
+| `proggen/M30_Tools.py` | 1.07 | Issue 518: DeleteElementAt und InsertElementAt liefern das geänderte Feld, SplitEx kürzt das Ergebnis und verträgt einen leeren Text |
+| `proggen/M38_Extensions.py` | 1.14 | Issue 534 (5.3): Meldung bei fehlerhafter Erweiterung stürzt nicht mehr ab, Issue 524: Name in der platformio.ini nur mit erlaubten Zeichen |
+| `proggen/M80_Create_Multiplexer.py` | 1.23 | Issue 528: Bei „Single LEDs“ beginnt jede weitere Gruppe direkt hinter der vorigen, das Ausschalt-Muster umfasst alle LEDs der Gruppe |
+| `test_codereview_717.py` | 1.00 | Neu: Korrekturen aus dem Code-Review vom 29.12. (Issues 506 bis 539), Version 7.17 |
+| `test_timeline_duration_input.py` | 1.02 | Issue 510: gespeichert wird eine Einheit, die auch die Tabelle versteht |
+| `vb2py/vbfunctions.py` | 1.02 | Issue 534: Val liest nan und inf nicht mehr als Zahl |
+| `libraries/MobaLedLib/src/Counter.cpp` | | 535: Zeitvergleich mit 16 Bit |
+| `libraries/MobaLedLib/src/AnalogPattern.cpp` | | 535: Startzustand auch bei ausgeschaltetem Eingang |
+| `libraries/MobaLedLib/src/mcp_can_nd.cpp` | | 535: höchstens 8 Datenbytes |
+| `csv/Languages.csv` | | drei neue Texte |
+| `install/BETATEST_Checkliste.md` | 5.05 | Punkte 786 bis 814 |
+| `install/ANLEITUNG_Installation.md` | 7.17 | Stand |
+| `webmobaledlib.py` | 7.17 | VERSION, REQUIRED_FILES, Druckansicht begrenzt die Zeilenbereiche |
+| `../wiki/webmobaledlib/pg_speichern.txt` | 1.17 | Erweiterungen beim Übernehmen der Einstellungen |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.55 | Stand 7.17 |
+
+## 7.16 (2026-12-30): Pull Requests 502 bis 505, 540 bis 551 und 553 (Jueff)
+
+**Anlass.** Harold: „Neue PRs prüfen und wenn möglich umsetzen.“ Offen waren 19 Pull Requests von Jueff, alle sind übernommen. 503 bis 505, 543, 544 und 546 bis 549 kamen über den Sammel-Pull-Request 552. Der Entwurf 109 (Windows-Installer) bleibt offen.
+
+**Umsetzung.**
+- **501 (PR 503):** Vor dem Umstellen des Boards und vor dem Übersetzen fragt `Ask_Overwrite_Foreign_Device` (M08) den Gerätetyp auch bei Nano und Pico ab (`foreign_device` in `headless_firmware_identity`). Ein in der Geräteauswahl schon bestätigtes Gerät löst keine zweite Rückfrage aus. Ein Gerät ohne Antwort wird wie bisher beschrieben, bei einem stummen Nano dauert die Prüfung etwa 3 s länger.
+- **PR 505:** `_Check_Step` (M08) schreibt die Prüfschritte ins Log-Fenster. Geleert wird es jetzt vor der Prüfung (`Begin_Upload_Log`).
+- **500 (PR 504):** `open_error_kind` liest unter Windows die Fehlernummer. Nur 5, 32, 33 und 170 gelten als belegt, 2 und 3 wie bisher, andere Nummern sind ein Gerätefehler (`device`).
+- **526 (PR 543):** `loaddll` gibt False zurück, statt das Programm mit `sys.exit()` zu beenden.
+- **531 (PR 546 bis 549):** Verbindungssperre: `quiet` nur unter `_conn_lock`, Fehlschlag im Seriellen Monitor unter der Sperre freigeben, `connect_if_not_connected` verbindet außerhalb der Sperre, Reset während der Konfigurationsübertragung für alle Geräte abgelehnt.
+- **PR 544:** Start-Firmware und Reset des Pico mit picotool, Wartefenster beim Schreiben.
+- **530 (PR 545):** `SoundLines` wird nur beim ersten Blatt geleert.
+- **529 (PR 541):** Board-Pakete und NmraDcc werden erst nach der Frage zur Seite geschoben (`Replace_Folders`, Ordner `mll_update_backup`) und bei gescheiterter Installation zurückgeholt.
+- **PR 550:** `CRange` vergleicht mit `is None`, die Makrosuche liest die Zellen direkt.
+- **PR 551:** Der Zeitstempel der Startmeldung bleibt bei unveränderter Kopfdatei gleich (`apply_start_stamp`, `startmeldung.json` im Ordner `Configuration/dyn`). `_LAST_SENT` und `stable_blob_crc` entfallen.
+- **499 (PR 502):** `install_cp210x.ps1` lädt den Treiber von Microsoft (Prüfsumme und Signatur geprüft), Option `/nodriver`.
+- **Nur Tests:** 540, 542 (`run_tests.py` startet die Dateien gleichzeitig, `--jobs`), 553 (Fake-Geräte: Farbtest, DCC, Eingänge, Anschlussfehler).
+
+**Abweichungen von den Pull Requests.**
+- 544 schrieb nur noch mit picotool. Ohne den Treiber WinUSB unter Windows oder ohne installiertes picotool wären Start-Firmware, „Firmware installieren“ und Reset ausgefallen. Jetzt kommt picotool zuerst, sonst wird wie bisher auf das Laufwerk kopiert. Nach Abbruch oder Zeitgrenze gibt es keinen zweiten Versuch.
+- 551 merkte sich nur eine Kopfdatei. Bei zwei Blättern im Wechsel wäre jedes Mal neu übertragen worden (das konnte 6.52 schon). Jetzt merkt sich das Programm die letzten 50. Lässt sich die Merkdatei nicht schreiben, geht das Hochladen weiter.
+- Versionsnummern an 7.15 angepasst (`web_serial`, `serial_transport`, `M07_COM_Port_New`, `M06`, `headless_dyn_config`, `headless_esp32_ota`), Kopf für `M06_Write_Header_Sound.py` ergänzt.
+- `test_geraetefehler.py` lief nur unter Windows, jetzt auch unter Linux.
+
+**Prüfung.** Gesamtlauf unter Linux ohne Firmware-Build-Test. Rot ist nur `test_dyn_config_ext` (wie vorher, braucht P_Schedule im Arduino-Ordner). **Nicht geprüft:** Hardware, Windows, Raspberry Pi, `install_windows.bat` als Ganzes. Kein Firmware-Code geändert.
+
+**Neue Punkte für die Checkliste:**
+- Anderes Gerät am COM Port (mit Hardware): Sicherungsverteiler PRO an den Anschluss aus dem Blatt stecken, „Setup übertragen“. Die Rückfrage erscheint, „Abbrechen“ lässt sein Programm unverändert, „Anderes Gerät wählen“ öffnet die Geräteauswahl.
+- Prüfschritte im Log-Fenster: unbekannten oder leeren Nano anstecken, „Setup übertragen“. Die Schritte erscheinen nacheinander und bleiben beim Kompilieren stehen.
+- Belegter Anschluss (Windows): Anschluss im Seriellen Monitor der ARDUINO IDE öffnen, dann die Geräteauswahl. Er steht weiter als „blockiert“ da.
+- Start-Firmware des Pico: mit BOOTSEL einstecken und mit Ja antworten, unter Windows mit und ohne WinUSB-Treiber. Das Wartefenster bleibt, bis der Pico als serielles Gerät erscheint.
+- Reset des Pico im Seriellen Monitor, und „Firmware installieren“: keine Fehlermeldung, die Verbindung kommt wieder.
+- Schnelles Update (ESP32, Pico, USB und WLAN): zweimal ohne Änderung übertragen, dazwischen das Programm neu starten oder das Blatt wechseln. Es kommt „Schon übertragen“. Nach einer Änderung wird übertragen.
+- Verbindung: USB-Kabel ziehen und wieder anstecken, die Verbindung kommt von selbst wieder.
+- Große MLL_pgf laden und übertragen: Tabelle und LichtMaschine verhalten sich wie vorher.
+- Sound-Kanal im Hauptblatt, ein Blatt mit include einbinden: Der Ton ist weiter da.
+- Board-Update in der ARDUINO IDE ablehnen, und einmal ohne Internet ausführen: Das alte Board bleibt installiert.
+- `install_windows.bat` auf einem PC ohne CP210x-Treiber: Windows fragt nach der Erlaubnis, danach hat eine Platine mit CP2102 einen COM Port.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.90 | Rückfrage bei anderem Gerät, Prüfschritte |
+| `proggen/M07_COM_Port.py` | 1.37 | Prüfschritte melden |
+| `proggen/M07_COM_Port_New.py` | 1.61 | Gerätefehler, Start-Firmware mit Wartefenster |
+| `proggen/M06_Write_Header.py` | 1.48 | Zeitstempel festhalten |
+| `proggen/M06_Write_Header_Sound.py` | 1.01 | Sound-Kanäle bei include |
+| `proggen/M09_Select_Macro.py` | 1.07 | schnellere Makrosuche |
+| `proggen/M37_Inst_Libraries.py` | 1.11 | Boards erst nach der Frage ersetzen |
+| `proggen/M39_Simulator.py` | 1.21 | fehlende Bibliothek |
+| `proggen/M42_Dyn_Config.py` | 1.25 | Vergleich nur noch über die Prüfsumme |
+| `ExcelAPI/XLA_Application.py` | 1.38 | Vergleiche mit `is None` |
+| `_web/web_serial.py` | 1.67 | Verbindungssperre, Gerätefehler, Reset |
+| `_web/forms/select_com_port.py` | 1.83 | Anzeige „Gerätefehler“ |
+| `_web/forms/options.py` | 1.114 | Wartefenster |
+| `serial_transport.py` | 1.10 | Windows-Fehlernummer |
+| `headless/headless_firmware_identity.py` | 1.05 | Gerätetyp bei Nano und Pico |
+| `headless/headless_upload.py` | 1.04 | eben geleerter Lauf |
+| `headless/headless_ports.py` | 1.05 | Text zum Gerätefehler |
+| `headless/headless_pico.py` | 1.14 | picotool, sonst Laufwerk |
+| `headless/headless_pico_reset.py` | 1.01 | Reset über `flash_uf2` |
+| `headless/headless_pio_cache.py` | 1.04 | gemeinsame Liste der Arduino15-Ordner |
+| `headless/headless_dyn_config.py` | 1.23 | `apply_start_stamp` |
+| `headless/headless_esp32_ota.py` | 1.35 | Vergleich ohne Datum entfällt |
+| `install/install_cp210x.ps1` | 1.00 | neu |
+| `install/install_windows.bat` | 1.19 | Treiber CP210x, `/nodriver` |
+| `install/ANLEITUNG_Installation.md` | 7.16 | `/nodriver`, Start-Firmware |
+| `csv/Languages.csv` | | 16 neue Texte |
+| `run_tests.py`, `fake_*.py`, `fakedevice.md`, `test_*.py` | | Tests und Testwerkzeug |
+| `webmobaledlib.py` | 7.16 | VERSION, REQUIRED_FILES |
+| `../wiki/webmobaledlib/` | | fehlersuche 1.29, pg_arduino 1.36, windows 1.11, seiten_update 1.54 |
+
+## 7.15 (2026-12-30): Änderungs-ZIPs über das Update-Menü
+
+**Anlass.** Ein Tester (Raspberry Pi 400) hat `Aenderungen_seit_Stand_7.13_Stand_7.14.zip` von Hand entpackt. 7.14 lief danach, oben auf der Seite stand aber „Nicht alle Dateien passen zur Version 7.14“ mit „andere Größe“ für jede geänderte Datei. Harold: „Update Testversion“ mit eigenem Link soll auch die Änderungs-ZIPs annehmen.
+
+**Ursache der Meldung.** `release_manifest.json` im Ordner `python` stammte noch vom Vollpaket 7.13. Der Vergleich beim Start meldete deshalb gerade die richtig eingespielten Dateien.
+
+**Umsetzung.**
+- Änderungs-ZIPs enthalten ab 7.15 `aenderungen_manifest.json` (Ausgangsversion, Version, Prüfsummen, entfallene Dateien). `tools/aenderungs_zips.py` schreibt sie, entfallene Dateien kommen über `--geloescht` dazu.
+- Änderungs-ZIPs bis 7.14 haben keine Prüfliste. Bei ihnen kommt die Ausgangsversion aus dem Dateinamen oder dem Link. Ist sie nicht erkennbar, wird nichts eingespielt.
+- Vor dem Einspielen: Die installierte Version muss mindestens die Ausgangsversion und darf nicht neuer als die ZIP sein. Zusätzlich müssen danach alle Dateien die Mindestversionen aus `REQUIRED_FILES` erreichen.
+- Es läuft derselbe Weg wie beim vollständigen Release (Sicherung, Journal, alles oder nichts). HOC-Dateien und Wiki-Seiten werden nicht installiert. Gelöscht wird nur, was die ZIP nennt und ein früheres Update installiert hat.
+- `release_manifest.json` der Installation wird nachgeführt, der Vergleich beim Start stimmt danach. In den Zwischenspeicher für `repair.py` kommt eine Änderungs-ZIP nicht, `repair.py` braucht ein vollständiges Release.
+- Gehört `release_manifest.json` zu einer anderen Version als `webmobaledlib.py`, meldet der Start nur noch fehlende Dateien. Zu alte Dateien meldet weiter der Vergleich mit `REQUIRED_FILES`.
+
+**Einschränkung.** Die Annahme steckt im Programm selbst: Erst ab 7.15 lässt sich eine Änderungs-ZIP über das Menü einspielen, 7.15 selbst noch nicht.
+
+**Prüfung.** Unter Linux mit echten Ständen nachgestellt: die beiden ausgelieferten 7.14-ZIPs auf 7.13, die kumulative 7.14-ZIP auf 6.77, die 7.15-ZIPs auf 6.77, 7.13 und 7.14. Danach stimmen alle Dateien mit dem Repository überein, die Prüfliste passt, von 6.77 aus werden die 18 entfallenen Dateien gelöscht. Im Browser mit einer Test-ZIP (Datei auswählen) eingespielt. Gesamtlauf ohne Firmware-Build-Test: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). **Nicht geprüft:** Windows, Raspberry Pi, Neustart nach dem Einspielen, Download über einen echten Link.
+
+**Neue Punkte für die Checkliste:**
+- Hilfe → Update Testversion, ZIP-Datei auf diesem Rechner: Eine passende Änderungs-ZIP zeigt die Liste der Dateien, lässt sich einspielen, und nach dem Neustart steht oben keine Meldung.
+- Dasselbe mit einem eigenen Link auf eine Änderungs-ZIP.
+- Eine Änderungs-ZIP, die auf einer neueren als der installierten Version aufsetzt: verständliche Meldung, nichts verändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_update.py` | 1.21 | Änderungs-ZIPs erkennen, prüfen, einspielen |
+| `_web/main/update.py` | 1.05 | Texte, Name der eigenen Quelle weitergeben |
+| `release_tools.py` | 1.11 | Prüfliste der Änderungs-ZIP, Vergleich beim Start |
+| `csv/Languages.csv` | | sechs neue Texte |
+| `test_update_aenderungs_zip.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.15 | VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md` | 7.15 | Abschnitt 7.1a |
+| `../tools/aenderungs_zips.py` | 1.03 | Prüfliste, `--geloescht` |
+| `../wiki/webmobaledlib/aktualisieren.txt` | 1.08 | Änderungs-ZIP |
+
+## 7.14 (2026-12-29): LichtMaschine Pro an USB unter Linux verbinden
+
+**Anlass.** Fehlermeldung eines Testers zu 7.02 (Raspberry Pi 400): Verbinden mit der LM Pro über USB scheitert mit „Das Gerät antwortet, aber nicht mit der erwarteten Startmeldung“, Hochladen und WLAN gehen.
+
+**Ursache.** Linux schaltet DTR und RTS beim Öffnen des Anschlusses kurz ein, der ESP32 startet dabei neu. Laut Protokoll beantwortet die Firmware Anfragen erst 2,1 bis 2,5 s nach dem Öffnen, `_open_and_handshake_core` gab nach 2,05 s auf. Empfangen waren genau 353 Bytes: die Meldung des Boot-ROM (304) und die Startmeldung ohne „#?“ (49). Die Konfiguration kommt an, weil `headless_dyn_config` länger fragt. Kein Rückschritt seit 6.94: Auch mit 6.94 scheitern im selben Protokoll alle vier Versuche über USB, verbunden war der Tester dort über WLAN. Mit 6.49 gelang ein Versuch nach 2,10 s.
+
+**Umsetzung.**
+- `serial_transport`: `RESET_ANSWER_TIMEOUT` (4 s), `boot_seen` (Bootmeldung im Empfang), `resets_on_open` (Linux und macOS, nicht beim Pico).
+- Verbinden: Startet das Gerät beim Öffnen neu oder kommt eine Bootmeldung, fragt das Programm bis zu 4 s statt 2 s. Mit Antwort geht es sofort weiter. Unter Windows bleibt es ohne Bootmeldung bei 2 s.
+- Geräteauswahl und Prüfung der Firmware (`_Exchange`, nur ESP32): Nach einer Bootmeldung gilt ebenfalls die Frist von 4 s, die Anfrage wird alle 0,3 s wiederholt. Vorher stand im Protokoll „keine Antwort“.
+
+**Nebenwirkung.** Unter Linux und macOS dauert ein Versuch bei einem stummen Gerät an einem Anschluss für Nano oder ESP32 jetzt 4 s statt 2 s.
+
+**Prüfung.** `test_esp32_linux_verbinden.py` bildet den Neustart mit den Zeiten aus dem Protokoll nach. Gesamtlauf ohne Firmware-Build-Test: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). An Hardware noch nicht geprüft.
+
+**Neue Punkte für die Checkliste:**
+- Raspberry Pi oder Linux, LM Pro an USB: Verbinden gelingt, auch nach „Setup übertragen“ und beim automatischen Verbinden.
+- Raspberry Pi oder Linux: Die Geräteauswahl zeigt die LM Pro mit Typ und Version.
+- Raspberry Pi oder Linux: Nano und Pico verbinden sich wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `serial_transport.py` | 1.09 | Frist und Erkennung des Neustarts |
+| `_web/web_serial.py` | 1.61 | länger auf die Startmeldung warten |
+| `proggen/M07_COM_Port_New.py` | 1.57 | länger auf die Antwort des ESP32 warten |
+| `test_esp32_linux_verbinden.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.14 | VERSION, REQUIRED_FILES |
+
+## 7.13 (2026-12-29): Issues 330, 479, 480, 487 und 490
+
+**Anlass.** Harold: neue Issues vor dem Firmware-Test prüfen und lösen, was geht. 488 ist seit 7.10 und 290 seit 7.11 gelöst.
+
+**Umsetzung.**
+- **330:** `serial_transport.open_error_kind` nennt den Grund, warum sich ein Anschluss nicht öffnen lässt. Unter Linux und macOS heißt „Zugriff verweigert“ jetzt „keine Rechte“ statt „von einem anderen Programm benutzt“. Der Text mit dem Befehl für die Gruppe steht in `headless_ports.rights_text`, die Gruppe wird vom Gerät gelesen. Geräteauswahl, Verbinden und der Bootmodus des Pico benutzen dieselbe Funktion.
+- **479:** Neuer Befehl `!MLLWIFI INFO` in `ESP32WifiUsb.h`. „WLAN über USB einrichten“ liest beim Öffnen und nach der Wahl des Anschlusses das gespeicherte WLAN. Ist der ESP32 verbunden, übernimmt das Programm die IP-Adresse, sonst trägt es den Namen ein und sucht die WLANs. **Abweichend vom Wunsch** wird das Passwort nicht vorbelegt: Sonst könnte jeder, der den ESP32 an USB anschließt, das WLAN-Passwort auslesen. Eine ältere Firmware beantwortet den Befehl nicht, dann wird gleich gesucht.
+- **480:** Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster „Firmware installieren“, im Reiter WLAN (OTA) entfällt er. Der Eintrag im Menü Werkzeuge bleibt.
+- **487:** Nur noch 0xD0 beginnt eine Rückmeldung (mehr sendet die Firmware nicht). Eine Rückmeldung mit falscher Prüfsumme oder eine, die nicht innerhalb von 0,5 s vollständig ist, wird nicht weitergegeben, ihre Bytes werden als Text neu ausgewertet.
+- **490:** Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, löscht `flash_usb` den Bereich des Dateisystems und überträgt Bootloader und Partitionstabelle mit. Nur ohne Bootloader im Build (alter ESP32-Kern der Arduino IDE) bleibt die bisherige Meldung.
+
+**Nicht umgesetzt:** 93 (Signatur), 264 und 268 (Geräteauswahl und Menü zusammenführen), 461 (lange Funktionen teilen).
+
+**Prüfung.** Gesamtlauf mit 204 Testdateien: rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner), `test_sprachcode` ist einzeln in Ordnung. Firmware-Build-Test (nur Übersetzen, im Container): 15 von 17 im ersten Lauf in Ordnung, die beiden OTA-Varianten (ESP32, ESP32-S3) scheiterten an der neuen WLAN-Abfrage (Makro `sec` in `MobaLedLib.h` gegen `esp_wifi.h`) und laufen nach der Korrektur. Dazu die minimale ESP32-Firmware über `build_platformio_project`. Das Programm des DCC-Arduinos (`23_A.DCC_Interface.ino`) gehört nicht zu diesem Test, die Hex-Dateien stammen aus Pull Request 492. Harold hat am 2026-12-29 geprüft: Übertragen und Verbinden mit Nano, ESP32 und Pico, „WLAN über USB einrichten“ und das schnelle Update nach der ersten DCC-Adresse (ESP32, Pico). **Nicht geprüft:** rechter Arduino, ESP32-S3, Zugriff vom iPad.
+
+**Test-Release V4.1.0-7.13.** Enthält 7.03 bis 7.13, kein neuer Programmcode. Gesamtlauf mit deutscher Spracheinstellung: rot ist nur `test_dyn_config_ext`. Update von V4.0.1 und 7.02 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 243 und 2 Dateien gelöscht, die Prüfliste stimmt danach.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit neuer Firmware, WLAN eingerichtet: „WLAN über USB einrichten“ zeigt WLAN-Name und IP-Adresse. Ohne erreichbares WLAN erscheint die Liste der WLANs.
+- ESP32 mit gelöschtem Flash: „Minimale WLAN Firmware per USB hochladen“ läuft durch, der ESP32 startet.
+- Linux, Benutzer nicht in der Gruppe dialout: Die Geräteauswahl zeigt „keine Rechte“ und den Befehl.
+- Rückmeldungen an den Z21-Simulator (Belegtmeldungen) kommen weiter an, an USB mit Nano, ESP32 und Pico.
+- Menü Werkzeuge, Firmware installieren: Der Knopf „ESP32-Firmware über WLAN hochladen“ öffnet das Fenster.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `serial_transport.py`, `headless/headless_ports.py`, `headless/headless_pico.py` | 1.08, 1.04, 1.09 | 330 |
+| `proggen/M07_COM_Port_New.py`, `_web/forms/select_com_port.py` | 1.56, 1.82 | 330 |
+| `_web/web_serial.py` | 1.60 | 330, 487 |
+| `headless/headless_esp32_ota.py`, `proggen/M43_ESP32_OTA.py` | 1.34, 1.03 | 479, 490 |
+| `_web/web_esp32_ota.py`, `LEDs_AutoProg/ESP32WifiUsb.h` | 1.14, 1.05 | 479 |
+| `_web/forms/options.py` | 1.113 | 480 |
+| `csv/Languages.csv` | | acht neue Texte |
+| `test_issues_713.py` | 1.00 | neu |
+| `test_esp32_ota_ablauf.py`, `test_esp32_build_directory.py`, `test_dyn_config_wlan.py`, `test_pico_driver.py` | 1.04, 1.02, 1.14, 1.05 | angepasst |
+| `wiki/webmobaledlib/ota.txt`, `seiten_update.txt` | 1.17, 1.52 | 479, 480 |
+| `install/BETATEST_Checkliste.md` | 5.04 | Punkte 750 bis 785 zu 7.03 bis 7.13 |
+| `install/ANLEITUNG_Installation.md` | 7.13 | Version |
+| `webmobaledlib.py` | 7.13 | VERSION, REQUIRED_FILES |
+
+## 7.12 (2026-12-29): Version des rechten Arduino (Pull Request 492)
+
+**Anlass.** Das Programm konnte bisher nicht sehen, welche Version auf dem rechten Arduino (DCC, Selectrix, LNet) läuft.
+
+**Umsetzung.**
+- Nach dem Verbinden sendet der PC 50 ms Break auf der Leitung zum LED-Arduino. Der rechte Arduino antwortet mit Kennung, Variante und Version (zum Beispiel `!DCCA1.62`), die LichtMaschine reicht die Zeile weiter. Am eigenen USB antwortet er auf `#?` und `~MLLINFO`. Auswertung in `headless/headless_right_arduino.py`, Firmware in `Right_Arduino_Serial.h`.
+- Die Version steht in den Hardware Optionen. Ist sie älter oder passt „Taste losgelassen selbst erzeugen“ nicht zur Einstellung, fragt das Programm: Installieren oder Ignorieren.
+- „Taste losgelassen selbst erzeugen“ hat drei Stufen: Aus, Automatisch, Immer. Dazu gibt es je eine Hex-Datei des DCC-Programms.
+- **Geändertes Verhalten:** Bisher hat ohne eigene Einstellung der LED-Arduino das Loslassen nachgebildet. Jetzt ist die Vorgabe „Automatisch“ im DCC-Arduino. Läuft dort noch das alte Programm und meldet die Zentrale das Loslassen nicht, können Tasten gedrückt bleiben, bis das angebotene Update installiert ist. Das Angebot kommt nur bei PlatformIO, nicht mit der Arduino IDE.
+- Die Quellen von Selectrix und LNet liegen nicht in diesem Repository, ihr Stand ist Hardi-St/MobaLedLib#38.
+- **Geändert gegenüber 492:** nur Zusammenführung mit 7.03 bis 7.11 (Rangfolge in der Geräteauswahl, Versionsnummern) und eine unbenutzte Funktion in `M08_ARDUINO.py` entfernt.
+
+**Prüfung.** Gesamtlauf mit 203 Testdateien (ohne `test_firmware_build.py` und `test_firmware_dblclick_page.py`): rot ist nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_log_drag` scheiterte unter Last, `test_sprachcode` an der deutschen Spracheinstellung des Laufs, beide sind einzeln in Ordnung. Jürgen hat an zwei Nanos mit CH340 und DCC geprüft (Versionsabfrage, Hochladen beider Arduinos, Wechsel der Einstellung, Ignorieren), allerdings vor der Zusammenführung. **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand (`test_firmware_build.py`), laufender DCC-Verkehr, Selectrix und LNet an Hardware, Pico, Nano mit FTDI, rechter Arduino ohne eigenes USB-Kabel.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit DCC-Arduino, LichtMaschine neu übertragen: Nach dem Verbinden steht die Version des rechten Arduino in den Hardware Optionen.
+- Alter Stand auf dem rechten Arduino: Es kommt die Frage nach dem Aktualisieren. Installieren lädt das Programm hoch, Ignorieren fragt erst wieder, wenn sich an den Versionen etwas ändert.
+- „Taste losgelassen selbst erzeugen“ auf Aus, Automatisch und Immer stellen: Das Programm bietet jeweils die passende Fassung an.
+- Laufender DCC-Verkehr beim Verbinden: Die Schaltbefehle kommen weiter an.
+- Selectrix und LNet: Version wird angezeigt, Schalten geht wie bisher.
+- Rechter Arduino ohne eigenes USB-Kabel: Das Programm führt durch das Umstecken.
+- Nano ohne rechten Arduino, ESP32 und Pico: keine Frage nach dem rechten Arduino.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_right_arduino.py` | 1.01 | neu |
+| `serial_transport.py`, `_web/web_serial.py`, `_web/main/connection.py` | 1.07, 1.59, 1.09 | 492 |
+| `_web/forms/options.py`, `_web/forms/select_com_port.py`, `_web/main/dcc_buttons.py` | 1.112, 1.81, 1.02 | 492 |
+| `_web/web_device_rules.py`, `_web/web_startpage.py` | 1.04, 1.25 | 492 |
+| `proggen/M06_Write_Header.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py`, `M28_Diverse.py`, `M32_DCC.py` | 1.47, 1.55, 1.88, 1.07, 1.07 | 492 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.23 | 492 |
+| `LEDs_AutoProg/LEDs_AutoProg.ino`, `23_A.DCC_Interface.ino`, `Right_Arduino_Serial.h` | Rechter Arduino 1.00, 1.62, neu | 492 |
+| `firmware/23_A.DCC_Interface.hex`, `.AUTOMATIC.hex`, `.ON.hex`, `23_A.LNet_Interface.hex`, `23_A.Selectrix_Interface.hex` | DCC 1.62 | 492 |
+| `test_rechter_arduino.py` | 1.00 | neu |
+| `test_codereview_firmware.py`, `test_dcc_geraeteauswahl.py`, `test_firmware_local_zip.py`, `test_geraete_identity.py`, `test_pico_device_dialog.py` | siehe Dateikopf | angepasst |
+| `wiki/webmobaledlib/pg_arduino.txt`, `seiten_update.txt` | 1.35, 1.50 | rechter Arduino |
+| `webmobaledlib.py` | 7.12 | 492, VERSION, REQUIRED_FILES |
+
+## 7.11 (2026-12-29): ESP32 mit CH340 oder FTDI (Pull Request 486, Issue 290)
+
+**Anlass.** Der USB-Chip CH340, CH341, CH9102 oder FTDI sitzt auf Nano- und auf ESP32-Platinen. Bisher galt er immer als Nano.
+
+**Umsetzung.**
+- Neuer Haken „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ in den ESP32-Geräteoptionen, je Blatt gespeichert (`esp32_options["usb_serial"]`), Vorgabe aus.
+- Mit Haken stehen solche Anschlüsse als „Nano oder ESP32 (nicht bestätigt)“ in der Liste. Sie werden nie von selbst gewählt. Vor der ESP32-Prüfung wird der Bootloader eines Nano angesprochen, ohne Nachweis fragt das Programm nach.
+- Die Regeln stehen in `Lichtmaschinen_prop.json` (`possible`, `bridge`), ausgewertet in `headless_usb_detect.possible_platforms`.
+- Unabhängig vom Haken: Während der Prüfung eines Anschlusses steht ein Wartefenster ohne Knöpfe, ein erkannter Nano oder ESP32 wird bis zum Abstecken gemerkt.
+- **Geändert gegenüber 486:** Das Wartefenster (`web_dialogs.busy_window`) wartet nicht auf die Oberfläche. Die Prüfung läuft auch unter der Verbindungssperre und hätte sich mit einer Oberfläche, die auf diese Sperre wartet, gegenseitig blockieren können. Der Bezug zum Browserfenster beim automatischen Verbinden wird wieder freigegeben (Regel seit 7.05).
+
+**Prüfung.** Gesamtlauf mit 202 Testdateien (ohne `test_firmware_build.py`): rot ist mit deutscher Spracheinstellung nur `test_dyn_config_ext` (braucht P_Schedule im Arduino-Ordner). `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type` scheiterten bisher im Container nur an der englischen Spracheinstellung, mit `LC_ALL=de_DE.UTF-8` laufen sie. **Nicht geprüft:** echte Platinen, auch nicht von Jürgen mit einem ESP32 mit CH340 oder FTDI.
+
+**Neue Punkte für die Checkliste:**
+- Nano mit CH340 ohne den Haken: Gerätesuche, Verbinden und Hochladen gehen wie bisher.
+- ESP32 mit CP2102: Gerätesuche und Hochladen gehen wie bisher, während der Prüfung steht kurz ein Wartefenster.
+- ESP32 mit CH340 oder FTDI, Haken an: Der Anschluss steht als „Nano oder ESP32 (nicht bestätigt)“ in der Liste, nach OK wird der Chip geprüft, Hochladen geht.
+- Haken an und ein Nano am gewählten Anschluss: Es kommt „Nano erkannt“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/select_com_port.py`, `_web/forms/options.py` | 1.79, 1.109 | 486 |
+| `_web/web_device_rules.py`, `_web/web_serial.py` | 1.03, 1.58 | 486 |
+| `_web/web_dialogs.py`, `_web/main/connection.py` | 1.27, 1.07 | 486, geändert |
+| `headless/headless_usb_detect.py`, `headless/headless_sheet_settings.py` | 1.13, 1.01 | 486 |
+| `proggen/M07_COM_Port.py`, `proggen/M07_COM_Port_New.py`, `proggen/M08_ARDUINO.py` | 1.36, 1.52, 1.84 | 486 |
+| `csv/Lichtmaschinen_prop.json`, `csv/Languages.csv` | 1.22 | 486 |
+| `test_esp32_ch340.py` | 1.02 | neu |
+| `test_build_upload_failure.py`, `test_hardware_type.py`, `test_sicherungsverteiler_pro.py`, `test_usb_detect.py` | 1.10, 1.14, 1.14, 1.07 | 486 |
+| `wiki/webmobaledlib/fehlersuche.txt`, `seiten_update.txt` | 1.28, 1.49 | ESP32 mit CH340 oder FTDI |
+| `webmobaledlib.py` | 7.11 | 486, VERSION, REQUIRED_FILES |
+
+## 7.10 (2026-12-29): Pull Requests 481, 485, 489, 491, 493 und 494 (Jueff)
+
+**Anlass.** Jürgen hat nach dem Test-Release 7.02 elf Pull Requests erstellt, alle auf Stand 7.02. 486 folgt mit 7.11, 492 mit 7.12.
+
+**Umsetzung.**
+- **489 (Issue 488):** `Mainboard_LED` nimmt Pin-Aliasse wie `KEY80_P1` an, auf ESP32 und Pico auch `GPIO17`. Ein Pin, der kein Ausgang sein kann oder schon anders benutzt wird, wird mit Meldung abgelehnt. Beim ESP32 stehen 34, 35, 36 und 39 nicht mehr in `O_Pins` (reine Eingänge).
+- **493:** Schnelles Update: Der erste Speicherwert und die erste externe Adresse eines Blatts ändern die Signatur der Firmware nicht mehr. Ohne Adressen bleibt Pin A1 (Pico: GP27) frei. Ausnahme: CAN-Blatt mit ESP32-S3.
+- **494:** Jedes PlatformIO-Projekt hat seinen eigenen Build-Ordner (`build_<PROJECT_HASH>`). Vorher löschten sich die Projekte den gemeinsamen Ordner, wenn `PLATFORMIO_WORKSPACE_DIR` gesetzt ist. Die Wege, die `firmware.bin` suchen, fragen PlatformIO nach dem Ordner und passen weiter.
+- **491:** Mehrere Browserfenster: Gemeinsame Rückrufe (Anschluss des Blatts, WLAN-Ziel, Fenster aus den Optionen) gehen an das bediente Fenster, siehe `_web/web_active_window.py`.
+- **Geändert gegenüber 491:** Seit 7.05 läuft ein Vorgang weiter, wenn sein Fenster geschlossen wird. Die Zuordnung zum Fenster wird deshalb im Worker gesetzt und gilt bis zum Ende des Vorgangs.
+- **481 (Issue 442):** Übernommen ist nur der Zähler im Simulator. Die Firmware ist seit 7.07 berichtigt.
+- **485:** Testwerkzeug: Der ESP32-Fake liefert eine Partitionstabelle.
+- **Nicht übernommen:** 482 (Issue 440) und 483 (Issue 422) stecken seit 7.07 im Programm. 484 (Issue 443) bricht beim Nano mit mehr als 8 gespeicherten Eingängen je Zeile ab, seit 7.07 kommt stattdessen ein Hinweis.
+
+**Prüfung.** Gesamtlauf mit 201 Testdateien (ohne `test_firmware_build.py`): rot sind dieselben vier wie in 7.09 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`, nur im Container). **Nicht geprüft:** Übersetzen der Firmware auf diesem Stand, echte Geräte, Windows.
+
+**Neue Punkte für die Checkliste:**
+- LichtMaschine Pro: `Mainboard_LED(KEY80_P1, …)` schaltet Pin 1 des KEY80-Steckers, mit und ohne schnelles Update.
+- ESP32: `KEY80_P12` wird mit Meldung abgelehnt, `GPIO17` schaltet wie `KEY80_P1`. `GPIO34` und auf dem Nano `GPIO2` werden abgelehnt.
+- ESP32 und Pico: Erste DCC-Adresse mit Typ AnAus eintragen und hochladen. Es wird nur die Konfiguration übertragen und der Eingang schaltet (nach dem Update einmal vollständig).
+- Mit „Schaltzustände speichern“: Der Zustand ist nach einem Neustart wiederhergestellt.
+- Pico mit zweitem Arduino: Die Befehle kommen weiter an.
+- Zwei Browserfenster, in jedem ein Blatt mit anderem Anschluss: „Verbinden“ öffnet immer den Anschluss des Blatts in dem Fenster, in dem geklickt wurde.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | PinAlias 1.00, Adressen 1.00 | 489, 493 |
+| `proggen/M06_Write_Header.py` | 1.46 | 489 (1.44), 493 (1.45, 1.46) |
+| `proggen/M06_Write_Header_SW.py` | 1.25 | 489 |
+| `proggen/M08_ARDUINO.py`, `platformio.ini` | 1.83 | 494 |
+| `headless/headless_hex_upload.py` | 1.04 | 494 |
+| `headless/headless_dyn_config.py` | 1.21 | 489 |
+| `_web/forms/macro_params.py` | 1.32 | 489 |
+| `_web/web_active_window.py` | 1.00 | neu, 491 |
+| `_web/main/main_page.py`, `_web/main/tab_pages.py` | 1.11, 1.02 | 491 |
+| `_web/forms/exchange_banner.py` | 1.10 | 491 |
+| `simulator_linux/wrapper_linux.cpp` | 1.02 | 481 |
+| `csv/Platform_Parameters.csv`, `csv/Par_Description.csv`, `csv/Languages.csv` | | 489 |
+| `fake_geraete.py`, `fakedevice.md` | 1.01, 1.02 | 485 |
+| `test_mainboard_pin_alias.py`, `test_speicherwerte_dyn.py`, `test_bedientes_fenster.py` | 1.00, 1.01, 1.00 | neu |
+| `test_esp32_build_directory.py`, `test_fake_geraete.py` | 1.01, 1.02 | 494, 485 |
+| `webmobaledlib.py` | 7.10 | 491, VERSION, REQUIRED_FILES |
+
+## 7.09 (2026-12-29): Bibliotheken für PlatformIO mit festem Stand (Issue 454)
+
+**Anlass.** Rest von Issue 454 aus dem Code-Review von Jürgen. Harold hat dafür den Firmware-Build-Test beauftragt (2026-12-29).
+
+**Umsetzung.**
+- `WiFiManager`, `LocoNet2` und `AnalogScanner` stehen mit einem festen Commit in der `platformio.ini`, in allen Umgebungen. Es sind die Stände, die PlatformIO am 2026-12-29 ohne Angabe geladen hat, der Inhalt ist verglichen und gleich.
+- `NmraDcc` hat seit 7.08 die feste Version 2.0.17.
+- Die Stände stehen oben in `M08_ARDUINO.py` (`NMRADCC_VERSION`, `WIFIMANAGER_LIB`, `LOCONET2_LIB`, `ANALOGSCANNER_LIB`).
+- PlatformIO lädt die drei Bibliotheken beim ersten Hochladen einmal neu.
+
+**Prüfung.** `test_firmware_build.py` mit PlatformIO 6.1.18: 17 von 17 Varianten bauen (Nano 3, Pico 2, ESP32 8, ESP32-S3 4), damit sind auch die Firmware-Änderungen aus 7.07 übersetzt. Gesamtlauf mit 194 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). **Nicht geprüft:** Hochladen und Betrieb an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Mit PlatformIO auf ESP32 und Pico hochladen (Internet nötig): Die Bibliotheken werden einmal neu geladen, danach geht alles wie bisher.
+- ESP32: WLAN über das Einrichtungsportal einrichten, geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.82 | 454 |
+| `test_codereview_aufraeumen.py` | 1.01 | 454 |
+| `webmobaledlib.py` | 7.09 | VERSION, REQUIRED_FILES |
+
+## 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
+
+**Anlass.** Letzte Punkte aus dem Code-Review von Jürgen.
+
+**Umsetzung.**
+- **459:** Die PlatformIO-Umgebung zur Platine steht nur noch in `M08_ARDUINO.PIO_Environment`. Für eine unbekannte Platine kommt eine Meldung, bisher wurde still für `nano_new` gebaut.
+- **458:** Die DCC-Automatik „Taste losgelassen“ steht weiter in der Firmware der LichtMaschine und im Programm des DCC Arduinos. Ein neuer Test lässt beide dieselben 480 Befehle verarbeiten und verlangt dasselbe Ergebnis. Ein gemeinsamer Header ist nicht gebaut: Dafür müsste die fertige Firmware des DCC Arduinos neu übersetzt und an Hardware geprüft werden.
+- **460:** Nicht benutzte Funktionen in M23, M24, M33, M60 und `Tabelle2.py` gelöscht. `ParseJSONFile` liefert bei fehlender Datei ein leeres Ergebnis statt eines Fehlers.
+- **454, zum Teil:** `NmraDcc` hat die feste Version 2.0.17, das ist die neueste im PlatformIO-Verzeichnis (August 2024). Offen: WiFiManager, LocoNet2 und AnalogScanner, dafür braucht es den Firmware-Build-Test.
+- **461, zum Teil:** `Create_Start_ESP32_Sub_Linux` war ohne Aufruf und ist gelöscht (über 320 Zeilen). `Compile_and_Upload_Prog_to_Arduino` ist nicht aufgeteilt, das ist ein großer Umbau im zentralen Ablauf.
+- In 7.07 stand ein Text doppelt in `Languages.csv`, das ist berichtigt.
+
+**Prüfung.** 6 neue Tests. Gesamtlauf für 7.07 und 7.08 mit 194 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). **Nicht geprüft:** Übersetzen der Firmware mit der festen Version von NmraDcc, Hochladen an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Mit PlatformIO nacheinander auf Nano, ESP32 und Pico hochladen: geht wie bisher.
+- DCC Arduino in den Optionen neu programmieren: geht wie bisher.
+- Zeilen verschieben und duplizieren, Farbtest öffnen, „Importieren v. altem Programm“: geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.81 | 454, 459, 461 |
+| `proggen/M23_Add_Move_Del_Row.py`, `proggen/M24_Mouse_Insert_Pos.py` | 1.01, 1.01 | 460 |
+| `proggen/M33_WebApi.py`, `proggen/M60_CheckColors.py` | 1.01, 1.04 | 460 |
+| `proggen/Tabelle2.py` | 1.00 | 460, Kopf |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_aufraeumen.py` | 1.00 | neu |
+| `test_codereview_firmware.py`, `test_esp32s3.py` | 1.01, 1.09 | 458, 454 |
+| `webmobaledlib.py` | 7.08 | VERSION, REQUIRED_FILES |
+
+## 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Firmware der LichtMaschine.
+
+**Umsetzung.**
+- **422:** `Send_Inputs()` zählt mit 16 Bit. Ab 253 gemeldeten Eingängen lief die Schleife endlos. Das Programm meldet jetzt, wenn mehr als 1778 Eingänge gemeldet werden sollen: Mehr passt nicht in eine Nachricht.
+- **442:** `Update_LED2Var()` zählt auf ESP32 und Pico mit 16 Bit. Ab 256 Einträgen lief die Schleife endlos. Der Nano bleibt unverändert.
+- **441:** CAN: Die Länge ist auf 8 Byte begrenzt (Längenangabe 9 bis 15 schrieb über den Puffer hinaus). Anforderungen ohne Daten (RTR) und Nachrichten unter 6 Byte schalten nichts mehr.
+- **439:** Tonbefehle: Lesen, Entfernen und Eintragen laufen unter derselben Sperre, gesendet wird außerhalb. Bei vollem Puffer stimmt die gemeldete Länge auch auf ESP32 und Pico, vorher wurde die Konfiguration danach falsch gelesen.
+- **440:** DCC, Automatik „Taste losgelassen“: Die Einstellung und der ermittelte Zustand sind getrennt. Eine falsche Erkennung wird beim nächsten echten Loslassen berichtigt, auch nach einem Neustart.
+- **443:** Der Nano speichert je Zeile ein Byte, also 8 Ein/Aus-Eingänge. Das bleibt so, weil der Flash dort knapp ist. Das Programm weist jetzt beim Übertragen darauf hin, je Blatt und Zeilen einmal pro Programmlauf, nur wenn „Schaltzustände speichern“ an ist.
+
+**Prüfung.** 6 neue Tests: Sie übersetzen die echten Funktionen mit g++ und spielen die Grenzfälle durch. Mit dem alten Stand schlagen 5 davon fehl. Der Gesamtlauf steht bei 7.08 (beide Versionen zusammen). **Nicht geprüft:** Übersetzen der ganzen Firmware (`test_firmware_build.py`, nur auf Wunsch) und Betrieb an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Firmware für Nano, ESP32 und Pico neu übertragen: DCC-Schalter, Töne und Testtasten gehen wie bisher.
+- ESP32 mit DCC und einer Zentrale, die das Loslassen meldet: Einen Schalter mehrmals drücken und loslassen, er bleibt im gewählten Zustand.
+- Sound-Modul: mehrere Töne schnell nacheinander auslösen, sie werden der Reihe nach gespielt.
+- Nano mit „Schaltzustände speichern“ und einer Zeile mit 9 Ein/Aus-Eingängen: Beim Übertragen kommt einmal der Hinweis. Mit ESP32 kommt er nicht.
+- Falls vorhanden: Weichen über CAN (Märklin) schalten wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Grenzen 1.00 | 422, 441, 442 |
+| `LEDs_AutoProg/SoundProcessor.h` | | 439 |
+| `libraries/MobaLedLib/src/DCCInterface.h`, `.cpp` | | 440 |
+| `libraries/MobaLedLib/src/MLL_CAN/ESP32SJA1000.cpp` | | 441 |
+| `proggen/M06_Write_Header.py` | 1.43 | 443 |
+| `proggen/M06_Write_Header_SW.py` | 1.24 | 422 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_firmware.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.07 | VERSION, REQUIRED_FILES |
+
+## 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Schutz der Oberfläche und der Dateien.
+
+**Umsetzung.**
+- **421:** Die Oberfläche antwortet nur unter IP-Adressen, dem Rechnernamen, Namen ohne Punkt und Namen im Heimnetz (`.local`, `.fritz.box`, …). WebSocket und schreibende Anfragen brauchen eine passende Herkunft (`Origin`). Die Prüfung liegt vor der Anmeldung (`web_hosts.HostMiddleware`). Andere Namen, zum Beispiel für einen Reverse Proxy: Einstellungen → Netzzugriff → Weitere Namen (`network.json`) oder `MLL_ALLOWED_HOSTS`.
+- **431:** Ein zweites Programm mit demselben Datenordner startet nicht mehr, auch nicht auf einem anderen Port. Mit eigenem `MLL_DATA_DIR` geht es.
+- **432:** Scheitert die Übernahme gesicherter Einstellungen, kommt der alte Stand vollständig zurück. Eine Startmeldung nennt den Grund, das Programm versucht es insgesamt dreimal.
+- **434:** Abgelegte Dateien und Hintergrundbilder werden nur bis zur Grenze gelesen. `/mll_drop` verlangt den Dateinamen, nicht abgeholte Dateien verfallen nach zwei Minuten.
+- **435:** OTA-Passwörter kommen nur mit einem Haken in die ZIP der Einstellungen. Beim Übernehmen bleiben Passwörter erhalten, die es auf dem PC schon gibt.
+- **447:** Adresse und temporäre Datei eines Downloads verschwinden eine Minute nach dem Schließen des Dialogs.
+
+**Prüfung.** 13 neue Tests. Gesamtlauf mit 192 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). Am laufenden Programm geprüft: fremder Name 403, fremde Herkunft 403, 51 MB 413, zweites Programm auf anderem Port abgelehnt, Feld „Weitere Namen“. **Nicht geprüft:** Zugriff vom iPad und über einen Reverse Proxy, Sperre des Datenordners unter Windows.
+
+**Neue Punkte für die Checkliste:**
+- Oberfläche vom zweiten Gerät über IP-Adresse und über den Namen (`…local`, `….fritz.box`) öffnen: Beides geht wie bisher.
+- Reverse Proxy oder eigener Name: Es kommt die Meldung „nicht zugelassen“. Den Namen unter Einstellungen → Netzzugriff → Weitere Namen eintragen, danach geht es.
+- Programm läuft, ein zweites mit `--port 8081` starten: Es meldet, dass der Datenordner schon benutzt wird.
+- Einstellungen sichern ohne und mit Haken bei den OTA-Passwörtern, auf einem anderen PC übernehmen: Vorhandene Passwörter bleiben.
+- Protokoll herunterladen und eine MLL_PGF-Datei auf die Tabelle ziehen: Beides geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_hosts.py` | 1.00 | neu, 421 |
+| `_web/web_auth.py`, `_web/web_network.py`, `_web/web_access.py` | 1.07, 1.03, 1.16 | 421 |
+| `_web/web_instance.py` | 1.01 | 431 |
+| `_web/web_settings_transfer.py` | 1.02 | 432, 435 |
+| `_web/web_file_problems.py` | 1.02 | 432 |
+| `_web/web_body.py` | 1.00 | neu, 434 |
+| `_web/web_graph.py` | 1.20 | 434 |
+| `_web/main/saving.py` | 1.07 | 434, 435 |
+| `_web/main/main_page.py`, `headless/headless_tempdir.py` | 1.10, 1.02 | 447 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_dateien_netz.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.06 | 431, 434, VERSION, REQUIRED_FILES |
+| Wiki `pg_speichern`, `wz_netzwerk`, `fehlersuche`, `seiten_update` | 1.16, 1.09, 1.27, 1.48 | angepasst |
+
+## 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Abläufe, die sich gegenseitig stören konnten.
+
+**Umsetzung.**
+- **423:** Beenden, Neustart, Update und Wechsel des Arbeitsbereichs fragen nach, wenn noch ein Vorgang läuft, auch in einem anderen Browserfenster (`Quit.may_interrupt`).
+- **426:** Wird das Fenster während eines Vorgangs geschlossen, bleibt die Sperre bis zum Ende des Threads (`run_in_worker` mit `asyncio.shield`). Vorher war während eines Uploads ein zweiter möglich.
+- **427:** Tabellenabgleich: Übernehmen und Rückgängig sind während eines Vorgangs gesperrt, die Freigabe wartet.
+- **428:** Dialoge erscheinen immer im Fenster ihres Vorgangs. `set_bridge` gibt einen Bezug zurück, den Worker mit `in_own_context` starten, danach `clear_bridge(bezug)`.
+- **429:** Eine Nachricht gilt erst als gesendet, wenn sie geschrieben ist (`_tx_pending`). Vorher konnte sie zwischen Entnehmen und Schreiben verloren gehen.
+- **430:** `connect` zeigt Meldungen und die Geräteauswahl erst nach dem Freigeben der Sperre.
+- **433:** Der Tabellenabgleich führt den Import in einer Hilfsdatei zusammen. Scheitert er, bleibt die Hauptdatei wie zuletzt gespeichert.
+- **444:** Die Freigabe des Tabellenabgleichs arbeitet nur nach einer Änderung und schreibt keine Datei mehr alle 3 Sekunden.
+- **445:** Trennen und Speichern beim Beenden laufen im Worker, die Oberfläche zeigt „Das Programm wird beendet …“.
+- **446:** Speichern ohne zweite Kopie der Daten, Zwischensicherung ohne Einrückung.
+
+**Prüfung.** 11 neue Tests. Gesamtlauf mit 191 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). Beenden im Browser geprüft. **Nicht geprüft:** Verbinden, Senden und Beenden mit einer echten LichtMaschine, Tabellenabgleich zwischen zwei PCs.
+
+**Neue Punkte für die Checkliste:**
+- Während „Zum Arduino schicken“ in einem zweiten Browserfenster „Beenden“ wählen: Das Programm fragt nach, mit „Warten“ läuft das Hochladen weiter.
+- Während „Zum Arduino schicken“ das Browserfenster schließen und neu öffnen: Ein zweites Hochladen ist gesperrt, bis das erste fertig ist.
+- LichtMaschine abziehen, „Verbinden“ wählen, die Geräteauswahl offen lassen: Die übrige Oberfläche antwortet weiter.
+- Verbunden beenden und neu starten: Die LichtMaschine lässt sich wieder verbinden, die letzte Einstellung ist gespeichert.
+- Tabellenabgleich zwischen zwei PCs: Eine Änderung am Quell-PC ist nach einigen Sekunden am Ziel übernehmbar, „Rückgängig“ stellt den alten Stand her.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/main_page.py` | 1.09 | 426, 428 |
+| `_web/web_dialogs.py`, `_web/web_pattgen.py` | 1.26, 1.33 | 428 |
+| `_web/web_serial.py` | 1.57 | 429, 430 |
+| `_web/main/quit.py`, `_web/main/update.py` | 1.04, 1.04 | 423, 445 |
+| `_web/web_table_sync.py` | 1.14 | 427, 433, 444 |
+| `ExcelAPI/XLA_Application.py` | 1.37 | 444 (`saved_text`), 446 |
+| `headless/headless_safe_file.py` | 1.02 | 446 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_ablaeufe.py` | 1.00 | neu |
+| `test_datenverlust.py`, `test_quit_unchanged.py`, `test_main_page.py`, `test_connect_open_error.py` | 1.01, 1.05, 1.09, 1.01 | angepasst |
+| `webmobaledlib.py` | 7.05 | VERSION, REQUIRED_FILES |
+
+## 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
+
+**Anlass.** Harold möchte alle Punkte aus dem Code-Review von Jürgen umgesetzt haben, soweit sie keine Rückfrage brauchen. Diese Version enthält die kleinen, voneinander unabhängigen Punkte.
+
+**Umsetzung.**
+- **420:** `install_pi.sh` behält die Optionen, wenn es ohne `sudo` gestartet wird.
+- **424:** Fehlt das Ino-Programm, endet das Hochladen nach der Meldung. Beim Durchsehen der übrigen Stellen gefunden: „Abbrechen“ bei der Frage zum rechten Arduino merkte ihn als installiert und lud trotzdem weiter hoch. Jetzt endet das Hochladen.
+- **425:** Der rechte Arduino heißt in Meldungen „DCC Arduino“, „Selectrix Arduino“ oder „LNet Arduino“.
+- **436, 438:** Erweiterungen: höchstens 200 MB und 5000 Dateien entpackt. Die alte Fassung bleibt, bis die neue an ihrem Platz ist.
+- **437:** Eine unlesbare `tabellenabgleich.json` wird aufgehoben und gemeldet, das Programm startet mit den Vorgaben.
+- **448, 449, 450, 452:** Meldungen zu fehlenden Dateien, zum gescheiterten Neustart, zum belegten Anschluss, zur Bibliothek des Multiplexers und zum Update erscheinen in der eingestellten Sprache. „Tk-Version“ steht nicht mehr im Dialog zum Beenden.
+- **451:** Die Prüfung der Übersetzungen liest auch `_web/forms` und die `tr`-Texte aus `headless` und `proggen`. Ein Test meldet Texte ohne Eintrag.
+- **455:** `run_tests.py` warnt bei anderen Paketversionen als beim Anwender.
+- **456:** `mobaledlib-web.service` und `mobaledlib-web.env.example` im Ordner `python` gelöscht, gültig sind die Dateien in `python/pi`.
+- **457:** `REQUIRED_FILES` hat je Datei genau einen Eintrag, alphabetisch. `test_required_files.py` prüft das und die Versionen in den Dateiköpfen.
+
+**Prüfung.** 15 neue Tests. Gesamtlauf mit 190 Testdateien: rot sind dieselben vier wie in 7.03 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`, nur im Container). **Nicht geprüft:** Installation auf einem echten Raspberry Pi, Hochladen zum rechten Arduino mit Hardware.
+
+**Neue Punkte für die Checkliste:**
+- LichtMaschine mit Nano: Bei der Frage „Ist das Programm für den rechten Arduino installiert?“ auf „Abbrechen“ klicken: Es wird nichts hochgeladen, beim nächsten Mal kommt die Frage wieder.
+- Eine Erweiterung in den Hardware Optionen neu laden: Sie funktioniert danach wie vorher.
+- Programm auf Englisch, „Beenden“ mit ungespeicherten Änderungen: Der Dialog ist englisch.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.80 | 424, 425, Abbrechen beim rechten Arduino |
+| `headless/headless_extensions.py` | 1.06 | 436, 438 |
+| `headless/headless_table_sync.py` | 1.07 | 437 |
+| `headless/headless_safe_file.py`, `_web/web_file_problems.py` | 1.01, 1.01 | Meldung zum Tabellenabgleich |
+| `_web/web_i18n.py` | 1.16 | 451 |
+| `_web/main/update.py`, `_web/main/quit.py` | 1.03, 1.03 | 449, 452 |
+| `_web/web_update.py`, `_web/web_serial.py`, `_web/multiplexer_app.py` | 1.20, 1.56, 1.02 | 450, 452 |
+| `csv/Languages.csv` | | 16 neue Texte, 4 geändert |
+| `run_tests.py`, `install/constraints-web.txt` | 1.01, 1.01 | 455 |
+| `pi/install_pi.sh` | 1.17 | 420 |
+| `webmobaledlib.py` | 7.04 | 448, 457, VERSION |
+| `test_required_files.py`, `test_codereview_kleine_punkte.py` | 1.00, 1.00 | neu |
+| `mobaledlib-web.service`, `mobaledlib-web.env.example` | | gelöscht |
+
+## 7.03 (2026-12-28): Datenverlust beim Speichern und Laden (Issues 416 bis 419)
+
+**Anlass.** Vier Punkte aus dem Code-Review von Jürgen (gegen 6.95), bei denen Anwender Daten verlieren können. Harold hat sie am 2026-12-28 freigegeben.
+
+**Umsetzung.**
+- **416:** `SaveWorkbook` gibt Fehler weiter, statt sie nur ins Protokoll zu schreiben. Beim Beenden werden alle Mappen versucht, danach wird der erste Fehler gemeldet, das Programm bleibt offen und der Stand gilt als nicht gespeichert.
+- **417:** Eine unlesbare Tabellendatei wird in `<Datei>.defekt_<Zeit>` umbenannt (höchstens fünf je Datei) und gemeldet, beim Start im Fenster der Startmeldungen, beim Timeline Editor als Hinweis beim Öffnen des Reiters. Gelingt das Umbenennen nicht, holt `write_json` es vor dem Überschreiben nach. Eine vom Anwender gewählte Datei bleibt unverändert, dort kommt nur der Fehler.
+- **418:** Einstellungen werden in eine Hilfsdatei geschrieben, die dann die alte ersetzt. Unlesbare Einstellungen werden wie bei 417 aufgehoben. Das Programm hält den Rechner dann nicht für eine Neuinstallation.
+- **419:** Strg+S, Zwischensicherung, verworfener Stand und Wiederherstellen umfassen auch die Mappe `PatternWorkbook`. Nur Öffnen des Reiters gilt nicht als Änderung.
+- **Grenze:** „Inkrementell speichern“ sichert weiter nur die Blätter des Programm Generators.
+
+**Prüfung.** 14 neue Tests. 188 Testdateien: rot sind dieselben vier wie in 7.02 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`). Im Browser (Chromium, Linux) geprüft: Strg+S schreibt die Muster, nach einem harten Abbruch kommt ein geändertes Muster aus der Zwischensicherung zurück, abgeschnittene Tabellen- und Musterdateien werden gemeldet und aufgehoben. **Nicht geprüft:** Windows, macOS, voller Datenträger am echten Gerät.
+
+**Neue Punkte für die Checkliste:**
+- Timeline Editor: Muster ändern, Strg+S, „Beenden ohne Speichern“, neu starten: Die Änderung ist noch da.
+- Timeline Editor: Muster ändern, „Zwischengespeichert“ abwarten, Programm hart beenden, neu starten, wiederherstellen: Die Änderung ist wieder da.
+- In einem Testordner die Datei `temp_workbook.table_ProgGenerator.json` kürzen und starten: Das Programm meldet sie, im Datenordner liegt die Datei mit `.defekt_`.
+- Update von 7.02: Tabellen, Muster und Einstellungen sind unverändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_safe_file.py` | 1.00 | neu: sicher schreiben, unlesbare Dateien aufheben |
+| `_web/web_file_problems.py` | 1.00 | neu: Meldungen dazu |
+| `ExcelAPI/XLA_Application.py` | 1.36 | Fehler beim Speichern weitergeben, unlesbare Mappen aufheben |
+| `mlpyproggen/configfile.py` | 1.01 | Einstellungen sicher schreiben |
+| `headless/headless_app_controller.py` | 1.16 | Beenden: alle Mappen speichern, Fehler melden |
+| `headless/headless_proggen.py` | 1.16 | keine Neuinstallation bei aufgehobener Datei |
+| `_web/main/saving.py` | 1.06 | Muster des Timeline Editors mitsichern |
+| `_web/main/quit.py` | 1.02 | nach gescheitertem Speichern gilt der Stand als ungespeichert |
+| `_web/main/tab_pages.py` | 1.01 | Hinweis bei unlesbaren Mustern |
+| `csv/Languages.csv` | | fünf neue Texte |
+| `test_datenverlust.py` | 1.00 | neu, 14 Tests |
+| `test_quit_unchanged.py`, `test_timeline_standard.py` | 1.04, 1.05 | angepasst |
+| `webmobaledlib.py` | 7.03 | VERSION, REQUIRED_FILES, Startmeldungen |
+| `CLAUDE.md` (Projektordner) | 1.33 | Regel für Dateien der Anwender |
+| Wiki: `pg_speichern` 1.15, `seiten_update` 1.47 | | Speichern, Seitenstände auf Paket 7.02 umgestellt |
 
 ## 7.02 (2026-12-28): Pull Requests 462 bis 464 und 466 bis 468 (Jueff)
 

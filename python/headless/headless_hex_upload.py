@@ -1,16 +1,18 @@
-# Datei-Version: 1.03 (2026-12-24) - headless_hex_upload.py
+# Datei-Version: 1.05 (2026-12-30) - headless_hex_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_hex_upload.py
 # Path:           headless/headless_hex_upload.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.05
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-30  Issue 538: Plattform atmelavr mit fester Version. Zeilen mit '# v1.05'
 #   1.00  2026-11-03  Neu: fertige .hex-Datei der Programme fuer den rechten Arduino (DCC, Selectrix, LNet) mit PlatformIO hochladen, ohne die Quelldateien zu uebersetzen
 #   1.01  2026-11-03  Die Datei wird von einem Vorab-Skript (extra_scripts) in den Build-Ordner kopiert: PlatformIO leerte den Ordner und die vorher kopierte firmware.hex fehlte (Source firmware.hex not found, needed by target nobuild)
 #   1.02  2026-12-21  Eigene Programme für einen Nano (Reiter Sicherungsverteiler PRO): ini_text nimmt lib_deps, prepare_source_project legt ein Projekt aus Quelldateien an, build_command übersetzt und lädt hoch (dieselbe platformio.ini, dieselben Platinen wie beim Hochladen der fertigen Dateien). Zeilen mit '# v1.02'
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.04  2026-12-29  platformio.ini der Hilfsprojekte: eigenes build_dir je Projektordner (BUILD_DIR_LINE). Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 """Fertige Programme (.hex) fuer den rechten Arduino mit PlatformIO hochladen.
 
@@ -19,7 +21,7 @@ geht das nicht (die platformio.ini des Programms uebersetzt den Ordner LEDs_Auto
 Quelldatei mit der Endung .hex (23_A.DCC_Interface.ino -> 23_A.DCC_Interface.hex) und liegen im Ordner libraries/MobaLedLib/firmware.
 
 Der Upload macht PlatformIO selbst (avrdude, Geschwindigkeit und Anschluss der Platine): Ein kleines Projekt in einem Ordner des Betriebssystems fuer temporaere Dateien bekommt die Datei als
-.pio/build/<Umgebung>/firmware.hex, dann ``pio run -t nobuild -t upload`` (nobuild: nichts uebersetzen, die vorhandene Datei hochladen). Alle Funktionen nehmen ihre Umgebung als Parameter und
+<Build-Ordner>/<Umgebung>/firmware.hex, dann ``pio run -t nobuild -t upload`` (nobuild: nichts uebersetzen, die vorhandene Datei hochladen). Alle Funktionen nehmen ihre Umgebung als Parameter und
 sind ohne PlatformIO pruefbar.
 """
 from __future__ import annotations
@@ -29,11 +31,14 @@ import os
 import shutil
 import tempfile
 
+from headless import headless_pio  # v1.05
+
 logger = logging.getLogger(__name__)
 
 # Platine je Umgebung (wie in der platformio.ini des Programms, M08_ARDUINO.__Create_PIO_Build); nano_full ist die eigene Platine Boards/nanoatmega328full.json
 BOARDS = {"nano_new": "nanoatmega328new", "nano_old": "nanoatmega328", "nano_full": "nanoatmega328full"}
 DEFAULT_ENV = "nano_new"
+BUILD_DIR_LINE = "build_dir = ${platformio.workspace_dir}/build_${PROJECT_HASH}"  # v1.04: eigener Build-Ordner je Projekt, sonst löschen sich Projekte den gemeinsamen Ordner (PLATFORMIO_WORKSPACE_DIR)
 PROJECT_NAME = "webmobaledlib_hex_upload"
 MARK = "; Created by webMobaLedLib (hex upload)"
 DUMMY_SOURCE = "#include <Arduino.h>\n\nvoid setup() {}\nvoid loop() {}\n"
@@ -135,10 +140,11 @@ def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -
     wenn die eigene Platine nano_full gebraucht wird"""
     board = BOARDS.get(environment, BOARDS[DEFAULT_ENV])
     environment = environment if environment in BOARDS else DEFAULT_ENV
-    lines = [MARK, "[platformio]", "src_dir = src"]
+    lines = [MARK, "[platformio]", "src_dir = src", BUILD_DIR_LINE]  # v1.04
     if boards_dir:
         lines.append("boards_dir = " + str(boards_dir).replace("\\", "/"))
-    lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag
+    # lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag  # v1.05 (entfallen)
+    lines += ["", "[env:%s]" % env_name(environment, tag), "platform = " + headless_pio.PLATFORM_AVR, "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.05
     if hex_path:                                                                                    # die Datei kopiert das Vorab-Skript (PRE_SCRIPT) nach dem Aufraeumen des Build-Ordners  # v1.01
         lines += ["extra_scripts = pre:" + PRE_SCRIPT_NAME, "custom_hex_file = " + str(hex_path).replace("\\", "/")]  # v1.01
     if lib_deps:  # v1.02: Bibliotheken des Programms (PlatformIO lädt sie beim ersten Übersetzen)
@@ -148,7 +154,7 @@ def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -
 
 
 def prepare_project(hex_path, environment, boards_dir=None, base=None) -> str:
-    """Das Hilfsprojekt anlegen (platformio.ini, ein leeres Programm in src) und die fertige Datei als .pio/build/<Umgebung>/firmware.hex hineinkopieren. Rueckgabe: der Projektordner.
+    """Das Hilfsprojekt anlegen (platformio.ini, ein leeres Programm in src) und die fertige Datei merken (das Vorab-Skript kopiert sie nach <Build-Ordner>/firmware.hex). Rueckgabe: der Projektordner.
     Eine Datei firmware.elf und Reste eines frueheren Aufrufs werden entfernt, damit PlatformIO nur diese Datei hochlaedt."""
     environment = environment if environment in BOARDS else DEFAULT_ENV
     root = project_dir(base)

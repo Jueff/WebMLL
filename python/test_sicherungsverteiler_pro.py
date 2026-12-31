@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-28) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.14 (2026-12-28) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.13
+# Version:        1.14
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.13  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.13'
 #   1.12  2026-12-27  Erste Abfrage eines Anschlusses mit first=True (select_com_port 1.72). Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
@@ -281,7 +282,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         form = self.form()
         rows = self.rows_of(form)
         self.assertEqual(sorted(rows), ['COM3'])                                        # nur CPU-Typ ATMEGA (detectionRules), Identitaet nicht ermittelt
-        self.assertEqual((rows['COM3']['typ'], rows['COM3']['shown']), ('SVP', 'unbekannt'))  # Gruppe des key, Typ erst nach der Antwort
+        self.assertEqual((rows['COM3']['typ'], rows['COM3']['shown']), ('SVP', 'Nano oder ESP32 (nicht bestätigt)'))  # Gruppe des key, Typ erst nach der Antwort  # v1.13
         self.assertTrue(form._is_selectable(rows['COM3']))
         self.assertFalse(form._needs_confirm(rows['COM3']))
         self.assertEqual(form._sel_dev, 'COM3')

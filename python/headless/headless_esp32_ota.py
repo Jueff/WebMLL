@@ -1,12 +1,16 @@
-# Datei-Version: 1.33 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.37 (2026-12-30) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.33
-# Last Update:    2026-12-28
+# Version:        1.37
+# Last Update:    2026-12-30
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-30  Issue 498: nach einem gescheiterten Download zweiter Versuch mit den Zertifikaten von Windows. Zeilen mit '# v1.37'
+#   1.36  2026-12-30  Issue 512: Eine veraltete Kopie der Bibliothek im Build-Ordner der WLAN-Firmware wird erneuert. Zeilen mit '# v1.36'
+#   1.35  2026-12-30  build_platformio_project: Die Kopfdatei hat jetzt einen festen Zeitstempel (headless_dyn_config.apply_start_stamp, M06), der Vergleich ohne Datum entfällt
+#   1.34  2026-12-29  Issue 490: Passt die Partitionstabelle auf dem ESP32 nicht zum Projekt, überträgt flash_usb auch Bootloader und Partitionstabelle, statt abzubrechen. Issue 479: wifi_usb liest das gespeicherte WLAN (current_wifi). Zeilen mit '# v1.34'
 #   1.33  2026-12-28  Issue 65, Schritt 6: Wahl USB oder WLAN je Blatt (transport, transport_of). Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Issue 288: eindeutiger Name für neue Blätter (new_hostname, name_new_sheet), das Blatt merkt sich die Kennung der LichtMaschine (known_device, remember_device). Zeilen mit '# v1.32'
 #   1.31  2026-12-28  Issue 65, Schritt 4: BuildFailed und FlashFailed unterscheiden Fehler des Compilers und des Hochladens. Zeilen mit '# v1.31'
@@ -35,11 +39,8 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
-#   1.05  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 (-P), Debug-Ausgabe (-d), Hinweis auf die Firewall bei "No response from device"
 #   1.06  2026-11-14  Firewall-Hinweis wandert in die Oberflaeche (uebersetzbar); NO_RESPONSE und HOST_PORT dort verwendbar
 #   1.07  2026-11-14  minimal_header(): minimale Konfiguration (DCC-Adresse 100 und Heartbeat-LED) fuer die Erst-Firmware per USB
-#   1.08  2026-11-14  WLAN-Einstellungen je Blatt (sheet_provider, Blatt-Attribut esp32_wlan), Passwoerter lokal je Geraet (Hostname), alte Einstellungen als Vorgabe
 # ----------------------------------------------------------------------------------------------
 """Upload a compiled ESP32 application using the installed Arduino core."""
 import datetime
@@ -59,6 +60,7 @@ from threading import Lock  # v1.10  # v1.28
 
 from headless import headless_pio  # v1.29
 from headless import headless_process  # v1.28
+from headless import headless_certs  # v1.37
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
 
@@ -78,7 +80,19 @@ cancel_running = headless_process.cancel_running  # v1.28
 def run_streaming(command, report, timeout, secrets=(), *, ansi=True, env=None):  # v1.10  # v1.28  # v1.29
     """Befehl ausfuehren, jede Zeile geht sofort an report (Geheimnisse maskiert).
     Rueckgabe: Rueckgabewert des Programms. Bei Abbruch ValueError, bei Zeitueberschreitung ebenfalls."""
-    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29
+    # return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29  # v1.37 (entfallen)
+    parts = []  # v1.37
+
+    def show(text):  # v1.37
+        parts.append(text)  # v1.37
+        report(text)  # v1.37
+
+    code = headless_process.run(command, show, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.37
+    if code != 0 and headless_certs.use_windows_store("".join(parts)):  # v1.37
+        from _web.web_i18n import tr  # v1.37
+        report("\n" + tr("PlatformIO konnte nichts herunterladen. Zweiter Versuch mit den Zertifikaten von Windows ...") + "\n")  # v1.37
+        code = headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.37
+    return code  # v1.37
 
 
 def _final_text(parts):  # v1.28
@@ -304,6 +318,7 @@ def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostna
         return (
             (build / "LEDs_AutoProg.ino.bin").read_bytes(),
             (build / "LEDs_AutoProg.ino.partitions.bin").read_bytes(),
+            _read_optional(build / "LEDs_AutoProg.ino.bootloader.bin"),  # v1.34
         )
 
 
@@ -363,32 +378,38 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
             raise ValueError("Die PlatformIO-Konfiguration konnte nicht erzeugt werden.")
         secret = prepare_ota_sketch(sketch, password, hostname, ota, network)  # v1.12
         project = platformio_ota_project()
-        # A fresh generator timestamp alone does not change the project configuration.
-        generated = sketch / "LEDs_AutoProg.h"
-        cached = project / sketch.name / generated.name
-        if generated.is_file() and cached.is_file():
-            def without_timestamp(data):
-                data = re.sub(rb"(?m)^// File creation: [^\r\n]*", b"", data)
-                return re.sub(rb'(?m)^(#define (?:MLL_P_)?START_MSG "[^\r\n"]*) \d{2}\.\d{2}\.\d{2} \d{2}:\d{2}"', rb'\1"', data)  # v1.11 (dynamische Konfiguration: MLL_P_START_MSG)
-
-            previous = cached.read_bytes()
-            if without_timestamp(previous) == without_timestamp(generated.read_bytes()):
-                generated.write_bytes(previous)
         sync_build_tree(sketch, project / sketch.name)
         config = (staged / "platformio.ini").read_bytes()
         ini = project / "platformio.ini"
         if not ini.is_file() or ini.read_bytes() != config:
             ini.write_bytes(config)
         sync_build_tree(Path(sketch_dir).parent / "libraries", project / "libraries")
+        for copy in headless_pio.refresh_library_copy(project):  # v1.36
+            logging.getLogger(__name__).info("PlatformIO: veraltete Kopie der Bibliothek MobaLedLib gelöscht (%s)", copy)  # v1.36
         returncode = run_streaming([*headless_pio.command(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
             raise BuildFailed("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")  # v1.31
         build = platformio_build_directory(pio, project)  # v1.13
         logging.getLogger(__name__).info("ESP32 PlatformIO build directory: %s", build)  # v1.13
         try:  # v1.13
-            return (build / "firmware.bin").read_bytes(), (build / "partitions.bin").read_bytes()  # v1.13
+            return (build / "firmware.bin").read_bytes(), (build / "partitions.bin").read_bytes(), _read_optional(build / "bootloader.bin")  # v1.13  # v1.34
         except FileNotFoundError:  # v1.13
             raise ValueError("Die kompilierten ESP32-Dateien wurden im PlatformIO-Build-Verzeichnis nicht gefunden.") from None  # v1.13
+
+
+def _read_optional(path):  # v1.34
+    """Inhalt der Datei oder b'', wenn es sie nicht gibt (der alte ESP32-Kern der Arduino IDE erzeugt keinen Bootloader)"""
+    return path.read_bytes() if path.is_file() else b""
+
+
+def filesystem_region(table):  # v1.34
+    """Anfang und Länge der Dateisystem-Partition (LittleFS) oder None"""
+    for magic, kind, subtype, start, size, _name, _flags in struct.iter_unpack("<HBBII16sI", table[:len(table) // 32 * 32]):
+        if magic != 0x50AA:
+            break
+        if (kind, subtype) == (1, 0x82):
+            return start, size
+    return None
 
 
 def ota_partitions(table):
@@ -496,8 +517,8 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
 
 
 @headless_process.operation()  # v1.28: Abbrechen gilt fuer beide Befehle
-def flash_usb(port, image, partition_table, report, *, pio=None):
-    """Flash the app using an existing matching ESP32 OTA partition table."""
+def flash_usb(port, image, partition_table, report, *, pio=None, bootloader=b""):  # v1.34
+    """Programm über USB übertragen. Passt die Partitionstabelle auf dem Chip nicht zum Projekt, kommen Bootloader und Partitionstabelle dazu."""  # v1.34
     port = (port or "").strip()
     if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.04: auch Linux/Mac
         raise ValueError("Bitte in den ARDUINO-Einstellungen zuerst einen ESP32-COM-Port wählen.")
@@ -525,12 +546,26 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
             or expected[(1, 0)][:2] != (0xE000, 0x2000)
             or expected[(0, 0x10)][0] != 0x10000
             or len(image) > min(expected[(0, slot)][1] for slot in (0x10, 0x11))
-            or ota_partitions(current.read_bytes()) != expected
         ):
-            raise ValueError("Die OTA-Partitionen des ESP32 passen nicht zum Projekt. Zuerst den normalen USB-Upload ausführen.")
+            raise ValueError("Die Partitionstabelle des Projekts passt nicht zu OTA oder das Programm ist zu groß.")  # v1.34
         app = work / "application.bin"
         app.write_bytes(image)
-        returncode = run_streaming([*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10
+        full = []  # v1.34
+        found = ota_partitions(current.read_bytes())  # v1.34
+        if found != expected:  # v1.34
+            if not bootloader:
+                raise ValueError("Die OTA-Partitionen des ESP32 passen nicht zum Projekt. Zuerst den normalen USB-Upload ausführen.")
+            report(_tr("Die Partitionstabelle des ESP32 passt nicht zum Projekt. Bootloader und Partitionstabelle werden mit übertragen.") + "\n")
+            logging.getLogger(__name__).info("Partitionen des ESP32: %s, Projekt: %s", found, expected)
+            region = filesystem_region(partition_table)
+            import serial_transport as ST
+            if region and not ST.ist_testfake(port):       # Reste an dieser Stelle lassen die Firmware beim Mounten abstürzen (siehe erase_filesystem)
+                if run_streaming([*base, "erase_region", hex(region[0]), hex(region[1])], report, 120):
+                    raise FlashFailed("ESP32-Upload über USB fehlgeschlagen.")
+            (work / "bootloader.bin").write_bytes(bootloader)
+            (work / "table.bin").write_bytes(partition_table)
+            full = ["0x1000", str(work / "bootloader.bin"), "0x8000", str(work / "table.bin")]
+        returncode = run_streaming([*base, "write_flash", "-z", *full, "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10  # v1.34
         if returncode:  # v1.10
             raise FlashFailed("ESP32-Upload über USB fehlgeschlagen.")  # v1.31
         from proggen import M07_COM_Port_New  # v1.26
@@ -789,7 +824,30 @@ def save_settings(settings, sheet=None):
     _write_json(userdata.data_dir(), "esp32-ota.json", store)  # v1.19: Passwoerter je Geraet bleiben global (gehoeren zum Rechner)
 
 
-def wifi_usb(port, ssid=None, password=""):
+def current_wifi(port):  # v1.34
+    """Das im ESP32 gespeicherte WLAN: (Name, IP-Adresse, gefundene WLANs). Ist er verbunden, wird nicht gesucht. Das Passwort gibt die Firmware nicht heraus. Eine ältere Firmware nennt keinen Namen."""
+    saved = {}
+    networks = wifi_usb(port, saved=saved)
+    return saved.get("ssid", ""), saved.get("ip", ""), networks
+
+
+def _read_saved_wifi(device, saved):  # v1.34
+    """Gespeichertes WLAN abfragen und kurz warten, bis der ESP32 nach dem Neustart verbunden ist. Trägt ssid und ip in saved ein."""
+    import time
+    start = time.monotonic()
+    while time.monotonic() < start + (8 if saved.get("ssid") else 3):
+        device.write(b"!MLLWIFI INFO\n")
+        answer = time.monotonic() + 1
+        while time.monotonic() < answer:
+            parts = device.read_until(size=512).decode("ascii", errors="ignore").split()
+            if len(parts) == 4 and parts[:2] == ["!MLLWIFI", "SAVED"]:
+                saved["ssid"] = "" if parts[2] == "-" else bytes.fromhex(parts[2]).decode("utf8", errors="replace")
+                saved["ip"] = "" if parts[3] == "0.0.0.0" else parts[3]
+                if saved["ip"] or not saved["ssid"]:
+                    return
+
+
+def wifi_usb(port, ssid=None, password="", saved=None):  # v1.34
     """Scan or configure Wi-Fi through the ESP32's USB serial port."""
     import ipaddress
     import time
@@ -823,8 +881,12 @@ def wifi_usb(port, ssid=None, password=""):
                 received.append(raw)
                 logging.getLogger("webmobaledlib.arduino").info("WLAN-USB %s Start: %r", port, raw[:200])
         device.reset_input_buffer()
+        if saved is not None:  # v1.34
+            _read_saved_wifi(device, saved)
+            if saved.get("ip"):
+                return []
         start = time.monotonic()
-        deadline = start + (35 if ssid is not None else 25)
+        deadline = start + (35 if ssid is not None else 25 if saved is None else 15)  # v1.34
         next_send = start
         answered = False
         while time.monotonic() < deadline:

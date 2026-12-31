@@ -1,24 +1,65 @@
-# Datei-Version: 1.00 (2026-12-17)
+# Datei-Version: 1.01 (2026-12-30)
 # Name: headless_zugziel_stations.py
 # Path: headless/headless_zugziel_stations.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Issue 534: Sicherung der Bahnhofsliste, beschädigte Datei finden und durch die Sicherung ersetzen. Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Benannte Steuerungen mit getrennten JSON- und Build-Ordnern verwalten.
 """Anzeigenamen bleiben unabhängig von sicheren, unveränderlichen Ordnerkennungen."""  # v1.00
 import copy  # v1.00
 import json  # v1.00
 from pathlib import Path  # v1.00
 import re  # v1.00
+import shutil  # v1.01
 import tempfile  # v1.00
 import threading  # v1.00
+import time  # v1.01
 import unicodedata  # v1.00
 import uuid  # v1.00
 from headless import headless_zugziel as data  # v1.00
 
 _LOCK = threading.RLock()  # v1.00
+
+
+def find_damaged(folder):  # v1.01
+    """(Datei, Sicherung oder None) der Datei, wegen der sich der Zugzielanzeiger nicht öffnen lässt. None, wenn alles lesbar ist."""  # v1.01
+    folder = Path(folder)  # v1.01
+    index = folder / 'Stations.json'  # v1.01
+    try:  # v1.01
+        stations = Stations(folder)  # v1.01
+    except (OSError, ValueError):  # v1.01
+        return index, _usable(index, Stations.parse)  # v1.01
+    if stations.active is None:  # v1.01
+        return None  # v1.01
+    path = stations.path(stations.active)  # v1.01
+    try:  # v1.01
+        data.load_project(path.read_bytes())  # v1.01
+    except (OSError, ValueError, TypeError):  # v1.01
+        return path, _usable(path, data.load_project)  # v1.01
+    return None  # v1.01
+
+
+def _usable(path, read):  # v1.01
+    """Sicherung zu path, wenn es eine lesbare gibt"""  # v1.01
+    backup = path.with_suffix('.json.bak')  # v1.01
+    try:  # v1.01
+        read(backup.read_bytes())  # v1.01
+    except (OSError, ValueError, TypeError, KeyError):  # v1.01
+        return None  # v1.01
+    return backup  # v1.01
+
+
+def use_backup(path, backup):  # v1.01
+    """Sicherung einsetzen. Die beschädigte Datei bleibt als <Name>.defekt_<Zeit> erhalten. Rückgabe: ihr neuer Name ('' wenn es sie nicht gab)"""  # v1.01
+    kept = ''  # v1.01
+    if path.exists():  # v1.01
+        kept = path.with_name(path.name + time.strftime('.defekt_%Y%m%d_%H%M%S'))  # v1.01
+        path.replace(kept)  # v1.01
+    shutil.copyfile(backup, path)  # v1.01
+    return str(kept)  # v1.01
 
 
 class Stations:  # v1.00
@@ -31,20 +72,26 @@ class Stations:  # v1.00
         if not self.index.exists():  # v1.00
             return {'version': 1, 'active': None, 'stations': [], 'legacy_migrated': False}  # v1.00
         try:  # v1.00
-            state = json.loads(self.index.read_text(encoding='utf-8-sig'))  # v1.00
-            if not (isinstance(state, dict) and state.get('version') == 1):raise ValueError('Stations.json')  # v1.00
-            if not (isinstance(state['stations'], list)):raise ValueError('Stations.json')  # v1.00
-            ids, names = set(), set()  # v1.00
-            for entry in state['stations']:  # v1.00
-                if not (isinstance(entry, dict) and re.fullmatch('[a-f0-9]{32}', entry['id'])):raise ValueError('Stations.json')  # v1.00
-                if not (isinstance(entry['name'], str)):raise ValueError('Stations.json')  # v1.00
-                name = self.valid_name(entry['name'])  # v1.00
-                if not (entry['id'] not in ids and name.casefold() not in names):raise ValueError('Stations.json')  # v1.00
-                ids.add(entry['id']); names.add(name.casefold())  # v1.00
-            if not (state['active'] in ids if ids else state['active'] is None):raise ValueError('Stations.json')  # v1.00
-            return state  # v1.00
-        except (ValueError, KeyError, TypeError) as error:  # v1.00
-            raise ValueError('Die Bahnhofsliste ist beschädigt. Vorhandene Dateien bleiben erhalten.') from error  # v1.00
+            # state = json.loads(self.index.read_text(encoding='utf-8-sig'))  # v1.00  # v1.01 (entfallen)
+            return self.parse(self.index.read_bytes())  # v1.01
+        except (ValueError, KeyError, TypeError) as error:  # v1.01
+            raise ValueError('Die Bahnhofsliste ist beschädigt. Vorhandene Dateien bleiben erhalten.') from error  # v1.01
+
+    @staticmethod  # v1.01
+    def parse(content):  # v1.01
+        """Inhalt von Stations.json prüfen. ValueError, KeyError oder TypeError, wenn etwas nicht stimmt"""  # v1.01
+        state = json.loads(content.decode('utf-8-sig'))  # v1.01
+        if not (isinstance(state, dict) and state.get('version') == 1):raise ValueError('Stations.json')  # v1.01
+        if not (isinstance(state['stations'], list)):raise ValueError('Stations.json')  # v1.01
+        ids, names = set(), set()  # v1.01
+        for entry in state['stations']:  # v1.01
+            if not (isinstance(entry, dict) and re.fullmatch('[a-f0-9]{32}', entry['id'])):raise ValueError('Stations.json')  # v1.01
+            if not (isinstance(entry['name'], str)):raise ValueError('Stations.json')  # v1.01
+            name = Stations.valid_name(entry['name'])  # v1.01
+            if not (entry['id'] not in ids and name.casefold() not in names):raise ValueError('Stations.json')  # v1.01
+            ids.add(entry['id']); names.add(name.casefold())  # v1.01
+        if not (state['active'] in ids if ids else state['active'] is None):raise ValueError('Stations.json')  # v1.01
+        return state  # v1.01
 
     @staticmethod  # v1.00
     def valid_name(name):  # v1.00
@@ -60,6 +107,8 @@ class Stations:  # v1.00
             temporary = Path(stream.name)  # v1.00
             stream.write(content)  # v1.00
         try:  # v1.00
+            if self.index.exists():  # v1.01
+                shutil.copyfile(self.index, self.index.with_suffix('.json.bak'))  # v1.01
             temporary.replace(self.index)  # v1.00
         finally:  # v1.00
             temporary.unlink(missing_ok=True)  # v1.00

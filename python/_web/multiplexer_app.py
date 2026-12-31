@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-26) - multiplexer_app.py
+# Datei-Version: 1.02 (2026-12-28) - multiplexer_app.py
 # Name: multiplexer_app.py
 # Path: _web/multiplexer_app.py
-# Version: 1.01
-# Last Update: 2026-12-26
+# Version: 1.02
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 450: Meldung zur Bibliothek wird übersetzt. Zeilen mit '# v1.02'
 #   1.01 2026-12-26 moosbewohner: Gemeinsame Ladeanzeige für Werkzeuge und Import; Dateiauswertung ohne blockierte Oberfläche.
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 from __future__ import annotations  # v1.00
@@ -97,7 +98,8 @@ class Editor:  # v1.00
                 self.library = [parse_pattern(p['code'], p['name'], p.get('colors', []))
                                 for p in json.loads(library_file.read_text(encoding='utf-8'))]  # v1.00
             except Exception as e:  # v1.00
-                ui.notify(f'Bibliothek nicht geladen: {e}', type='warning')  # v1.00
+                # ui.notify(f'Bibliothek nicht geladen: {e}', type='warning')  # v1.00  # v1.02 (entfallen)
+                ui.notify(tr('Bibliothek nicht geladen: {error}', error=tr(str(e))), type='warning')  # v1.00  # v1.02
         self.index, self.dirty = state.get("index", 0), False  # v1.00
         self.running, self.single = False, None  # v1.00
         self.play_buttons = {}  # v1.00

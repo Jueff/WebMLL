@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-26) - web_serial_page.py
+# Datei-Version: 1.11 (2026-12-30) - web_serial_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial_page.py
 # Path:           _web/web_serial_page.py
-# Version:        1.10
-# Last Update:    2026-12-26
+# Version:        1.11
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-30  Issue 531: Hinweis statt Verbinden, solange ein Hochladen läuft. Zeilen mit '# v1.11'
 #   1.10  2026-12-26  Knopf Reset auslösen auch beim Pico (web_serial 1.51); während des Resets ist der Knopf gesperrt. Zeilen mit '# v1.10'
 #   1.09  2026-12-23  Issue 258: Haken 'Automatisch scrollen' (Vorgabe an): die neueste Meldung bleibt sichtbar, ohne Haken bleibt die Anzeige stehen. Dafuer eigene Anzeige MonitorLog statt ui.log (ui.log folgt nur, wenn die Anzeige genau am Ende steht, und laesst sich nicht abschalten). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  Knopf Reset auslösen (nur bei Nano/Uno und ESP32 mit USB-Verbindung): setzt das Gerät über DTR/RTS zurück, der Anschluss bleibt offen (web_serial 1.47). Zeilen mit '# v1.08'
@@ -87,6 +88,7 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
     """Baut die Seite in den aktuellen Container. run_command(func, label) ist der Befehlsrahmen aus webmobaledlib
     (fuehrt func im Hintergrund-Thread aus und aktualisiert danach die Anzeige)."""
     from nicegui import ui
+    from _web.web_shared_jobs import upload_running  # v1.11
 
     macro = ctrl.MacroDef.data.get("SerialMonitorPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title", "Serieller Monitor")  # v1.05
@@ -123,6 +125,9 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
             if connected:                                      # trennen: genau die Logik des zentralen Knopfs (trennen und merken), ohne Knopf einfach trennen
                 await (cui["toggle"]() if "toggle" in cui else run_command(lambda: ctrl.disconnect(), "Trennen")())
                 return
+            if upload_running():  # v1.11
+                ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")  # v1.11
+                return  # v1.11
             sel = str(port_sel.value or "").strip()
             if not sel and "sheet_port" in cui:
                 sel = str(cui["sheet_port"]() or "").strip()   # nichts gewaehlt: der Anschluss des Blatts
@@ -141,6 +146,9 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
             if new.upper() == str(getattr(ctrl, "ARDUINO_current_portname", "") or "").strip().upper():
                 return                                         # derselbe Anschluss (zum Beispiel nach Aktualisieren der Liste)
 
+            if upload_running():  # v1.11
+                ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")  # v1.11
+                return  # v1.11
             state["phase"] = True  # v1.07
             log.clear()  # v1.07: Ausgaben der vorherigen Verbindung loeschen
             try:

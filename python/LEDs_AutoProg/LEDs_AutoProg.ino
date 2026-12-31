@@ -1,5 +1,14 @@
-// Datei-Version: SoundPro 1.00 (2026-12-28, Jürgen Winkler): MLLMainLoop() ruft vor FastLED.show() SoundModulePro::beforeShow() auf (Makro SOUND_PRO_DEFINITON, nur ESP32 und Pico).
-//                Zeilen mit '// v7.03'. Entfallen: nichts.
+// Datei-Version: SoundPro 1.00 (2026-12-31, Jürgen Winkler): MLLMainLoop() ruft vor FastLED.show() SoundModulePro::beforeShow() auf (Makro SOUND_PRO_DEFINITON, nur ESP32 und Pico).
+//                Zeilen mit '// v7.28'. Entfallen: nichts.
+// Datei-Version: TagNacht 1.00 (2026-12-30, Harold Linke): Nach einer Pause (zum Beispiel Farbtest) läuft die Tag/Nacht-Uhr normal weiter, statt die Pause im Zeitraffer
+//                nachzuholen (Issue 535, 6.9). Zeilen mit '// v7.27'. Entfallen: nichts.
+// Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
+// Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
+//                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.10'. Entfallen: nichts.
+// Datei-Version: PinAlias 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico ohne Konfigurationsdatei: Mainboard_LED mit Pin-Alias (MLL_MB_PINS in LEDs_AutoProg.h) schaltet
+//                den GPIO direkt. Zeilen mit '// v7.10'. Entfallen: nichts.
+// Datei-Version: Grenzen 1.00 (2026-12-28, Harold Linke): Send_Inputs() und Update_LED2Var() (ESP32, Pico) mit 16-Bit-Zähler, vorher endlos ab 253 Eingängen bzw. 256 Einträgen
+//                (Issues 422, 442). CAN: RTR-Rahmen und zu kurze Nachrichten werden verworfen, Länge höchstens 8 (Issue 441). Zeilen mit '// v7.07'.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -580,6 +589,14 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
     #include "MLLAdminCommunication.h"                                                                                // v1.07
   #endif                                                                                                      // v1.07
 #endif
+
+// Mit Konfigurationsdatei ist USE_EXT_ADDR immer gesetzt, die Adresstabelle kann leer sein. Pin A1 (beim Pico GP27)                 // v7.10
+// bleibt dann frei, er darf zum Beispiel an einen Schalter angeschlossen sein.                                                      // v7.10
+#ifdef MLL_DYNAMIC_CONFIG                                                                                     // v7.10
+  #define SEND_DISABLE_USED  (MLL_EXT_ADDR_SIZE > 0)                                                          // v7.10
+#else                                                                                                         // v7.10
+  #define SEND_DISABLE_USED  true                                                                             // v7.10
+#endif                                                                                                        // v7.10
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
@@ -1371,7 +1388,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		  #else
 			#define SEND_LEN (uint8_t)((((TOTAL_SEND_INPUTS+6)/7))+1)                                   // add one byte for checksum
 			static uint8_t send_buffer[SEND_LEN+2];
-			uint8_t i;                                                                                      // v1.01 (vorher in der for Schleife)
+			// uint8_t i;                                                                                   // v1.01 (vorher in der for Schleife)  // v7.07 (entfallen)
+			uint16_t i;                                                                                     // v7.07: mit 8 Bit endlos ab 253 Eingängen
 		  #endif
 			uint8_t outByte = 0;
 			uint8_t chkSum = (uint8_t)~(SEND_LEN^0xD0);												    // compiler will make correct value out of it (saves memory)
@@ -1429,6 +1447,10 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                     return;
                     }
                  break;
+#ifdef SEND_DISABLE_PIN
+       case '!': Serial.println(Buffer);                          // Die Version an den PC weitergeben          // v7.12
+                 return;
+#endif
 #if defined SEND_INPUTS
        case '?': Send_Inputs(Buffer[1], true);
                  return;
@@ -1546,6 +1568,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
             case '?':
 #endif
+#ifdef SEND_DISABLE_PIN
+            case '!':                                                                                         // v7.12: Version des DCC-, Selectrix- oder LNet-Arduino
+#endif
             case '$': if (*Buffer[Buff_Nr]) Serial.println(F(" Unterm. Error"));                              // 13.05.20:  Added [Buff_Nr] to all Buffer usages in this and the following lines
                       *Buffer[Buff_Nr] = c; Buffer[Buff_Nr][1] = '\0';
                       break;
@@ -1555,6 +1580,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                          {
                          case '@': ExpLen = 11; break;
                          case '$': ExpLen =  8; break;
+#ifdef SEND_DISABLE_PIN
+                         case '!': ExpLen =  9; break;   // "!DCC 1.62"                                         // v7.12
+#endif
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
                          case '?': ExpLen =  2; break;
 #endif
@@ -1666,6 +1694,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
           //Serial.print("packet with id 0x");
           //Serial.print(CAN.packetId(), HEX);
           rxId = CAN.packetId();
+          if (CAN.packetRtr()) return;             // Anforderung ohne Daten                                  // v7.07
+          if (len > sizeof(rxBuf)) len = sizeof(rxBuf);                                                       // v7.07
           CAN.readBytes(rxBuf, len);
    #else
    if (CAN_ok && CAN.checkReceive() == CAN_MSGAVAIL)
@@ -1684,7 +1714,12 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		 }
 		 Serial.println();
 #endif
-         if (((rxId>>16) & 0xFF) == 0x16) Proc_Accessory(rxBuf); // Check if it's a accessory message
+         // if (((rxId>>16) & 0xFF) == 0x16) Proc_Accessory(rxBuf); // Check if it's a accessory message      // v7.07 (entfallen)
+         if (rxId & 0x40000000) return;            // MCP_CAN: Anforderung ohne Daten (RTR)                   // v7.07
+         if (((rxId>>16) & 0xFF) == 0x16)          // Check if it's a accessory message                       // v7.07
+            {                                                                                                 // v7.07
+            if (len >= 6) Proc_Accessory(rxBuf);                                                              // v7.07
+            }                                                                                                 // v7.07
          #if defined(USE_ATTiny_CAN_GBM)
            else if (len == 2 && Is_in_ATTINY_GBM_SW_Filter(rxId))
               Proc_ATTiny_GBM_Return_Messages(rxId, rxBuf);
@@ -1836,8 +1871,11 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_SETUP();                                                                                     // v6.78
-    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
+    if (SEND_DISABLE_USED)                                                                                    // v7.10
+       {                                                                                                      // v7.10
+       SEND_DISABLE_SETUP();                                                                                  // v7.10
+       SEND_DISABLE_WRITE(0);                                                                                 // v7.10
+       }                                                                                                      // v7.10
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -2011,6 +2049,10 @@ void setup(){
   #endif
   #if defined(Mainboard_LED16) || defined(Mainboard_LED_A0)
     FastPin<LED16_PIN>::setOutput();
+  #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SETUP(Pin, Input) pinMode(Pin, OUTPUT);
+    MLL_MB_PINS(MLL_MB_PIN_SETUP)
   #endif
 #ifdef USE_DCC_INTERFACE
   #ifndef DCC_STATUS_PIN
@@ -2195,6 +2237,10 @@ void Set_Mainboard_LEDs()
   #if defined(Mainboard_LED16)
     FAST_SET_MAINBOARDLED(16);
   #endif
+  #if defined(MLL_MB_PINS)                                                                                    // v7.10: GPIOs aus Mainboard_LED mit Pin-Alias
+    #define MLL_MB_PIN_SET(Pin, Input) digitalWrite(Pin, MobaLedLib.Get_Input(Input) ? HIGH : LOW);
+    MLL_MB_PINS(MLL_MB_PIN_SET)
+  #endif
 
 
 
@@ -2262,6 +2308,8 @@ void Set_Mainboard_LEDs()
     if (millis() - Last_Time_Update >= Period)                    // Differenz: gilt auch über den Überlauf   // v6.88
        {
        Last_Time_Update += Period;                                                                            // v6.88
+       uint32_t Late = millis() - Last_Time_Update;                                                           // v7.27
+       if (Late > 1000 && Late > Period) Last_Time_Update = millis(); // lange Pause (Farbtest): nicht nachholen      // v7.27
        if (DayState == SunSet)
             {
             if (Darkness < 255)
@@ -2302,7 +2350,11 @@ void Set_Mainboard_LEDs()
   // Uses 194 bytes + 4 bytes per processed LED
   {
        {
+#ifdef LONG_INP_ADDR                                                                                          // v7.07
+       for (uint16_t i = 0; i < MLL_L2V_COUNT; i++)   // ESP32 und Pico: auch mehr als 255 Einträge           // v7.07
+#else                                                                                                         // v7.07
        for (uint8_t i = 0; i < MLL_L2V_COUNT; i++)
+#endif                                                                                                        // v7.07
            {
            const LED2Var_Tab_T *p = &MLL_L2V_TAB[i];
            inch_t Var_Nr          = pgm_read_inch(&p->Var_Nr);                                                // v6.89
@@ -2445,7 +2497,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v7.10
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2461,9 +2513,9 @@ void MLLMainLoop(){
 #if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03  // v1.07
   MllIdentUpdate();                     // ~MLLIDENT: blink the mainboard/status LEDs (overrides Set_Mainboard_LEDs() while active, before FastLED.show())  // v1.03
 #endif  // v1.03
-#ifdef USE_SOUND_PRO                                                                                          // v7.03
-  SoundModulePro::beforeShow();         // SOUND_PRO_DEFINITON: next command for the sound modules Pro         // v7.03
-#endif                                                                                                        // v7.03
+#ifdef USE_SOUND_PRO                                                                                          // v7.28
+  SoundModulePro::beforeShow();         // SOUND_PRO_DEFINITON: next command for the sound modules Pro         // v7.28
+#endif                                                                                                        // v7.28
   FastLED.show();                       // Show the LEDs (send the leds[] array to the LED stripe)
 
 #if defined(USE_DMX_PIN)                                                                                      // 19.01.21: Juergen
@@ -2472,7 +2524,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again             // v7.10
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG

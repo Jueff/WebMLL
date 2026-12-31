@@ -1,12 +1,14 @@
-# Datei-Version: 1.35 (2026-12-28) - M07_COM_Port.py
+# Datei-Version: 1.37 (2026-12-29) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.35
-# Last Update:    2026-12-28
+# Version:        1.37
+# Last Update:    2026-12-29
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-29  Get_Arduino_Baudrate meldet die Schritte der Bootloader-Prüfung (report), M08 zeigt sie im Log-Fenster. Zeilen mit '# v1.37'
+#   1.36  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.35  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): bei einem Fake (Nano, Uno) kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.35'
 #   1.34  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.33  2026-12-27  Issue 329: macOS: die feste Baudrate 19200 in der Erkennung entfernt, die angefragte Baudrate gilt wie unter Windows und Linux (vorher wurde der Bootloader nie angesprochen und jeder Anschluss als 115200 erkannt). Zeilen mit '# v1.33'
@@ -37,7 +39,6 @@
 #   1.05  2026-11-11  getdeviceinformation gab immer False zurueck (Erfolg der Pruefung nur noch an der Antwort des Bootloaders erkannt). DetectArduino: Verbindung wird in jedem Fall geschlossen, nur noch mit der lokalen Verbindung gearbeitet (kein 'NoneType' ... 'dtr'), gegen gleichzeitige Zugriffe gesichert (Sperre), bei -1/-2/-3 mehrere Versuche mit Pause; Bootloader-Pruefung (STK500) ueber die Einstellung DetectBootloader (Kurzweg: aendert die Wahl des Benutzers nie); Liste der Anschluesse erkennt CH340, FTDI und Arduino an der Hersteller-Kennung (Beschreibung 'USB Serial'); die Pruefung akzeptiert einen gewaehlten Anschluss auch mit unbekannter Beschreibung (nicht bei ESP32 und Pico)
 #   1.07  2026-11-12  Bootloader-Pruefung: nach dem DTR-Puls 150 ms warten und den Empfangspuffer leeren; GET_SYNC bis zu 10-mal im Abstand von etwa 0,3 s neu senden statt dreimal 2 s zu warten (der alte Bootloader des Nano ist nur kurz erreichbar; Ergebnis von bootloader_test.py auf dem Raspberry Pi: der erste Sync direkt nach dem Loslassen von DTR geht verloren)
 #   1.08  2026-11-12  Die Bootloader-Pruefung ist jetzt STANDARD (Einstellung NanoBootloaderDetection, ohne Eintrag oder leer: an); wer sie nicht moechte, schaltet sie in den Programm Einstellungen aus. Neuer Name der Einstellung, damit die in 3.10 bis 3.12 beim Speichern der Seite mitgeschriebene Vorgabe 'aus' (DetectBootloader) nicht gilt
-#   1.09  2026-11-12  Excel-Programm 3.5.0L3: Support fuer den Arduino Nano Every (ATmega4809) entfernt (Jürgen, 09.11.26); EnumComPorts, Check_If_Port_is_Available und Check_If_Port_is_Available_And_Get_Name haben den Board-Typ als Parameter (BoardType, Vorgabe: der Board-Typ des aktuellen Blatts), wie im Excel-Programm
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -169,6 +170,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         port = str(getattr(ctrl, "ARDUINO_current_portname", "") or ctrl.getConfigData("serportname") or "").strip()  # v1.19
         if port == "" or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v1.13: WLAN: nicht hier
             return False  # v1.13
+        conn_cp = None  # v1.36
         typ = ""  # v1.13: Typ der aktiven Verbindung und Anzahl der angeschlossenen Boards
         count = 0  # v1.13
         # for cp in portlist.comports(include_links=False):  # v1.13  # v1.30 (entfallen)
@@ -181,6 +183,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
             count += 1  # v1.13
             if str(cp.device).upper() == port.upper():  # v1.13
                 typ = t  # v1.13
+                conn_cp = cp  # v1.36
         if count > 1:  # v1.13: mehrere Boards angeschlossen
             mode = str(ctrl.getConfigData("UploadPortMode") or "").strip()  # v1.13
             if mode.lower().startswith("erkennen") or mode == "1" or mode.lower().startswith("detect"):  # v1.13: Fenster Board und USB Port erkennen
@@ -190,7 +193,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         if entered:  # v1.13
             cur = M02a.Get_BoardTyp()  # v1.13
             cur_typ = 'Pico' if cur == M02.HT_PICO else ('ESP32' if cur == M02.HT_ESP32 else 'Nano')  # v1.13
-            if typ != cur_typ:  # v1.13: anderes Board: nichts ueberschreiben
+            if typ != cur_typ and not (conn_cp is not None and Port_Could_Be(conn_cp, cur_typ)):  # v1.36  # v1.13: anderes Board: nichts ueberschreiben
                 logger.info("Issue 50: eingetragenes Board (%s) passt nicht zur Verbindung (%s): kein Eintrag", cur_typ, typ)  # v1.13
                 return False  # v1.13
         elif typ in ('ESP32', 'Pico'):  # v1.13: kein Board eingetragen: ESP32 und Pico mit eintragen
@@ -252,7 +255,8 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
             # if str(cp.device).upper() == port.upper():  # v1.26  # v1.30 (entfallen)
         cp = HP.find_port(port)  # v1.30
         if cp is not None:  # v1.30
-            if Classify_Port(cp) != wanted:  # v1.20  # v1.30
+            if Port_Type_For(cp, wanted) != wanted:  # v1.36
+            # if Classify_Port(cp) != wanted:  # v1.36 (entfallen)  # v1.20  # v1.30
                 logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20  # v1.30
                 return False  # v1.20  # v1.30
             ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26  # v1.30
@@ -323,6 +327,7 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
         return True  # v1.24
     wanted = _Wanted_Port_Type(ComPortColumn)  # v1.24
     typ = _PORT_TYPE_CACHE.get(port.upper())  # v1.24: schon ermittelt (anderes Blatt, gleicher Anschluss)
+    unsure = False  # v1.36
     if typ is None:  # v1.24
         try:  # v1.24
             # for cp in portlist.comports(include_links=False):  # v1.24  # v1.30 (entfallen)
@@ -331,13 +336,15 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
                     # break  # v1.24  # v1.30 (entfallen)
             cp = HP.find_port(port)  # v1.30
             if cp is not None:  # v1.30
-                typ = Classify_Port(cp) or ""  # v1.30
+                typ = Port_Type_For(cp, wanted) or ""  # v1.36
+                unsure = typ != (Classify_Port(cp) or "")  # v1.36: nur nach dem Blatt entschieden: nicht für andere Blätter merken
         except Exception:                                  # noqa: BLE001  # v1.24
             logger.warning("Geraetetyp am Anschluss %s nicht pruefbar", port, exc_info=True)  # v1.24
             return True  # v1.24
         if typ is None:  # v1.24: Anschluss am Rechner nicht vorhanden
             return True  # v1.24
-        _PORT_TYPE_CACHE[port.upper()] = typ  # v1.24
+        if not unsure:  # v1.36
+            _PORT_TYPE_CACHE[port.upper()] = typ  # v1.24
     if typ == "" or typ == wanted:  # v1.24
         _Port_Type_Done().add(ComPortColumn)  # v1.24
         return True  # v1.24
@@ -446,7 +453,7 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
         # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.03  # v1.30 (entfallen)
             # continue                              # Linux: ttyS0 ... ttyS31 sind Platzhalter ohne Geraet (auch mit "unbekannte Ports anzeigen" nie in der Liste)  # v1.03  # v1.30 (entfallen)
         # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 ) ) or ( ESP_Inst == True and InStr(comport.description, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and InStr(comport.description, 'USB\\\\VID_2E8A&PID_000A\\') > 0 ):
-        if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328):  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
+        if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328) or (BoardType or M02.HT_AM328) in _UD().possible_platforms(comport):  # v1.36: auch ein nur möglicher  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
             Ports.append(comport.device)
             ResNames.append(comport.description)
             idx=idx+1
@@ -480,6 +487,18 @@ def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32
     return HP.classify(comport).type_name  # Nano, ESP32, Pico, Servo (jedes andere MobaLedLib-Geraet) oder ''  # v1.30
 
 
+def Port_Could_Be(comport, Typ):  # v1.36
+    """Kann an diesem Anschluss ein Gerät vom Typ Typ ('Nano', 'ESP32', 'Pico') hängen? CH340, CH341 und FTDI gibt es auf Nano- und auf ESP32-Platinen (detectionRules, possible)."""
+    if Classify_Port(comport) == 'Servo':
+        return False
+    return Typ in [_UD().legacy_type(p) for p in _UD().possible_platforms(comport)]
+
+
+def Port_Type_For(comport, Wanted):  # v1.36
+    """Typ eines Anschlusses für ein Blatt, das Wanted erwartet: Wanted, wenn der USB-Chip es zulässt, sonst wie Classify_Port."""
+    return Wanted if Port_Could_Be(comport, Wanted) else Classify_Port(comport)
+
+
 def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v1.10: "COM3(ESP32), COM5(Pico)" - Anschluesse anderer Zentralentypen als BoardType
     BoardType = BoardType or M02a.Get_BoardTyp()
     mine = 'Pico' if BoardType == M02.HT_PICO else ('ESP32' if BoardType == M02.HT_ESP32 else 'Nano')
@@ -489,7 +508,7 @@ def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v
             # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.30 (entfallen)
                 # continue  # v1.30 (entfallen)
         for comport in HP.list_ports():  # v1.30
-            t = Classify_Port(comport)
+            t = Port_Type_For(comport, mine)  # v1.36
             if t and t != mine:
                 res.append((str(comport.device), t))
     except Exception as e:
@@ -565,21 +584,27 @@ def _port_access_lock():  # v1.17
         return _FALLBACK_PORT_LOCK  # v1.17
 
 
-def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.17: exklusiv am Anschluss
+# def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.37 (entfallen)
+def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False, report=None):  # v1.17: exklusiv am Anschluss  # v1.37: report(text, **werte) zeigt die Schritte
     with _port_access_lock():  # v1.17
-        return _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint)  # v1.17
+        # return _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint)  # v1.37 (entfallen)
+        return _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint, report)  # v1.17  # v1.37
 
 
-def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.17 (vorher Get_Arduino_Baudrate)
+# def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.37 (entfallen)
+def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False, report=None):  # v1.17 (vorher Get_Arduino_Baudrate)  # v1.37
+    report = report or (lambda _text, **_values: None)  # v1.37
     _LAST_INFO["signature"], _LAST_INFO["firmware"] = 0, ""  # v1.12
     import time as _time  # v1.16
     _cached = BOOTLOADER_CACHE.pop(str(ComPort).upper(), None)  # v1.16: die Geraeteauswahl hat den Bootloader dieses Anschlusses eben ermittelt: nicht noch einmal zuruecksetzen und abfragen
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
         _LAST_INFO["signature"], _LAST_INFO["firmware"] = _cached[3], _cached[2]  # v1.16
         return _cached[1]  # v1.16
+    report('Der Bootloader wird geprüft ...')  # v1.37
     known = M07New.Bootloader_From_Startmessage(ComPort)  # v1.28
     if known is not None:  # v1.28
         _LAST_INFO["firmware"] = known[1]  # v1.28
+        report('Der Bootloader ist erkannt ({baud} Baud).', baud=known[0])  # v1.37
         return known[0]  # v1.28
     if os.name == 'nt':  # v1.28: CH340: nach dem Schließen braucht der Treiber einen Moment, bevor sich der Anschluss wieder öffnen lässt
         time.sleep(REOPEN_PAUSE_WIN)  # v1.28
@@ -616,6 +641,7 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
     Loops = DETECT_LOOPS_BOOTLOADER  # v1.34
     for i in vbForRange(1, Loops):  # v1.06
         # In case of an error we check each baudrate 4 times because sometimes the Baudrate is not detected if started with the wrong Baudrate   13.10.20: old:  For i = 1 To 6
+        report('Der Bootloader wird mit {baud} Baud angesprochen (Versuch {step} von {total}) ...', baud=BaudRate, step=i, total=Loops)  # v1.37
         if DebugPrint:
             Debug.Print('Trying COM' + str(ComPort) + ' with Baudrate ' + str(BaudRate))
         if 0:
@@ -655,6 +681,10 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             SleepTime = 150
     if fn_return_value > 0 and ST.testfake_plattform(ComPort) == "AM328":  # v1.35: Fake: com0com gibt die Baudrate der Gegenseite nicht preis, sie kommt aus der Art
         fn_return_value = 57600 if ST.testfake_art(ComPort) == "nano_old" else 115200  # v1.35
+    if fn_return_value > 0:  # v1.37
+        report('Der Bootloader ist erkannt ({baud} Baud).', baud=fn_return_value)  # v1.37
+    elif fn_return_value == 0:  # v1.37: bei -1 bis -3 lässt sich der Anschluss nicht ansprechen, das meldet M08
+        report('Der Bootloader antwortet nicht.')  # v1.37
     return fn_return_value
 
 def getdeviceinformation():

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-24) - M32_DCC.py
+# Datei-Version: 1.07 (2026-12-27) - M32_DCC.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M32_DCC.py
 # Path:           proggen/M32_DCC.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-11-30  send_command_to_ARDUINO: der ganze Befehl in einem Aufruf (vorher Zeichen fuer Zeichen plus extra '\n'; der Sendethread wiederholt jede Nachricht fuer Nano/Uno, dadurch kam jedes Zeichen doppelt an). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -208,7 +209,7 @@ def SendDCCAccessoryCommand(Addr, Direction, IsSwitch):
     if not fn_return_value:
         _fn_return_value = False
         return _fn_return_value
-    if not IsSwitch and M28.Get_Num_Config_Var('GEN_BUTTON_RELEASE_COM') > 0:
+    if not IsSwitch and M28.Get_Button_Release_Option() > 0:
         # 09.04.23: Juergen, don't simulate release if legacy mode is selected
         while 1:
             if P01.GetAsyncKeyState(0x1) == 0:

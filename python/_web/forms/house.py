@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-27) - house.py
+# Datei-Version: 1.16 (2026-12-30) - house.py
 # ----------------------------------------------------------------------------------------------
 # Name:           house.py
 # Path:           _web/forms/house.py
-# Version:        1.15
-# Last Update:    2026-12-27
+# Version:        1.16
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-30  Issue 514: Die Höchstzahl folgt wieder der Zahl der Räume, Mindestwerte über dem Höchstwert werden gemeldet. Zeilen mit '# v1.16'
 #   1.15  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.14  2026-12-24  Umzug von _web/web_form_house.py: Texte und Kanaltabelle stehen hier, das Tk-Formular Userform_House.py entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -158,7 +159,8 @@ def calc_min_cnt(led_cnt: int) -> int:
 
 
 def calc_max_cnt(led_cnt: int) -> int:
-    return int(round(2 * led_cnt / 3))
+    # return int(round(2 * led_cnt / 3))  # v1.16 (entfallen)
+    return max(1, int(round(2 * led_cnt / 3)))  # das Feld beginnt bei 1, sonst gilt der Wert als von Hand geändert  # v1.16
 
 
 def parse_config_line(mode: str, cfg: str) -> dict | None:
@@ -223,6 +225,10 @@ def check_numbers(mode: str, st: dict, led_channels: int):
             return tr("'{name}' ist keine Zahl.", name=name)  # v1.05
         if v != int(v) or v < lo or v > hi:
             return tr("'{name}' muss eine ganze Zahl zwischen {lo} und {hi} sein.", name=name, lo=lo, hi=hi)  # v1.05
+    if mode == "House":  # v1.16
+        for low, high, names in (("min_cnt", "max_cnt", ("Min. Anzahl", "Max. Anzahl")), ("min_time", "max_time", ("Min. Zeit", "Max. Zeit"))):  # v1.16
+            if (low == "min_cnt" or st["indiv"]) and float(str(st[low]).strip()) > float(str(st[high]).strip()):  # v1.16
+                return tr("'{min}' darf nicht größer sein als '{max}'.", min=names[0], max=names[1])  # v1.16
     return None
 
 

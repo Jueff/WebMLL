@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - table.py
+# Datei-Version: 1.01 (2026-12-30) - table.py
 # ----------------------------------------------------------------------------------------------
 # Name:           table.py
 # Path:           _web/main/table.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-30  Version 7.22, Issue 560: nach neuen Spaltenbreiten auf die Fensterbreite verteilen. Zeilen mit '# v7.22'
 #   1.00  2026-12-25  Neu (Version 6.74, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Tabelle: das aktive Blatt anzeigen (show) und wechseln (activate), Schaltflaechen des Blatts, Zelle markieren,
@@ -304,6 +305,7 @@ class Table:
         if not full_update:
             if widths != self.shown.get("widths"):              # Breiten wurden von einem Makro geaendert (Ziehen meldet on_column_resized): Spalten neu senden  # v1.49
                 self.page.grid.run_grid_method("setGridOption", "columnDefs", column_defs)  # v1.49
+                self.page.grid.run_grid_method("sizeColumnsToFit")  # v7.22: die Breiten am Blatt sind nicht auf das Fenster verteilt
             same_rows = [r["_r"] for r in old_rows] == [r["_r"] for r in rows]
             if same_rows:
                 # Gleiche Zeilen wie im Browser: nur die geaenderten schicken (applyTransaction). AG Grid fasst die anderen Zeilen

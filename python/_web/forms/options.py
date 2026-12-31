@@ -1,12 +1,19 @@
-# Datei-Version: 1.108 (2026-12-28) - options.py
+# Datei-Version: 1.115 (2026-12-30) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.108
-# Last Update:    2026-12-28
+# Version:        1.115
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.115  2026-12-30  Issue 522: Schließen und Suchen ändern das Board nur, wenn wirklich eines gewählt wurde. Zeilen mit '# v1.115'
+#   1.114  2026-12-29  Pico: Während die Firmware geschrieben wird, steht ein Wartefenster (web_dialogs.busy_window). Zeilen mit '# v1.114'
+#   1.113  2026-12-29  Issue 480: Der Knopf „ESP32-Firmware über WLAN hochladen“ steht im Fenster Firmware installieren statt im Reiter WLAN (OTA). Zeilen mit '# v1.113'
+#   1.112  2026-12-27  Der DCC Arduino meldet seine Variante für „Taste losgelassen“ (GEN_BUTTON_RELEASE_COM); passt sie nicht zur Einstellung, wird das Aktualisieren angeboten
+#   1.111  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
+#   1.110  2026-12-27  Nach einem Wechsel des Protokolls wird die Firmware des rechten Arduino neu geprüft (_web_recheck_right_arduino); der Reiter des rechten Arduino zeigt dessen Firmware-Version (right_arduino_version_text). Zeilen mit '# v1.110'
+#   1.109  2026-12-28  ESP32-Geräteoptionen: Haken 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', im Blatt gespeichert. Zeilen mit '# v1.109'
 #   1.108 2026-12-28  Vor dem Schließen des Fensters fragt das Programm nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (Wunsch von Harold, 7.01). Zeilen mit '# v1.108'
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
@@ -32,25 +39,6 @@
 #                     Arduino (_web_has_protocol, protocol_ok). Zeilen mit '# v1.86'
 #   1.85  2026-11-28  Neu auf Modulebene: sheet_device_key (Lichtmaschine eines Blattes) und device_image (Bild einer Lichtmaschine), auch fuer die Geraeteauswahl
 #                     (web_form_comport 1.55). Zeilen mit '# v1.85'
-#   1.84  2026-11-27  Reiter Lichtmaschine folgt der gewaehlten Lichtmaschine (auch bei gleicher Plattform, zum Beispiel Pico Zero -> MoLLi, Classic -> Mini): Bild aus devices.image
-#                     (fehlt es oder die Datei: leere Flaeche gleicher Groesse; feste Flaeche 15 x 11,25 rem, Bild eingepasst), Protokolle aus devices.protocols (ohne Eintrag in
-#                     devices wie bisher die Plattform). Die plattformabhaengigen Einstellungen (Schnelles Update, Display) folgen wie bisher dem Board des Blattes, das beim
-#                     Wechsel umgestellt und danach neu gelesen wird. Zeilen mit '# v1.84'
-#   1.83  2026-11-27  Menue der Lichtmaschine: Gruppen nach sortPriority der platforms, Eintraege nach sortPriority der devices (csv/Lichtmaschinen_prop.json 1.10), hoechste Zahl
-#                     zuerst, bei gleicher Zahl nach Namen. Zeilen mit '# v1.83'
-#   1.82  2026-11-27  Reiter Lichtmaschine: fester Text 'Gerät:' statt 'Hardware:', '(keine Schnittstelle gewählt)' statt '(kein Port gewählt)'. Zeilen mit '# v1.82'
-#   1.81  2026-11-27  Ist im Blatt noch keine Lichtmaschine gespeichert, zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json:
-#                     ATMega -> Classic, Raspberry Pico -> Pico Zero), wenn sie zum Haupttyp des Blattes passt; sonst wie bisher den ersten Eintrag. Neu: default_devices.
-#                     Zeilen mit '# v1.81'
-#   1.80  2026-11-27  Reiter Lichtmaschine: die Lichtmaschine wird wieder im Dialog gewaehlt (Menue in der Hardware-Zeile), weil die USB-Kennung die Hardware nicht sicher bestimmt.
-#                     Eintraege aus devices in csv/Lichtmaschinen_prop.json, gruppiert nach Plattform (Name aus platforms), nach Namen sortiert; ohne Eintrag mit board Uno kommt
-#                     'Arduino Uno' dazu. Haupttyp aus board (Nano = Classic, Uno, ESP32 = Pro, Pico); der gewaehlte key steht im Blatt (esp32_options['device']), sonst zeigt das Menue
-#                     den ersten Eintrag des Haupttyps des Blattes. Das Auswahlfeld Hardwarevariante entfaellt (Nano alt/neu/voller Speicher bestimmt die Bootloader-Abfrage der
-#                     Geraeteauswahl). Anderer Haupttyp: Build Optionen umstellen, Verbindung trennen, COM Port im Blatt zuruecksetzen (auch zwischen Classic und Uno), danach
-#                     Rueckfrage, ob gesucht werden soll (Ja: Geraeteauswahl). Neu: device_groups, sheet_device, main_type_of, main_type_board, _web_device, _web_change_main_type.
-#                     Zeilen mit '# v1.80'
-#   1.79  2026-11-26  Wechsel des Protokolls auf LNet: der Dialog LNet Lizenzbestimmungen (private, nicht-kommerzielle Nutzung, LocoNet Personal Edition) muss bestaetigt werden; bei Abbrechen bleibt das bisherige Protokoll. Die Bestaetigung gilt je Blatt (esp32_options['lnet_license'], wird mit dem Blatt gesichert). Zeilen mit '# v1.79'
-#   1.78  2026-11-26  Reiter Lichtmaschine, Einstellungen: die erlaubten Protokolle kommen aus der Einstellung protocols in csv/Lichtmaschinen_prop.json (web_startpage.protocols_for_platform: Vereinigung der Lichtmaschinen der Plattform); ist die Plattform dort nicht eingetragen, gilt wie bisher Platform_Parameters. Zeilen mit '# v1.78'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -270,6 +258,41 @@ def device_image(key):  # v1.85
 
 def install_text(protocol):  # v1.107: Beschriftung des Knopfs im Reiter des rechten Arduino
     return tr(BUTTONS["__ProInstall_Button_Click"][0]["text"], protokoll=protocol)
+
+
+def right_arduino_version_text() -> str:  # v1.110
+    """Zeile im Reiter des rechten Arduino: die bei der offenen Verbindung abgefragte Firmware-Version"""
+    from headless import headless_right_arduino as RA
+    found = RA.current(getattr(PG, "global_controller", None))
+    if found is None:
+        value = tr("unbekannt, dazu die LichtMaschine verbinden")
+    elif found.state == RA.VERSION:
+        value = found.text + (" (" + tr(RA.MODE_NAMES[found.mode]) + ")" if found.mode else "")
+    elif found.state == RA.LED_OLD:
+        value = tr("noch nicht abfragbar, dazu bitte das Programm der LichtMaschine neu übertragen")
+    else:
+        value = tr("keine Antwort")
+    return tr("Firmware-Version des rechten Arduino: {version}", version=value)
+
+
+def button_release_select(protocol):  # v1.111
+    """Auswahl im Reiter des rechten Arduino, ob der DCC Arduino 'Taste losgelassen' selbst erzeugt; bei Selectrix und LNet unsichtbar. Gilt sofort."""
+    from nicegui import ui
+    from headless import headless_right_arduino as RA
+    import proggen.M28_Diverse as M28
+
+    def changed(e):
+        M28.Set_Button_Release_Option(e.value)
+        recheck = getattr(getattr(PG, "global_controller", None), "recheck_right_arduino", None)
+        if recheck is not None:
+            recheck()                                              # nach dem Schließen mit dem installierten Programm vergleichen
+
+    with ui.column().classes("gap-0") as box:
+        ui.select({value: tr(RA.MODE_NAMES[mode]) for value, mode in RA.RELEASE_MODES.items()}, value=M28.Get_Button_Release_Option() or M28.BUTTON_RELEASE_DEFAULT,
+                  label=tr("Taste losgelassen selbst erzeugen"), on_change=changed).props("outlined dense").classes("w-64")
+        ui.label(tr("Tastfunktionen brauchen zwei Meldungen: „Taste gedrückt“ und „Taste losgelassen“. Manche Zentralen (zum Beispiel die Lenz LZV100) senden das Loslassen nicht, dann bleibt die Funktion gedrückt. Der DCC Arduino kann es deshalb selbst erzeugen, kurz nach dem letzten Befehl der Zentrale. Aus: nie. Immer: bei jedem Tastendruck. Automatisch: Er beobachtet, ob die Zentrale das Loslassen sendet (bleibt es 30 Sekunden nach dem ersten Tastendruck aus, erzeugt er es), merkt sich das Ergebnis und prüft es nach jedem Einschalten erneut. Nach einer Änderung das DCC Programm und das Programm der LichtMaschine neu übertragen.")).classes("text-caption text-grey-8")
+    box.set_visibility(str(protocol) == "DCC")
+    return box
 
 
 def tab_buttons(handlers: list[str]) -> list[dict]:
@@ -492,6 +515,9 @@ async def _options_async(spec: dict, st: dict):
                         OLED_TYP_DEFAULT = 2  # v1.73: wie in ESP32Extensions.h (#define OLED_TYP 2 = 0,96" an der ESP32-Hauptplatine)
                         start_typ = esp_settings.get("oled_typ", OLED_TYP_DEFAULT) if esp_settings.get("oled_typ", OLED_TYP_DEFAULT) in oled_types else OLED_TYP_DEFAULT  # v1.72  # v1.73
                         oled_typ = ui.select(oled_types, value=start_typ, label=tr("Displaytyp")).props("outlined dense" if compact else "").classes("w-56" if compact else "w-64")  # v1.72
+                        usb_cb = ui.checkbox(tr("ESP32 mit CH340 oder FTDI bei der Suche erkennen"), value=esp_settings.get("usb_serial") is True).props("dense").classes("q-py-xs")  # v1.109
+                        usb_cb.tooltip(tr("Mit Haken sucht das Programm eine ESP32-Platine auch an Anschlüssen mit CH340, CH341, FTDI oder CH9102. Derselbe USB-Chip sitzt auch auf Arduino Nano, deshalb wird bei Bedarf der Chip geprüft (das Gerät startet dabei neu). Wird im Blatt gespeichert. Vorgabe: aus."))  # v1.109
+                        usb_cb.on_value_change(lambda e: vals.__setitem__("esp32_options", {**vals["esp32_options"], "usb_serial": bool(e.value)}))  # v1.109
                         # ldr/store (Lichtsensor, Zustaende speichern) stehen jetzt auf der Hauptseite (Einstellungen)  # v1.52
                     with ui.column().classes("items-center gap-0" if compact else "items-center gap-1"):  # v1.30  # v1.59
                         if not compact:  # v1.59: auf der Hauptseite steht die Ueberschrift als Tooltip
@@ -615,11 +641,12 @@ async def _options_async(spec: dict, st: dict):
                 else:  # v1.06
                     nano = vals["L"] in nano_values  # v1.64
                 proto = vals.get("protocol") or dcc["proto"]  # v1.64: Reiter heisst wie das Protokoll (DCC/LNet Arduino), bei CAN gibt es ihn nicht
+                if "release" in dcc:  # v1.111
+                    dcc["release"].set_visibility(proto == "DCC")  # v1.111
                 set_tab_visible(tab, nano and proto != "CAN" and dcc.get("proto_ok", True))  # v1.64  # v1.86: Lichtmaschine ohne Protokoll (Mini): kein DCC/Selectrix/LNet Arduino
                 if proto != "CAN" and tab.props.get("label") != proto + " Arduino":  # v1.64
                     tab.props["label"] = proto + " Arduino"  # v1.64
                     tab.update()  # v1.64
-                    dcc["hint"].set_text(M08.Right_Arduino_Cable_Text(proto))  # v1.107
                     dcc["button"].set_text(install_text(proto))  # v1.107: der Knopf heisst wie der Reiter
 
             boards = []                                                # (Seite der Spezifikation, Radiogruppen) fuer refresh_boards  # v1.08
@@ -693,8 +720,6 @@ async def _options_async(spec: dict, st: dict):
                     wifi_cb, wlan["may_leave"] = settings_panel()  # v1.108  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
                     if wifi_cb is not None:  # v1.66
                         wifi_cb.on_value_change(lambda e: wifi_state["apply"] and wifi_state["apply"](bool(e.value)))  # v1.66
-                    if ota_upload_handler is not None:  # v1.40
-                        ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.40
                 for t, tab in zip(spec["tabs"], tab_objs):
                     with ui.tab_panel(tab).classes("mll-hw-panel" if t["kind"] == "arduino" and t["side"] == "left" and has_summary else ""):  # v1.59
                         if t["kind"] == "arduino" and t["side"] == "left" and spec["pages"]["left"].get("summary"):  # v1.49: nur Anzeige, die Auswahl steht im Dialog des Knopfes Suchen
@@ -748,9 +773,9 @@ async def _options_async(spec: dict, st: dict):
                                     ui.image(sm["image"]).props("fit=contain").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84: feste Flaeche, Bild eingepasst
                                 else:  # v1.84: kein passendes Bild: leere Flaeche gleicher Groesse (wie die Kacheln der Startseite)
                                     ui.element("div").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84
-                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.107 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
-                            dcc["hint"] = ui.label(t["hint"])  # vor der Geräteerkennung: das USB-Kabel muss am rechten Arduino stecken
-                            ui.image("/mll_images/DCC_Image.png").props("fit=contain").classes("w-64").style("height: 11.25rem")  # v1.107: wo das Kabel hingehört
+                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.110 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
+                            ui.label(t["version"]).classes("text-grey-8")  # v1.110: das Bild zum Kabel zeigt erst der Dialog nach dem Knopf
+                            dcc["release"] = button_release_select(vals.get("protocol") or M25.Page_ID)  # v1.111
                             for b in t["buttons"]:
                                 dcc["button"] = button_row(b, compact=True)
                         elif t["kind"] == "arduino":
@@ -780,6 +805,8 @@ async def _options_async(spec: dict, st: dict):
                         else:
                             for b in t["buttons"]:
                                 button_row(b)
+                            if t.get("ota_upload") and ota_upload_handler is not None:  # v1.113
+                                ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.113
                             for text in t.get("texts", []):
                                 ui.label(text).classes("text-grey-8").style("white-space: pre-line")
             with ui.row().classes("justify-end w-full"):
@@ -816,12 +843,16 @@ class CUserForm_Options:
     def __Close_Button_Click(self):
         self.Hide()
         board=self.radiobutton_to_board()
-        self.Change_Board(True, board)
+        # self.Change_Board(True, board)  # v1.115 (entfallen)
+        if board != "dummy":  # nichts gewählt: Board des Blattes nicht überschreiben  # v1.115
+            self.Change_Board(True, board)  # v1.115
 
     def __Detect_LED_Port_Button_Click(self):
         self.Hide()
         board=self.radiobutton_to_board()
-        self.Change_Board(True, board)
+        # self.Change_Board(True, board)  # v1.115 (entfallen)
+        if board != "dummy":  # v1.115
+            self.Change_Board(True, board)  # v1.115
         M07.Detect_Com_Port_and_Save_Result(False)
         self.Show()
 
@@ -834,8 +865,10 @@ class CUserForm_Options:
         if P01.MsgBox(M09.Get_Language_Str("Öffnet das MobaLedLib Forum 'https://forum.MobaLedLib.de'." + vbCr + "Dort findet man Hilfe. Man kann Fragen stellen, wenn man im Forum angemeldet ist."), vbOKCancel, M09.Get_Language_Str("Hilfe im Forum")) == vbOK:
             P01.Shell("Explorer ""https://forum.MobaLedLib.de""")
 
-    def __ProInstall_Button_Click(self):  # v1.107 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
-        if M08.Compile_and_Upload_Prog_to_Right_Arduino():
+    def __ProInstall_Button_Click(self):  # v1.110 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
+        port = self._web_connected_port()  # v1.110: die Geräteauswahl trennt die Verbindung
+        if M08.Connect_and_Upload_Prog_to_Right_Arduino():  # v1.110: erst jetzt der Hinweis mit Bild, wo das Kabel hingehört
+            self._web_recheck_right_arduino(port)  # v1.110
             M08.Display_Connect_to_Left_Arduino()  # das USB-Kabel wieder an den linken Arduino stecken
 
     def __Autodetect_Typ_L_CheckBox_Click(self):
@@ -1211,7 +1244,7 @@ class CUserForm_Options:
                 # Wie im Excel-Programm (UpdateDCCSubPage): Der Reiter DCC Arduino gehoert nur zu einem Nano; bei Pico und ESP32 ist er ausgeblendet
                 # (und erscheint wieder, wenn man oben ein Nano-Board waehlt: nano_values, siehe _options_async)
                 tabs.append({"name": M25.Page_ID + " Arduino", "kind": "arduino", "side": "right",
-                             "hint": M08.Right_Arduino_Cable_Text(M25.Page_ID),  # v1.107
+                             "version": right_arduino_version_text(),  # v1.110
                              "buttons": [dict(b, text=install_text(M25.Page_ID)) for b in tab_buttons(["__ProInstall_Button_Click"])],  # v1.06  # v1.107: nur der Knopf DCC Programm installieren
                              "nano_only": True, "nano": M02a.Get_BoardTyp() == M02.HT_AM328,  # v1.64: Nano und Protokoll getrennt, der Dialog rechnet die Sichtbarkeit
                              "protocol_ok": self._web_has_protocol(),  # v1.86: ohne Protokoll (Mini) kein DCC/Selectrix/LNet Arduino
@@ -1251,6 +1284,7 @@ class CUserForm_Options:
                       "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
             tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
                 ["__FastBootloader_Button_Click"]),  # v1.07
+                "ota_upload": True,  # v1.113
                 "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
         if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren
@@ -1347,6 +1381,7 @@ class CUserForm_Options:
             P01.CellDict[M02.SH_VARS_ROW, M02.PAGE_ID_COL] = new_pid  # v1.49
             M25.Page_ID = new_pid  # v1.49
             logger.info("Optionen: Protokoll des Blattes auf %s gestellt", new_pid)  # v1.49
+            self._web_recheck_right_arduino()  # v1.110
             return  # v1.68
         ws = P01.ActiveSheet  # v1.68
         info = PS.analyze(ws, old_pid)  # v1.68
@@ -1357,10 +1392,25 @@ class CUserForm_Options:
                 return  # v1.68
         try:  # v1.68
             PS.convert(ws, new_pid)  # v1.68
+            self._web_recheck_right_arduino()  # v1.110
         except Exception as ex:                                    # noqa: BLE001  # v1.68
             logger.exception("Optionen: Protokoll konnte nicht umgestellt werden")  # v1.68
             vals["protocol"] = old_pid  # v1.68
             P01.MsgBox(tr("Das Protokoll konnte nicht umgestellt werden: {ex}", ex=ex), vbCritical, tr("Protokoll umstellen"))  # v1.68
+
+    def _web_connected_port(self):  # v1.110: Anschluss der offenen USB-Verbindung zur LichtMaschine, sonst None
+        ctrl = getattr(PG, "global_controller", None)
+        if ctrl is None or not ctrl.is_connection_open() or getattr(ctrl, "ARDUINO_IP", False):
+            return None
+        return ctrl.ARDUINO_current_portname
+
+    def _web_recheck_right_arduino(self, reconnect=None):  # v1.110
+        """Der rechte Arduino braucht jetzt vielleicht ein anderes Programm: die Hauptseite prüft ihn, sobald die Optionen geschlossen sind."""
+        try:
+            import mlpyproggen.Prog_Generator as PG
+            PG.global_controller.recheck_right_arduino(reconnect)
+        except Exception:                                  # noqa: BLE001
+            logger.debug("Prüfung des rechten Arduino nicht veranlasst", exc_info=True)
 
     def _web_disconnect(self):  # v1.100: eine bestehende Verbindung des Programms trennen (Anschluss wird frei)
         try:  # v1.100
@@ -1647,7 +1697,7 @@ class CUserForm_Options:
             return  # v1.09
         serial_port = None  # v1.47 (Issue 58): nicht der Anschluss des Blatts (dort haengt die Lichtmaschine), sondern ein eigener, immer erfragter Pico-Anschluss
         if not HP.find_boot_drives():  # v1.47: ein Pico im Bootmodus (Laufwerk RPI-RP2) braucht keinen Anschluss
-            # Die Geraeteauswahl der Lichtmaschine mit anderen Regeln (v1.76): nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete sind waehlbar; das Blatt bleibt unveraendert
+            # Die Geraeteauswahl der Lichtmaschine mit anderen Regeln (v1.76): nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete sind wählbar; das Blatt bleibt unveraendert
             import mlpyproggen.Prog_Generator as PG_  # v1.47
             import proggen.F00_mainbuttons as F00_  # v1.76
             ctrl_ = PG_.global_controller  # v1.47
@@ -1668,7 +1718,8 @@ class CUserForm_Options:
                 except Exception:                              # noqa: BLE001  # v1.47
                     logger.debug("Trennen vor der Firmware nicht moeglich", exc_info=True)  # v1.47
         try:  # v1.09
-            HP.flash_uf2(path, serial_port=serial_port, log=lambda text: logger.info("%s", text))  # v1.47
+            with wd.busy_window(tr("Die Firmware wird auf den Pico geschrieben. Bitte warten und den Pico nicht abziehen ..."), title):  # v1.114
+                HP.flash_uf2(path, serial_port=serial_port, log=lambda text: logger.info("%s", text))  # v1.47  # v1.114
         except RuntimeError as ex:  # v1.09
             P01.MsgBox(tr(str(ex)), vbCritical, title)  # v1.09
             return  # v1.09

@@ -1,12 +1,14 @@
-# Datei-Version: 1.19 (2026-12-24) - web_graph.py
+# Datei-Version: 1.21 (2026-12-30) - web_graph.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_graph.py
 # Path:           _web/web_graph.py
-# Version:        1.19
-# Last Update:    2026-12-24
+# Version:        1.21
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-30  Issue 533 (4.10): Der Browser errät den Typ des Hintergrundbilds nicht. Zeilen mit '# v1.21'
+#   1.20  2026-12-28  Issue 434: Hintergrundbild mit Obergrenze lesen. Zeilen mit '# v1.20'
 #   1.00  2026-10-28  Neu: Grafische Ansicht, Stufe 1 (Texte, Ansichten, Behaelter der Seite)
 #   1.01  2026-10-28  Einzel-LEDs im Text, Untertitel der Kette (Makros und LEDs), Klick und Doppelklick ueber das globale Ereignis mll_graph (emitEvent) statt js_handler
 #   1.02  2026-10-28  Makrobaum links (Suche, Ereignis mll_graph_tree), Behaelter in einer Zeile mit dem Baum
@@ -97,9 +99,13 @@ def install_routes(app) -> None:  # v1.07
     async def _upload(request: Request):  # v1.11
         """Das Bild kommt verkleinert aus dem Browser (kein Pillow auf dem Server): hier nur pruefen (Bildkopf, Groesse) und unter einem Token ablegen"""  # v1.11
         import uuid  # v1.11
-        from _web import web_i18n  # v1.11
+        # from _web import web_i18n  # v1.11  # v1.20 (entfallen)
+        from _web import web_body, web_i18n  # v1.20
         from headless import headless_graph_layout  # v1.11
-        raw = await request.body()  # v1.11
+        # raw = await request.body()  # v1.11  # v1.20 (entfallen)
+        raw = await web_body.read_limited(request, headless_graph_layout.MAX_UPLOAD_BYTES)  # v1.20
+        if raw is None:  # v1.20
+            return JSONResponse({"ok": False, "error": web_i18n.tr("Das Bild ist zu groß (mehr als 15 MB).")})  # v1.20
         try:  # v1.11
             image = headless_graph_layout.process_image(raw)  # v1.11
         except ValueError as exc:  # v1.11
@@ -115,7 +121,8 @@ def install_routes(app) -> None:  # v1.07
         raw, mime = _IMAGES.get(token, (None, None))  # v1.07
         if raw is None:  # v1.07
             return Response(status_code=404)  # v1.07
-        return Response(content=raw, media_type=mime, headers={"Cache-Control": "private, max-age=86400"})  # v1.07
+        # return Response(content=raw, media_type=mime, headers={"Cache-Control": "private, max-age=86400"})  # v1.07  # v1.21 (entfallen)
+        return Response(content=raw, media_type=mime, headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"})  # v1.07  # v1.21
 
 
 def load_js() -> str:

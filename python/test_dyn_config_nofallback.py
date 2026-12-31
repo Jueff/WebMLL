@@ -46,7 +46,6 @@ def load_m42(info, send_error=None, open_error=None, info_error=None):  # v1.01
     env = dict(DC=backend, _state=state, log=MagicMock(), _status=MagicMock(), time=MagicMock(), _restore_title=MagicMock(),
                _t=lambda text, **kw: text.format(**kw), _progress=lambda: MagicMock(), _out=MagicMock())
     env["NOT_SUPPORTED_MSG"] = "Firmware ohne schnelle Konfiguration"  # v1.01
-    env["_LAST_SENT"] = {}  # v1.02
     env["_send_config"] = lambda link, blob, host="", password="": backend.send_blob(link, blob)
     exec(compile(ast.Module(body=body, type_ignores=[]), str(source), "exec"), env)
     return env, backend

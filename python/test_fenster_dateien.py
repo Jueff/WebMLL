@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-27) - test_fenster_dateien.py
+# Datei-Version: 1.03 (2026-12-29) - test_fenster_dateien.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fenster_dateien.py
 # Path:           test_fenster_dateien.py
-# Version:        1.02
-# Last Update:    2026-12-27
-# Author:         Harold Linke
+# Version:        1.03
+# Last Update:    2026-12-29
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-29  Der Syntaxbaum entsteht nur für Dateien, die proggen oder pattgen nennen (schneller). Zeilen mit '# v1.03'
 #   1.02  2026-12-27  Issue 332: Test zum WLAN-Pico entfernt
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): Hardware Optionen, Wartung und Firmware installieren im Anfänger Modus; Meldefenster des WLAN-Pico
 #   1.00  2026-12-24  Neu: je Fenster eine Datei in _web/forms/ (Version 6.65, Issue 241, Schritt C)
@@ -35,10 +36,15 @@ def python_files():
                 yield os.path.join(folder, name)
 
 
-def imported_modules(path):
+# def imported_modules(path):  # v1.03 (entfallen)
+def imported_modules(path, needed=()):  # v1.03
     """Alle importierten Module einer Datei, auch die aus Funktionen (paket.modul und bei 'from paket import modul' paket.modul)"""
     with open(path, encoding="utf-8", errors="replace") as handle:
-        tree = ast.parse(handle.read())
+        # tree = ast.parse(handle.read())  # v1.03 (entfallen)
+        source = handle.read()  # v1.03
+    if needed and not any(word in source for word in needed):  # der Import müsste den Namen enthalten: Syntaxbaum nicht nötig  # v1.03
+        return  # v1.03
+    tree = ast.parse(source)  # v1.03
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             yield from (alias.name for alias in node.names)
@@ -51,7 +57,8 @@ class ImportTests(unittest.TestCase):
     def test_no_import_of_removed_forms(self):
         """Jedes importierte Modul aus proggen, pattgen und _web gibt es (die alten Formulare sind gelöscht)"""
         for path in python_files():
-            for name in imported_modules(path):
+            # for name in imported_modules(path):  # v1.03 (entfallen)
+            for name in imported_modules(path, ("proggen", "pattgen")):  # v1.03
                 parts = name.split(".")
                 if len(parts) != 2 or parts[0] not in ("proggen", "pattgen"):
                     continue

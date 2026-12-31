@@ -147,7 +147,8 @@ void MobaLedLib_C::Proc_Counter()
                              dp->Last_t = t4w; // Reset timeout
                              break;
          case INP_ON:        // Button hold
-                             if ((ModeL & CF_RESET_LONG) && t4w - dp->Last_t >= 1500/16)
+                             // if ((ModeL & CF_RESET_LONG) && t4w - dp->Last_t >= 1500/16)  // v7.17 (entfallen)
+                             if ((ModeL & CF_RESET_LONG) && (uint16_t)(t4w - dp->Last_t) >= 1500/16)  // v7.17
                                 dp->Counter = 0;
                              break;
          }
@@ -167,7 +168,8 @@ void MobaLedLib_C::Proc_Counter()
 
        // Check Timeout
        uint16_t Timeout = pgm_read_word_near(cp+P_COUNT_TIMEOUT_L);
-       if (Timeout && dp->Counter != 0 && t4w - dp->Last_t >= Timeout) dp->Counter = 0;
+       // if (Timeout && dp->Counter != 0 && t4w - dp->Last_t >= Timeout) dp->Counter = 0;  // v7.17 (entfallen)
+       if (Timeout && dp->Counter != 0 && (uint16_t)(t4w - dp->Last_t) >= Timeout) dp->Counter = 0;  // v7.17
        }
 
   if (OldCounter != dp->Counter)

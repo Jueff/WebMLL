@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Einführung ======
-//Seitenstand 1.11 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.12 (2026-12-30), gilt für Version 7.18//
 
 ===== Was ist MobaLedLib Studio? =====
 
@@ -40,6 +40,7 @@ Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt ei
 
   - [[anleitungen:mobaledlibstudio:installation|Installation]]: Such dir die Seite für dein System aus.
   - [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]]: Eine LED zum Leuchten bringen.
+  - [[anleitungen:mobaledlibstudio:app_einrichten|Als App einrichten]]: Eigenes Fenster und Symbol, Start beim Anmelden.
   - [[anleitungen:mobaledlibstudio:programmgenerator|Der Programmgenerator]]: So bedienst du die Tabelle.
   - [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]]: Warum fehlen manche Reiter und Makros?
   - [[anleitungen:mobaledlibstudio:patterngenerator|Der Timeline Editor]]: Eigene Lichtmuster entwerfen und mit **Test Pattern** ansehen.

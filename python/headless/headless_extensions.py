@@ -1,12 +1,14 @@
-# Datei-Version: 1.05 (2026-12-12) - headless_extensions.py
+# Datei-Version: 1.07 (2026-12-30) - headless_extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_extensions.py
 # Path:           headless/headless_extensions.py
-# Version:        1.05
-# Last Update:    2026-12-12
+# Version:        1.07
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-30  Issue 524: Namen eigener Erweiterungen werden auch beim Lesen der Datei geprüft, gelöscht wird nur im eigenen Ordner. Zeilen mit '# v1.07'
+#   1.06  2026-12-28  Issues 436 und 438: Grenze für den entpackten Inhalt der ZIP, die alte Fassung bleibt bis die neue an ihrem Platz ist. Zeilen mit '# v1.06'
 #   1.00  2026-11-18  Neu: Liste der bekannten MobaLedLib Extensions (extensions_known.json), Haken aktiv/inaktiv (extensions.json im Datenordner),
 #                     Laden einer Extension von GitHub in den Cache (Datenordner/extensions/<Id>)
 #   1.02  2026-11-18  Eigene Extensions (Eingabe: Name, Name@=Version, Name=Adresse oder nur Adresse; parse_spec, add_custom, remove_custom, all_entries), Hinweis-Merker, find_disabled_used (Rueckfrage beim Oeffnen einer Datei)
@@ -34,6 +36,7 @@ import urllib.request
 import zipfile
 
 import userdata
+from _web.web_i18n import tr  # v1.06
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,8 @@ NO_PROPS_MSG = ("Das ist keine MobaLedLib-Erweiterung (die Datei MobaLedLib.prop
                 "Normale Arduino-Bibliotheken werden hier nicht hinzugefügt: den Ordner der Bibliothek in den Ordner python/lib des Programms kopieren, "  # v1.04
                 "PlatformIO findet sie dort beim nächsten Kompilieren.")  # v1.04
 MAX_BYTES = 30 * 1048576
+MAX_UNPACKED_BYTES = 200 * 1048576  # v1.06
+MAX_FILES = 5000  # v1.06
 
 
 class ExtensionError(Exception):
@@ -86,11 +91,16 @@ def _load_flags() -> dict:
     return {str(k): bool(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
 
+def _valid_folder(name) -> bool:  # v1.07
+    return isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", name) is not None and name.strip(".") != ""  # v1.07
 def custom() -> list:  # v1.02
     """Eigene Extensions als Eintraege wie known(): id = Ordnername, group = custom"""
     out = []
     for c in _read().get("custom", []):
         try:
+            if not _valid_folder(c["folder"]):  # v1.07
+                logger.warning("Erweiterung mit ungueltigem Namen uebergangen: %r", c["folder"])  # v1.07
+                continue  # v1.07
             out.append({"id": c["folder"], "name": c.get("label") or c["folder"], "url": c.get("url", ""), "ref": c.get("ref", ""), "kind": c.get("kind", "url"),
                         "spec": c.get("spec", ""), "version": c.get("version", ""), "group": "custom", "bundled": False,
                         "description": "Id: " + str(c.get("props_id", "")), "hardware": "", "props_id": c.get("props_id", "")})
@@ -212,9 +222,26 @@ def _store(e: dict, src: str) -> str:  # v1.02
         raise ExtensionError(NO_PROPS_MSG)  # v1.04
     dest = os.path.join(cache_dir(), e["id"])
     os.makedirs(cache_dir(), exist_ok=True)
-    if os.path.isdir(dest):
-        shutil.rmtree(dest, ignore_errors=True)
-    shutil.move(found, dest)
+    # if os.path.isdir(dest):  # v1.06 (entfallen)
+        # shutil.rmtree(dest, ignore_errors=True)  # v1.06 (entfallen)
+    # shutil.move(found, dest)  # v1.06 (entfallen)
+    fresh, old = dest + ".neu", dest + ".alt"  # v1.06
+    for rest in (fresh, old):  # Reste eines abgebrochenen Versuchs  # v1.06
+        shutil.rmtree(rest, ignore_errors=True)  # v1.06
+    try:  # v1.06
+        shutil.move(found, fresh)  # v1.06
+        if os.path.isdir(dest):  # v1.06
+            os.rename(dest, old)  # v1.06
+        try:  # v1.06
+            os.rename(fresh, dest)  # v1.06
+        except OSError:  # v1.06
+            if os.path.isdir(old):  # v1.06
+                os.rename(old, dest)  # v1.06
+            raise  # v1.06
+    except OSError as ex:  # v1.06
+        shutil.rmtree(fresh, ignore_errors=True)  # v1.06
+        raise ExtensionError(str(ex)) from ex  # v1.06
+    shutil.rmtree(old, ignore_errors=True)  # v1.06
     return dest
 
 
@@ -262,7 +289,8 @@ def download(e: dict, progress=None, timeout: float = 30.0) -> str:
                         break
                     done += len(chunk)
                     if done > MAX_BYTES:
-                        raise ExtensionError("Die Datei ist ungewoehnlich gross: Abbruch.")
+                        # raise ExtensionError("Die Datei ist ungewoehnlich gross: Abbruch.")  # v1.06 (entfallen)
+                        raise ExtensionError(tr("Die Datei ist ungewöhnlich groß: Abbruch."))  # v1.06
                     out.write(chunk)
                     if progress:
                         progress(done, total)
@@ -273,6 +301,9 @@ def download(e: dict, progress=None, timeout: float = 30.0) -> str:
         if not zipfile.is_zipfile(zpath):
             raise ExtensionError("Die geladene Datei ist kein ZIP.")
         with zipfile.ZipFile(zpath) as zf:
+            infos = zf.infolist()  # v1.06
+            if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_UNPACKED_BYTES:  # v1.06
+                raise ExtensionError(tr("Das ZIP enthält ungewöhnlich viele oder zu große Dateien: Abbruch."))  # v1.06
             for name in zf.namelist():
                 target = os.path.normpath(os.path.join(src, name))
                 if os.path.commonpath([src, target]) != src:
@@ -385,7 +416,9 @@ def remove_custom(ext_id: str) -> None:
     flags.pop(ext_id, None)
     data["enabled"] = flags
     _write(data)
-    shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)
+    # shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)  # v1.07 (entfallen)
+    if _valid_folder(ext_id):  # v1.07
+        shutil.rmtree(os.path.join(cache_dir(), ext_id), ignore_errors=True)  # v1.07
 
 
 def type_names(e: dict) -> list:

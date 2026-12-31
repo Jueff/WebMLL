@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.14 (2026-12-24) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# Datei-Version: 1.15 (2026-12-30) - install_linux.sh, gilt für Version 7.26
+# 1.15: Issue 538: Arch und Manjaro: Gruppe uucp statt dialout fuer die seriellen Anschluesse, Hinweis, wenn es keine der beiden gibt
 # 1.14: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 # 1.13: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung mit Hinweis auf deadsnakes oder pyenv; die Installation laeuft weiter
 # 1.12: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
@@ -132,15 +133,19 @@ if [ "${MLL_SKIP_PIP:-0}" != "1" ]; then
   fi
 fi
 
-# --- 4. USB-Anschluss: Gruppe dialout
+# --- 4. USB-Anschluss: Gruppe dialout (Debian, Ubuntu, Fedora) oder uucp (Arch, Manjaro)
+SERIAL_GROUP=""
+for g in dialout uucp; do
+  if getent group "$g" >/dev/null 2>&1; then SERIAL_GROUP="$g"; break; fi
+done
 echo "[3/5] Zugriff auf die seriellen Anschluesse (Arduino, Pico)"
-if [ "$DIALOUT" = "1" ] && ! id -nG "$USER" 2>/dev/null | tr ' ' '\n' | grep -qx dialout; then
-  if getent group dialout >/dev/null 2>&1; then
-    echo "Benutzer $USER wird in die Gruppe dialout aufgenommen (sudo-Passwort)."
-    $SUDO usermod -aG dialout "$USER" && echo "-> Bitte einmal ab- und wieder anmelden, damit es wirkt."
-  fi
+if [ "$DIALOUT" = "1" ] && [ -z "$SERIAL_GROUP" ]; then
+  echo "HINWEIS: weder die Gruppe dialout noch uucp gefunden. Meldet das Programm fehlende Rechte am Anschluss, bitte die Gruppe von /dev/ttyUSB0 pruefen (ls -l)."
+elif [ "$DIALOUT" = "1" ] && ! id -nG "$USER" 2>/dev/null | tr ' ' '\n' | grep -qx "$SERIAL_GROUP"; then
+  echo "Benutzer $USER wird in die Gruppe $SERIAL_GROUP aufgenommen (sudo-Passwort)."
+  $SUDO usermod -aG "$SERIAL_GROUP" "$USER" && echo "-> Bitte einmal ab- und wieder anmelden, damit es wirkt."
 else
-  echo "Gruppe dialout: in Ordnung (oder uebersprungen)."
+  echo "Gruppe ${SERIAL_GROUP:-dialout}: in Ordnung (oder uebersprungen)."
 fi
 
 # --- 5. ARDUINO IDE und Bibliotheken (optional)

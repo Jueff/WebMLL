@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - M23_Add_Move_Del_Row.py
+# Datei-Version: 1.01 (2026-12-28) - M23_Add_Move_Del_Row.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M23_Add_Move_Del_Row.py
 # Path:           proggen/M23_Add_Move_Del_Row.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 460: nicht benutzte Funktionen gelöscht (Zeilen löscht die Oberfläche in _web/main/editing.py). Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -85,11 +86,6 @@ from vb2py.vbdebug import *
 
 
 __Move_Info_Shown = Boolean()
-__Del_Row_Msg_Shown = Boolean()
-
-def Used_Rows_All_Borderlines():
-    #-------------------------------------
-    M30.All_Borderlines(P01.Range(P01.Cells(M02.FirstDat_Row, M02.Enable_Col), P01.Cells(M30.LastUsedRow, M30.LastColumnDatSheet())))
 
 def Proc_Insert_Line_Above(c):
     OldUpdating = Boolean()
@@ -111,27 +107,6 @@ def Proc_Insert_Line():
     #----------------------------
     Proc_Insert_Line_Above(P01.ActiveCell())
 
-def Proc_Del_Row():
-    OldUpdating = Boolean()
-
-    OldEvents = Boolean()
-    #------------------------
-    if not __Del_Row_Msg_Shown:
-        if P01.MsgBox(M09.Get_Language_Str('Mit dem \'Lösche Zeilen\' Knopf können eine oder mehrere Zeilen gelöscht werden.' + vbCr + vbCr + 'Die zu löschenden Zeilen markiert man mit der Maus oder Tastatur und der Großschreibetaste und betätigt den \'Löschen\' Knopf. ' + vbCr + vbCr + 'Tipp:' + vbCr + 'Mit einem Klick auf den Haken an Anfang der Zeile können diese deaktiviert werden ohne sie gleich zu löschen.' + vbCr + 'Alternativ können Zeilen über den \'Aus- und Einblenden\' Knopf versteckt werden. Unsichtbare Zeilen werden nicht in die Arduino Konfiguration übernommen.' + vbCr + vbCr + 'Soll die Zeile tatsächlich gelöscht werden?'), vbYesNo + vbQuestion, M09.Get_Language_Str('Zeile löschen?')) == vbNo:
-            return
-    __Del_Row_Msg_Shown = True
-    OldUpdating = P01.Application.ScreenUpdating
-    P01.Application.ScreenUpdating = False
-    OldEvents = P01.Application.EnableEvents
-    P01.Application.EnableEvents = False
-    if P01.ActiveCell().Row >= M02.FirstDat_Row:
-        P01.Selection.EntireRow.Delete(Shift=xlUp)
-        M20.Update_Start_LedNr()
-        M30.All_Borderlines(P01.Range(P01.Cells(M02.FirstDat_Row, M02.Enable_Col), P01.Cells(M30.LastUsedRow + M02.SPARE_ROWS, M30.LastColumnDatSheet())))
-        M20.Format_Cells_to_Row(M30.LastUsedRow)
-    P01.Application.ScreenUpdating = OldUpdating
-    P01.Application.EnableEvents = OldEvents
-
 def Proc_Move_Row():
     global __Move_Info_Shown
 
@@ -147,40 +122,6 @@ def Proc_Move_Row():
         return
     ActSh.do_moveRows()
     M20.Update_Start_LedNr()
-    
-    """
-    selectedrows = P01.Selection.EntireRow()
-    
-    if selectedrows[0] >= M02.FirstDat_Row:
-        # VB2PY (UntranslatedCode) On Error GoTo EnabButtons
-        P01.ActiveSheet.EnableDisableAllButtons(False)
-        src = P01.Selection.EntireRow() #*HL
-        #*HLsrc.Select()
-        P01.Application.StatusBar = M09.Get_Language_Str('Zeilen verschieben: Bitte Zielposition mit der Maus oder der Tastatur wählen')
-        P01.updateWindow()
-        
-        DestRow = M24.Select_Move_Dest_by_Mouse(M02.Enable_Col, M30.LastColumnDatSheet())
-        #DestRow = P01.ActiveSheet.getSelectedRow()
-        if DestRow > 0:
-            OldUpdating = P01.Application.ScreenUpdating
-            P01.Application.ScreenUpdating = False
-            OldEvents = P01.Application.EnableEvents
-            P01.Application.EnableEvents = False
-            if DestRow != src[0]: #*HL .Row:
-                #*HL src.EntireRow.Cut()
-                #*HL P01.Rows(DestRow + ':' + DestRow + src.Rows.Count).Insert(Shift=xlDown)
-                #*HL P01.Rows(DestRow + ':' + DestRow + src.Rows.Count - 1).Select()
-                P01.ActiveSheet.moveRows(src,DestRow)
-                M20.Update_Start_LedNr()
-            #Used_Rows_All_Borderlines()
-            #Format_Cells_to_Row LastUsedRow
-            M20.Format_All_Rows()
-            M20.Update_Sum_Func()
-            P01.Application.ScreenUpdating = OldUpdating
-            P01.Application.EnableEvents = OldEvents
-        P01.Application.StatusBar = ''
-    #P01.Sheets(ActSh).EnableDisableAllButtons(True)
-    """
     
     return
 

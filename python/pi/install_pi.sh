@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.16 (2026-12-24) - install_pi.sh
+# Datei-Version: 1.17 (2026-12-28) - install_pi.sh
+# 1.17: Issue 420: ohne sudo gestartet gingen alle Optionen verloren (--local-only, --password, --port)
 # 1.16: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 # 1.15: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 # 1.14: Pakete mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI)
@@ -33,6 +34,7 @@ WITH_IDE=0
 WITH_LIBS=0
 WITH_PIO=1
 DESKTOP_ICON=auto
+ARGS=("$@")   # die Schleife verbraucht die Argumente, der Neustart mit sudo braucht sie noch (Issue 420)
 while [ $# -gt 0 ]; do
   case "$1" in
     --port) PORT="$2"; shift 2 ;;
@@ -51,7 +53,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ "$(id -u)" -ne 0 ]; then exec sudo -E bash "$0" "$@"; fi
+if [ "$(id -u)" -ne 0 ]; then exec sudo -E bash "$0" ${ARGS[@]+"${ARGS[@]}"}; fi
 SERVICE_USER="${SUDO_USER:-}"
 if [ -z "$SERVICE_USER" ] || [ "$SERVICE_USER" = "root" ]; then
   echo "Bitte als normaler Benutzer mit  sudo bash install_pi.sh  starten (der Dienst laeuft unter diesem Benutzer)."; exit 1

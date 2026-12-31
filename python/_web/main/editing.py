@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - editing.py
+# Datei-Version: 1.02 (2026-12-30) - editing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           editing.py
 # Path:           _web/main/editing.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Issue 532 (3.8): Rückgängig eines Zeilenbefehls nimmt spätere Änderungen ohne eigenen Schritt zuerst einzeln zurück. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.73, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -175,6 +176,19 @@ class Editing:
         del st["undo"][:-UNDO_MAX]  # v6.12
         st["redo"].clear()  # v6.12
 
+    def later_changes(self, ws, snap: dict) -> list:  # v1.02
+        """Zellen, die vom gemerkten Stand abweichen: [((zeile0, spalte0), gemerkter Text, jetziger Text)], ohne die berechneten Spalten"""  # v1.02
+        first = self.first_data_row0()  # v1.02
+        skip = self.page.columns.readonly_columns(ws) - {self.page.columns.enable_column(ws)}  # v1.02
+        text = lambda v: "" if v is None else str(v)  # v1.02
+        result = []  # v1.02
+        for r, (old, now) in enumerate(zip(snap.get("TKSHEET_data") or [], ws.tksheet.data)):  # v1.02
+            for c in range(max(len(old), len(now))):  # v1.02
+                a, b = text(old[c]) if c < len(old) else "", text(now[c]) if c < len(now) else ""  # v1.02
+                if a != b and r >= first and c not in skip:  # v1.02
+                    result.append(((r, c), a, b))  # v1.02
+        return result  # v1.02
+
     def sheet_restore(self, ws, snap: dict) -> None:  # v6.12
         """Blatt auf einen gesicherten Stand setzen (Rueckgaengig/Wiederholen eines Zeilenbefehls). Laeuft im Worker, Ereignisse aus."""  # v6.12
         import proggen.M20_PageEvents_a_Functions as M20
@@ -275,6 +289,18 @@ class Editing:
                 st["redo"].clear()  # v6.12
                 ui.notify(tr("Zeilen wurden eingefügt oder gelöscht - der Verlauf wurde zurückgesetzt."), type="warning")  # v6.12
                 return  # v6.12
+            later = self.later_changes(ws, entry["before"] if redo else entry["after"])  # v1.02
+            if later and later != entry.get("tolerated"):    # zum Beispiel Makro-Dialog, Typ-Auswahl oder Haken Aktiv  # v1.02
+                if redo:                                     # der gemerkte Stand passt nicht mehr  # v1.02
+                    src.clear()  # v1.02
+                    ui.notify(tr("Die Tabelle wurde seitdem geändert, Wiederholen ist nicht mehr möglich."), type="warning")  # v1.02
+                    return  # v1.02
+                src.append(entry)  # v1.02
+                src.append({"label": f"{tr('Änderung')}, {len(later)} " + (tr("Zellen") if len(later) != 1 else tr("Zelle")), "cells": later, "colors": [], "rows": entry["rows"]})  # v1.02
+                await self.op_undo_redo(False)  # v1.02
+                entry["tolerated"] = self.later_changes(ws, entry["after"])    # was sich nicht zurücknehmen ließ, hält den nächsten Schritt nicht auf  # v1.02
+                return  # v1.02
+            entry.pop("tolerated", None)  # v1.02
             try:  # v6.12
                 await self.page.run_in_worker(lambda: self.sheet_restore(ws, entry["after"] if redo else entry["before"]))  # v6.12
             except Exception as ex:                  # noqa: BLE001  # v6.12

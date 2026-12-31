@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-24) - test_upload_output.py
+# Datei-Version: 1.05 (2026-12-29) - test_upload_output.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_upload_output.py
 # Path:           test_upload_output.py
-# Version:        1.04
-# Last Update:    2026-12-24
+# Version:        1.05
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-29  Beim Start des Kompilierens wird das Fenster nie geleert, sondern vor den Prüfschritten (M08 1.90, Begin_Upload_Log)
 #   1.04  2026-12-24  start_ARDUINO_program_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Nur die Aufrufe des Programm Generators (arduino_type=Mode) zählen: M08 1.62 hat einen weiteren Aufruf für eigene Programme ohne Blatt. Zeilen mit '# v1.03'
 #   1.02  2026-11-27  _open_output (M42 1.15) leert das Fenster nicht mehr
@@ -114,9 +115,9 @@ class M42Tests(unittest.TestCase):
         calls = [l for l in source.splitlines() if "start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode" in l and not l.lstrip().startswith("#")]  # v1.03
         self.assertEqual(len(calls), 2)
         for line in calls:
-            self.assertIn('empty_text=(FastReason == "")', line)
+            self.assertIn('empty_text=False', line)
             self.assertNotIn("preface", line)
-        self.assertEqual(len([l for l in source.splitlines() if l.strip().startswith("FastReason = M42.Fallback_Text()")]), 1)
+        self.assertEqual(len([l for l in source.splitlines() if l.strip().startswith("M42.Fallback_Text()")]), 1)
 
 
 class WindowTests(unittest.TestCase):

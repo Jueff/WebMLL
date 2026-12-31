@@ -1,3 +1,14 @@
+# Datei-Version: 1.01 (2026-12-30) - M05_Goto_Gr_Calc_Height.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M05_Goto_Gr_Calc_Height.py
+# Path:           pattgen/M05_Goto_Gr_Calc_Height.py
+# Version:        1.01
+# Last Update:    2026-12-30
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-30  Issue 530: Die Höhe der Goto-Pfeile wird nicht mehr auf 0 oder 1 gerundet. Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import pattgen.M06_Goto_Graph
@@ -65,7 +76,8 @@ def Calc_Height_GotoArrow(GotoArrowTab):
                     GotoList[a].Inside_Cnt = GotoList(a).Inside_Cnt + 1
     for Nr in vbForRange(0, UBound(GotoList)):
         h = ( 1 + GotoList(Nr).Inside_Cnt )  /  ( GotoList(Nr).OutsideCnt + GotoList(Nr).Inside_Cnt + 1 )
-        Res = Res + str(GotoList(Nr).Start) + ',' + str(GotoList(Nr).Ende) + ',' + str(int(h)) + ' '
+        # Res = Res + str(GotoList(Nr).Start) + ',' + str(GotoList(Nr).Ende) + ',' + str(int(h)) + ' '  # v1.01 (entfallen)
+        Res = Res + str(GotoList(Nr).Start) + ',' + str(GotoList(Nr).Ende) + ',' + str(h) + ' '  # v1.01
     _fn_return_value = Left(Res, Len(Res) - 1)
     return _fn_return_value
 

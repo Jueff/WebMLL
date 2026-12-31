@@ -1,5 +1,5 @@
 @echo off
-REM Datei-Version: 1.12 (2026-12-14) - zip_erstellen.bat
+REM Datei-Version: 1.13 (2026-12-30) - zip_erstellen.bat
 REM Erstellt webmobaledlib.zip aus dem Ordner python. Dieses Skript liegt im Ordner NEBEN dem Ordner python
 REM (also im Ordner, der python enthaelt) und wird dort gestartet (Doppelklick). Vorher werden alle
 REM __pycache__-Ordner im Ordner python geloescht. Die ZIP-Datei bekommt denselben Platz wie das Skript;
@@ -18,6 +18,7 @@ REM Seit 1.11: ROOT_IN_ZIP=1 (erstes Release nach 3.93): START_HIER.txt kommt in
 REM Seit 1.12 (Issue 163): nicht im ZIP sind die Bau-Ergebnisse des Simulators und der dynamischen Konfiguration im Ordner Configuration
 REM (Configuration.cpp.d/.o/.elf, LEDConfig.bin, L2VConfig.bin, AddressConfig.bin, dyn\MLL*.bin, dyn\mllcfg.bin, dyn\mllmb.bin, dyn\MLLDynConfig.elf/.o).
 REM Das Programm erzeugt sie bei Bedarf neu (fehlende Dateien fuehren seit M39_Simulator 1.04 nicht zum Absturz). Siehe SKIP_GEN.
+REM Seit 1.13: auch dyn\MLLDynConfig.cpp und dyn\startmeldung.json nicht im ZIP (schreibt das Programm bei jedem schnellen Update neu).
 REM Seit 1.07 baut Python das ZIP (release_tools.py zip), nicht mehr tar oder PowerShell: Dateinamen mit Umlauten (zum Beispiel vorsignal_grün.png) bekommen dabei das
 REM UTF-8-Kennzeichen. Ohne es entpackte der Raspberry Pi diese Dateien mit falschem Namen, und das Programm meldete beim Start fehlende Dateien.
 REM Seit 1.06 nicht im ZIP: der Ordner .pio (PlatformIO legt ihn im Ordner python an, mehrere hundert MB).
@@ -35,7 +36,7 @@ set "ZIP=webmobaledlib.zip"
 set "STAGE=%TEMP%\webmobaledlib_zip_stage"
 set "SKIP_DIRS=__pycache__ venv venv_web .git .idea .vscode .pio"
 set "SKIP_FILES=MobaLedTest_param.json MobaLedTest_config.json web_password.json *.log *.log.* *.autosave.json *.tmp temp_workbook*"
-set "SKIP_GEN=Configuration.cpp.d Configuration.cpp.o Configuration.elf LEDConfig.bin L2VConfig.bin AddressConfig.bin MLL*.bin mllcfg.bin mllmb.bin MLLDynConfig.elf MLLDynConfig.o"
+set "SKIP_GEN=Configuration.cpp.d Configuration.cpp.o Configuration.elf LEDConfig.bin L2VConfig.bin AddressConfig.bin MLL*.bin mllcfg.bin mllmb.bin MLLDynConfig.elf MLLDynConfig.o MLLDynConfig.cpp startmeldung.json"
 set "PY="
 set "ROOT_IN_ZIP=0"
 set "PREV="

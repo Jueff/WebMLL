@@ -1,11 +1,12 @@
-# Datei-Version: 1.08 (2026-12-28) - test_timeline_v37.py
+# Datei-Version: 1.09 (2026-12-30) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.08
-# Last Update: 2026-12-28
+# Version: 1.09
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.09  2026-12-30  Issue 519: Speichern ändert die Kanalzahl nicht, sondern warnt. Zeilen mit '# v1.09'
 #   1.08  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.08'
 #   1.07  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
@@ -299,13 +300,13 @@ class WorkbookTests(unittest.TestCase):  # v1.00
             if old is None:pcd.pop('pcf_objects',None)  # v1.03
             else:pcd['pcf_objects']=old  # v1.03
 
-    def test_export_channel_reconciliation(self):  # v1.03
-        from headless.headless_pattgen import reconcile_pcf_channels  # v1.03
-        lines=['SheetName¯A','Anzahl der Ausgabe Kanäle: ¯18']+['LED_Tab¯LED'+str(i)+'¯1' for i in range(45)]+['LED_Tab¯Nur Bezeichnung','LED_Tab¯','LED_Attr¯14¯i255','SheetName¯B','Anzahl der Ausgabe Kanäle: ¯8','LED_Tab¯LED1¯1']  # v1.03
-        original=list(lines);result=reconcile_pcf_channels(lines)  # v1.03
-        self.assertEqual(result[1],'Anzahl der Ausgabe Kanäle: ¯45');self.assertIn('Anzahl der Ausgabe Kanäle: ¯8',result)  # v1.03
-        self.assertEqual(lines,original);self.assertEqual(sum(a!=b for a,b in zip(lines,result)),1)  # v1.03
-        self.assertEqual(reconcile_pcf_channels(result),result)  # v1.03
+    def test_export_channel_warnings(self):  # v1.09
+        from headless.headless_pattgen import channel_count_warnings  # v1.09
+        lines=['SheetName¯A','Anzahl der Ausgabe Kanäle: ¯18']+['LED_Tab¯LED'+str(i)+'¯1' for i in range(45)]+['LED_Tab¯Nur Bezeichnung','LED_Tab¯','LED_Attr¯14¯i255','SheetName¯B','Anzahl der Ausgabe Kanäle: ¯8','LED_Tab¯LED1¯1']  # v1.09
+        original=list(lines);result=channel_count_warnings(lines)  # v1.09
+        self.assertEqual(lines,original);self.assertEqual(len(result),1)  # v1.09
+        for part in ('A','18','45'):self.assertIn(part,result[0])  # v1.09
+        with self.assertRaises(ValueError):channel_count_warnings(['SheetName¯C','Anzahl der Ausgabe Kanäle: ¯256'])  # v1.09
 
     def test_real_export_counts_values_beyond_configured_channels(self):  # v1.03
         import zipfile  # v1.03
@@ -324,7 +325,7 @@ class WorkbookTests(unittest.TestCase):  # v1.00
                     with zipfile.ZipFile(path) as z:raw=z.read(next(n for n in z.namelist() if n.endswith('.MLL_pcf')))  # v1.03
                 else:raw=Path(path).read_bytes()  # v1.03
                 text=raw.decode('cp1252' if excel else 'utf-8')  # v1.03
-                self.assertIn('Anzahl der Ausgabe Kanäle: ¯12',text)  # v1.03
+                self.assertIn('Anzahl der Ausgabe Kanäle: ¯3',text);self.assertEqual(len(self.page.save_warnings),1)  # v1.09: Issue 519
                 records=[line.split('¯') for line in text.splitlines() if line.startswith('LED_Tab¯')]  # v1.03
                 self.assertEqual(records[11][2],'7')  # v1.03
             self.assertEqual(int(sheet.Cells(5,5).Value),3);self.assertEqual(str(sheet.Cells(61,6).Value),'7')  # v1.03

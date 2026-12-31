@@ -1,12 +1,15 @@
-# Datei-Version: 1.20 (2026-12-28) - headless_dyn_config.py
+# Datei-Version: 1.23 (2026-12-30) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.20
-# Last Update:    2026-12-28
+# Version:        1.23
+# Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-30  Zeitstempel der Startmeldung: apply_start_stamp merkt sich zu jeder Kopfdatei (ohne Zeitstempel) ihren Zeitstempel (startmeldung.json im Ordner dyn, die letzten 50) und setzt ihn auch in '// File creation'. Solange die Kopfdatei sonst gleich ist, bleibt sie byte-gleich, auch nach einem Blattwechsel. Aufruf in M06 beim Speichern jeder Kopfdatei. stable_blob_crc entfällt. Zeilen mit '# v1.23'
+#   1.22  2026-12-30  Arduino15-Ordner aus headless_pio_cache.arduino15_dirs. Zeilen mit '# v1.22'
+#   1.21  2026-12-28  Mainboard_LED mit Pin-Alias: die Tabelle .mllmb enthält zusätzlich die GPIOs aus MLL_MB_PINS (LED-Nummer 1, ohne Bedeutung), zu viele Einträge haben eine eigene Meldung. Zeilen mit '# v1.21'
 #   1.20  2026-12-28  Issue 65, Schritt 4: LoginError, wenn der ESP32 das OTA-Passwort ablehnt. Zeilen mit '# v1.20'
 #   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
 #   1.18  2026-12-27  Konstruktorargumente der Extensions (Abschnitt .MLLExtConfig, Tabelle Ext_Par_Tab) im Abschnitt Parameter, BLOB_VERSION 10, SIG_SALT mlldyn-6. Zeilen mit '# v1.18'
@@ -52,6 +55,7 @@ Es braucht kein Programm der Oberflaeche und kann deshalb einzeln getestet werde
 """
 import glob
 import hashlib
+import json  # v1.23
 import logging
 import os
 import re
@@ -73,7 +77,7 @@ BLOB_MAGIC = b"MLLC"
 BLOB_VERSION = 11  # v1.19: entspricht MLL_CFG_VERSION in MLLDynConfig.h (10: Konstruktorargumente der Extensions im Abschnitt Parameter, 11: LED2Var_Tab mit 16 Bit Variable)
 MAX_MAINBOARD_LEDS = 8  # v1.09: entspricht MLL_MAX_MB in MLLDynConfig.h
 MAX_EXT_PAR = 64  # v1.18: entspricht MLL_EXT_PAR_MAX in MLLDynConfig.h
-MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)
+MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)  # v1.21: danach je GPIO aus MLL_MB_PINS ein Eintrag
 SIG_LEN = 16
 BLOB_HEADER = struct.Struct("<4sBBH6II16s")  # Kennung, Version, reserviert, RAM, Laenge Config/Ext/Store/L2V/Startwerte/Parameter, CRC32 der Nutzdaten, Signatur der Firmware  # v1.01
 MAX_LED_CHANNELS = 16                       # so viele LED-Kanaele kennt die Firmware (MLL_MAX_LED_CH in MLLDynConfig.h)  # v1.01
@@ -146,7 +150,7 @@ def find_avr_tools(extra_bin_dirs=(), extra_plat_dirs=()):
     import headless.headless_pio_cache as HC  # v1.10
     core = HC.core_dir(home=home)  # v1.10: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
     packages = os.path.join(core, "packages")
-    arduino15 = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Arduino15"), os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]
+    arduino15 = HC.arduino15_dirs(home=home)  # v1.22: gemeinsame Ordnerliste
     bins = [os.environ.get("MLL_AVR_BIN", "")] + list(extra_bin_dirs) + [os.path.join(packages, "toolchain-atmelavr", "bin")]
     plats = [os.environ.get("MLL_AVR_PLATFORM", "")] + list(extra_plat_dirs) + [os.path.join(packages, "framework-arduino-avr")]
     for a in arduino15:
@@ -230,7 +234,9 @@ def pack_params(params):  # v1.01
     out += struct.pack("<B", controller_count) + b"".join(struct.pack("<BBHH", pin, led_channel, offset, count) for pin, led_channel, offset, count in controllers)  # v1.03: 4 Werte pro Controller
     # v1.09: Mainboard LEDs (ESP32/Pico): u8 Anzahl, je Eintrag u8 Pin (255 = Status LED des ESP32 auf LED Kanal 7), u8 LED-Nummer (1..3), u16 Eingang
     mainboard = [tuple(m) for m in (params.get("mainboard") or [])]  # v1.09
-    if len(mainboard) > MAX_MAINBOARD_LEDS or any(not (0 <= pin <= 0xFF and 1 <= nr <= 3 and 0 <= inp <= 0xFFFF) for pin, nr, inp in mainboard):  # v1.09
+    if len(mainboard) > MAX_MAINBOARD_LEDS:  # v1.21
+        raise DynConfigError("Zu viele Mainboard LEDs: %d (höchstens %d)" % (len(mainboard), MAX_MAINBOARD_LEDS))  # v1.21
+    if any(not (0 <= pin <= 0xFF and 1 <= nr <= 3 and 0 <= inp <= 0xFFFF) for pin, nr, inp in mainboard):  # v1.09
         raise DynConfigError("Mainboard LEDs der Konfiguration sind ungueltig (%d Eintraege)" % len(mainboard))  # v1.09
     out += struct.pack("<B", len(mainboard)) + b"".join(struct.pack("<BBH", pin, nr, inp) for pin, nr, inp in mainboard)  # v1.09
     # v1.18: Konstruktorargumente der Extensions: u16 Anzahl, je Argument u16
@@ -257,10 +263,13 @@ def build_blob(sketch_dir, lib_src, tools, workdir, sig):
     # v1.09: Mainboard LEDs (ESP32/Pico) als Tabelle im Abschnitt .mllmb: der Compiler setzt Mainboard_LEDn (Eingangskanal) und die Pins um
     src += ['#include "LEDs_AutoProg.h"', "", "#ifndef MLL_P_MB_PIN1", "#define MLL_P_MB_PIN1 255", "#endif", "#ifndef MLL_P_MB_PIN2", "#define MLL_P_MB_PIN2 255", "#endif",
             "#ifndef MLL_P_MB_PIN3", "#define MLL_P_MB_PIN3 255", "#endif",
-            '__attribute__((used, section(".mllmb"))) const uint8_t MLL_MB_TAB[%d] = {' % MAINBOARD_TAB_LEN,
+            # '__attribute__((used, section(".mllmb"))) const uint8_t MLL_MB_TAB[%d] = {' % MAINBOARD_TAB_LEN,  # v1.21 (entfallen)
+            "#define MLL_MB_ENTRY(Pin, Input) Pin, 1, (uint8_t)(Input), (uint8_t)((uint16_t)(Input) >> 8),",  # v1.21
+            '__attribute__((used, section(".mllmb"))) const uint8_t MLL_MB_TAB[] = {',  # v1.21
             "#if defined(Mainboard_LED1)", "  MLL_P_MB_PIN1, 1, (uint8_t)(Mainboard_LED1), (uint8_t)((uint16_t)(Mainboard_LED1) >> 8),", "#else", "  0, 0, 0, 0,", "#endif",
             "#if defined(Mainboard_LED2)", "  MLL_P_MB_PIN2, 2, (uint8_t)(Mainboard_LED2), (uint8_t)((uint16_t)(Mainboard_LED2) >> 8),", "#else", "  0, 0, 0, 0,", "#endif",
             "#if defined(Mainboard_LED3)", "  MLL_P_MB_PIN3, 3, (uint8_t)(Mainboard_LED3), (uint8_t)((uint16_t)(Mainboard_LED3) >> 8),", "#else", "  0, 0, 0, 0,", "#endif",
+            "#if defined(MLL_MB_PINS)", "  MLL_MB_PINS(MLL_MB_ENTRY)", "#endif",  # v1.21
             "};", "", "int main()", "{",
             "  int r = (int)&Config[0] + (int)&MLL_ConfigRamSize;",
             "  r += (int)&MLL_MB_TAB[0];",  # v1.09: ohne Verweis entfernt der Linker den Abschnitt .mllmb (--gc-sections)
@@ -309,7 +318,8 @@ def build_blob(sketch_dir, lib_src, tools, workdir, sig):
     l2v = section(SECTIONS[3], False)
     start = section(SECTIONS[4], False)
     mb_raw = section(".mllmb", False)  # v1.09
-    if mb_raw and len(mb_raw) != MAINBOARD_TAB_LEN:  # v1.09
+    # if mb_raw and len(mb_raw) != MAINBOARD_TAB_LEN:  # v1.09  # v1.21 (entfallen)
+    if mb_raw and (len(mb_raw) < MAINBOARD_TAB_LEN or len(mb_raw) % 4):  # v1.21
         raise DynConfigError("Abschnitt .mllmb hat die falsche Laenge (%d Bytes)" % len(mb_raw))  # v1.09
     mainboard = [(mb_raw[i], mb_raw[i + 1], mb_raw[i + 2] | mb_raw[i + 3] << 8) for i in range(0, len(mb_raw), 4) if mb_raw[i + 1]]  # v1.09: LED-Nummer 0 = nicht benutzt
     ram = section(RAM_SECTION, True)
@@ -335,17 +345,40 @@ def blob_crc(blob):
     return zlib.crc32(blob) & 0xFFFFFFFF
 
 
-def stable_blob_crc(blob):  # v1.14
-    """CRC32 der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung ('... 3.6.0 21.12.26 23:20', letztes Feld der Parameter) und ohne die Pruefsumme der Nutzdaten im Kopf (sie
-    haengt davon ab). Zwei Dateien mit gleichem stable_blob_crc unterscheiden sich nur im Zeitstempel."""
-    data = bytearray(blob)
-    m = re.search(rb"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}\x00\Z", bytes(data))
-    if m:
-        data[m.start():m.end() - 1] = b"0" * (m.end() - 1 - m.start())
-    crc_at = BLOB_HEADER.size - SIG_LEN - 4  # die Pruefsumme steht vor der Signatur
-    if len(data) >= BLOB_HEADER.size:
-        data[crc_at:crc_at + 4] = b"\0\0\0\0"
-    return zlib.crc32(bytes(data)) & 0xFFFFFFFF
+START_STAMP_RE = re.compile(rb'(LEDs_AutoProg Ver 3: [^"\r\n]*? )\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}')  # v1.23: Startmeldung mit TT.MM.JJ hh:mm
+FILE_CREATION_RE = re.compile(rb'^// File creation:[^\r\n]*', re.M)  # v1.23
+STAMPS_KEPT = 50  # v1.23
+
+
+def apply_start_stamp(raw, stamp_file):  # v1.23
+    """Kopfdatei (Bytes) mit dem Zeitstempel der Startmeldung, den die Konfiguration schon hatte.
+
+    Der Zeitstempel steht in der Konfigurationsdatei. Ohne diese Funktion waere jede Minute eine neue Konfiguration.
+    stamp_file merkt sich zu den letzten STAMPS_KEPT Kopfdateien die Pruefsumme ohne Zeitstempel und den dazu gehoerenden Zeitstempel (mehrere Blaetter im Wechsel).
+    Ist die Kopfdatei bekannt, bleibt ihr Zeitstempel; sonst gilt der neue (Zeit des Erzeugens) und wird gemerkt. Laesst sich stamp_file nicht schreiben, gilt der neue."""
+    m = START_STAMP_RE.search(raw)
+    if not m:
+        return raw
+    body = FILE_CREATION_RE.sub(b"", START_STAMP_RE.sub(rb"\g<1>@", raw))
+    key = hashlib.sha256(body).hexdigest()
+    stamp = raw[m.end(1):m.end()]
+    try:
+        with open(stamp_file, "r", encoding="utf-8") as fh:
+            known = json.load(fh)
+        known = {str(k): str(v) for k, v in known.items() if re.fullmatch(r"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}", str(v))}
+    except (OSError, ValueError, AttributeError):                          # fehlt oder unlesbar: neu anfangen, es geht nur ein Zeitstempel verloren
+        known = {}
+    if key in known:
+        stamp = known.pop(key).encode("ascii")
+    known[key] = stamp.decode("ascii")                                     # zuletzt benutzt steht hinten
+    try:
+        from headless.headless_safe_file import write_json
+        os.makedirs(os.path.dirname(stamp_file), exist_ok=True)
+        write_json(stamp_file, dict(list(known.items())[-STAMPS_KEPT:]))
+    except OSError:                                                        # die Kopfdatei selbst ist in Ordnung: das Hochladen geht weiter
+        logging.getLogger(__name__).warning("Zeitstempel der Startmeldung nicht gemerkt: %s", stamp_file, exc_info=True)
+    raw = START_STAMP_RE.sub(lambda mm: mm.group(1) + stamp, raw)
+    return FILE_CREATION_RE.sub(lambda mm: b"// File creation: " + stamp, raw)  # v1.23: auch der Kommentar mit der Erzeugungszeit bleibt gleich
 
 
 # ----------------------------------------------------------------------------------------------

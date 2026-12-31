@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-25) - headless_pattgen.py
+# Datei-Version: 1.29 (2026-12-30) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.28
-# Last Update:    2026-12-25
+# Version:        1.29
+# Last Update:    2026-12-30
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29  2026-12-30  Issue 519: Speichern ändert die Kanalzahl nicht mehr, sondern meldet Werte in weiteren Kanälen (channel_count_warnings, save_warnings). Zeilen mit '# v1.29'
 #   1.28 2026-12-25 moosbewohner: Nach Timeline-Änderungen die Kompatibilitätsgrafik erst beim Öffnen der alten Tabellenansicht aktualisieren.
 #   1.27  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster des Patterngenerators nach _web/forms/ (pattern_select, pattern_params, status_msg) verschoben
 #   1.26  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -36,7 +37,6 @@
 #   1.19  2026-11-01  eine einzeilige Ueberschrift mit Farbe ist nie die Beschreibung
 #   1.20  2026-11-01  Format {Attrib}: die zweite Zahl ist das ENDE (nicht die Laenge), das Format bleibt bei gleichem Anfang des Textes
 #   1.21  2026-11-14  RGB-Modus je Blatt aus PCF-Dateien merken, set_led_color, set_step_color, PCF-ZIP mit Bildern (Beitrag des Fork-Entwicklers)
-#   1.22  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
 # ----------------------------------------------------------------------------------------------
 """Seite Pattern Generator: baut die Arbeitsmappe "PatternWorkbook" des Patterngenerators.
 
@@ -181,26 +181,23 @@ def parse_text_boxes(lines):  # v1.17
     return boxes  # v1.17
 
 
-def reconcile_pcf_channels(lines):  # v1.23
-    """Exportzahl je Blatt erhöhen, ohne Daten oder bewusst reservierte Kanäle zu kürzen."""  # v1.23
-    result=list(lines);sep=chr(M01.pcfSep)  # v1.23
-    starts=[i for i,line in enumerate(result) if line.split(sep,1)[0]=='SheetName']  # v1.23
-    for start,end in zip(starts,starts[1:]+[len(result)]):  # v1.23
-        parameter=None;configured=None;row=0;last_value_row=0  # v1.23
-        for i in range(start,end):  # v1.23
-            fields=result[i].split(sep)  # v1.23
-            if fields[0].strip()=='Anzahl der Ausgabe Kanäle:' and len(fields)>1:  # v1.23
-                parameter=i  # v1.23
-                try:configured=int(fields[1].strip())  # v1.23
-                except ValueError:configured=None  # v1.23
-            elif fields[0]=='LED_Tab':  # v1.23
-                row+=1  # v1.23
-                if any(value.strip() for value in fields[2:]):last_value_row=row  # v1.23
-        if parameter is not None and configured is not None:  # v1.23
-            count=max(configured,last_value_row)  # v1.23
-            if count>255:raise ValueError(tr('Maximal 255 Ausgabekanäle sind möglich.'))  # v1.23
-            if count!=configured:result[parameter]=result[parameter].split(sep,1)[0]+sep+str(count)  # v1.23
-    return result  # v1.23
+def channel_count_warnings(lines):  # v1.29
+    """Issue 519: Die eingestellte Kanalzahl bleibt beim Speichern, wie sie ist. Rueckgabe: Meldungen zu Blaettern, deren LED-Tabelle Werte in weiteren Kanaelen hat"""  # v1.29
+    sep=chr(M01.pcfSep);found=[]  # v1.29
+    for line in lines:  # v1.29
+        fields=line.split(sep)  # v1.29
+        if fields[0]=='SheetName':found.append({'name':sep.join(fields[1:]).strip(),'set':None,'row':0,'last':0})  # v1.29
+        elif not found:continue  # v1.29
+        elif fields[0].strip()=='Anzahl der Ausgabe Kanäle:' and len(fields)>1:  # v1.29
+            try:found[-1]['set']=int(fields[1].strip())  # v1.29
+            except ValueError:pass  # v1.29
+        elif fields[0]=='LED_Tab':  # v1.29
+            found[-1]['row']+=1  # v1.29
+            if any(value.strip() for value in fields[2:]):found[-1]['last']=found[-1]['row']  # v1.29
+    for sheet in found:  # v1.29
+        if sheet['set'] is not None and sheet['set']>255:raise ValueError(tr('Maximal 255 Ausgabekanäle sind möglich.'))  # v1.29
+    return [tr('Timeline „{name}“: {anzahl} Ausgabekanäle sind eingestellt, Werte stehen aber bis Kanal {letzter}. Die Einstellung wurde nicht geändert.',  # v1.29
+               name=sheet['name'],anzahl=sheet['set'],letzter=sheet['last']) for sheet in found if sheet['set'] is not None and sheet['last']>sheet['set']]  # v1.29
 
 
 def excel_pcf_lines(lines):  # v1.23
@@ -835,7 +832,9 @@ class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
 #                 logger.info("Datei %s: %s", os.path.basename(pcf), VBFiles.to_excel_charset(pcf))  # v1.23  # v1.23 (entfallen)
 #             except Exception:                                                  # noqa: BLE001  # v1.23  # v1.23 (entfallen)
 #                 logger.exception("Umschreiben in den Windows-Zeichensatz fehlgeschlagen")  # v1.23  # v1.23 (entfallen)
-        with open(pcf,encoding='utf-8') as stream:export_lines=reconcile_pcf_channels(stream.read().splitlines())  # v1.23
+#       with open(pcf,encoding='utf-8') as stream:export_lines=reconcile_pcf_channels(stream.read().splitlines())  # v1.23  # v1.29 (entfallen)
+        with open(pcf,encoding='utf-8') as stream:export_lines=stream.read().splitlines()  # v1.29
+        self.save_warnings=channel_count_warnings(export_lines)  # v1.29: die Oberflaeche zeigt sie nach dem Speichern
         with open(pcf,'w',encoding='utf-8',newline='') as stream:stream.write('\r\n'.join(export_lines)+'\r\n')  # v1.23
         legacy_excel = str(self.controller.getConfigData("SaveExcelCharset")).strip().lower() in ("1","true","ja","yes","an","ein","on") if excel_charset is None else bool(excel_charset)  # v1.23
         if legacy_excel:  # v1.23

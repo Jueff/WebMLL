@@ -1,5 +1,7 @@
 @echo off
-REM Datei-Version: 1.18 (2026-12-24) - install_windows.bat
+REM Datei-Version: 1.20 (2026-12-30) - install_windows.bat
+REM 1.20: Issue 538: PlatformIO mit fester, gepruefter Version (dieselbe wie in install_platformio.sh)
+REM 1.19: USB-Treiber CP210x (CP2102, viele ESP32-Platinen) wird mit installiert (install_cp210x.ps1), wenn er fehlt; /nodriver ueberspringt das
 REM 1.18: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 REM 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 REM 1.16: PlatformIO wird mit "python.exe -m platformio" geprueft und aufgerufen statt mit pio.exe: Smart App Control (Windows 11)
@@ -18,6 +20,7 @@ REM   /libs      Bibliothek MobaLedLib (und FastLED in der geforderten Version) 
 REM   /platformio PlatformIO (Ersatz fuer die ARDUINO IDE) in eine eigene Python-Umgebung %USERPROFILE%\.platformio\penv installieren (seit 1.10 der STANDARD, die Option bleibt gueltig)
 REM   /nopio     PlatformIO NICHT installieren (zum Beispiel wer nur die ARDUINO IDE benutzt)
 REM   /nogit     git NICHT installieren
+REM   /nodriver  den USB-Treiber CP210x NICHT installieren
 REM   /nocheck   ohne den Test der Installation am Ende
 setlocal EnableExtensions
 set "NOCHECK=0"
@@ -25,6 +28,7 @@ set "WITHIDE=0"
 set "WITHLIBS=0"
 set "WITHPIO=1"
 set "WITHGIT=1"
+set "WITHDRIVER=1"
 set "FASTLED=3.9.12"
 for %%A in (%*) do (
   if /i "%%A"=="/nocheck" set "NOCHECK=1"
@@ -32,6 +36,7 @@ for %%A in (%*) do (
   if /i "%%A"=="/platformio" set "WITHPIO=1"
   if /i "%%A"=="/nopio" set "WITHPIO=0"
   if /i "%%A"=="/nogit" set "WITHGIT=0"
+  if /i "%%A"=="/nodriver" set "WITHDRIVER=0"
   if /i "%%A"=="/ide" set "WITHIDE=1"
   if /i "%%A"=="/ide" set "WITHLIBS=1"
 )
@@ -222,7 +227,7 @@ if errorlevel 1 goto :pio_fehler
 :pio_pip
 echo PlatformIO installieren (das dauert einige Minuten) ...
 if not defined MLL_PIO_PIP_ARGS "%PIOHOME%\penv\Scripts\python.exe" -m pip install --upgrade pip
-"%PIOHOME%\penv\Scripts\python.exe" -m pip install --prefer-binary %MLL_PIO_PIP_ARGS% platformio
+"%PIOHOME%\penv\Scripts\python.exe" -m pip install --prefer-binary %MLL_PIO_PIP_ARGS% platformio==6.1.19
 if errorlevel 1 goto :pio_fehler
 REM v1.16 (entfallen): if not exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_fehler
 REM v1.16 (entfallen): echo PlatformIO ist installiert: %PIOHOME%\penv\Scripts\pio.exe
@@ -247,6 +252,13 @@ echo FEHLER beim Installieren von PlatformIO (siehe oben). Ursachen: kein Intern
 echo Nachholen: install_windows.bat /platformio
 
 :nopio
+REM --- USB-Treiber CP210x (Version 1.19): ein Fehler hier bricht die Installation nicht ab
+if "%WITHDRIVER%"=="0" goto :nodriver
+echo.
+echo USB-Treiber CP210x (fuer ESP32-Platinen mit CP2102)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install_cp210x.ps1"
+if errorlevel 1 echo HINWEIS: Nur fuer Platinen mit CP2102 noetig. Nachholen: install_windows.bat noch einmal starten, oder Treiber von silabs.com laden (CP210x VCP Drivers).
+:nodriver
 REM --- Test der Installation
 if "%NOCHECK%"=="1" goto :fertig
 echo.
