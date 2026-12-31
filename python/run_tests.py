@@ -1,19 +1,22 @@
-# Datei-Version: 1.02 (2026-12-29) - run_tests.py
+# Datei-Version: 1.03 (2026-12-30) - run_tests.py
 # ----------------------------------------------------------------------------------------------
 # Name:           run_tests.py
 # Path:           run_tests.py
-# Version:        1.02
-# Last Update:    2026-12-29
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler, Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Der Firmware-Build (test_firmware_build) läuft nur noch mit --firmware oder wenn er beim Namen genannt wird, dann mit längerer Zeitgrenze. Zeilen mit '# v1.03'
 #   1.02  2026-12-29  Dateien laufen gleichzeitig (--jobs), eigener Datenordner je Datei, Fehlschläge werden danach einmal in Ruhe wiederholt, Zeitgrenze beendet auch Kindprozesse. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 455: Warnung, wenn andere Paketversionen installiert sind als in install/constraints-web.txt. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: ein gemeinsamer Aufruf für alle test_*.py (Windows, Linux, Raspberry Pi, macOS)
 # ----------------------------------------------------------------------------------------------
 """Alle Tests des Projekts mit einem Aufruf:
 
-    python run_tests.py                  alle test_*.py
+    python run_tests.py                  alle test_*.py ohne den Firmware-Build
+    python run_tests.py --firmware       zusätzlich test_firmware_build (baut alle Firmware-Varianten, dauert viele Minuten; vor einer Release)
+    python run_tests.py firmware_build   nur den Firmware-Build
     python run_tests.py servo serial     nur Dateien, deren Name einen der Begriffe enthält (test_servo_slider, test_serial_transport ...)
     python run_tests.py --timeout 120    Zeitgrenze je Datei in Sekunden (Vorgabe 300)
     python run_tests.py --jobs 1         nacheinander wie früher (Vorgabe: halbe Zahl der Prozessorkerne, höchstens 12)
@@ -43,6 +46,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TIMES_FILE = os.path.join(tempfile.gettempdir(), "webmll_test_zeiten.json")  # v1.02: Dauer je Datei aus dem letzten Lauf (nur für die Reihenfolge)
 RETRY_JOBS = 1  # v1.02: Wiederholungen einzeln, damit Zeitmessungen nicht gestört werden
 _running = set()  # v1.02: laufende Prozesse (für Strg+C)
+FIRMWARE_TEST = "test_firmware_build"  # v1.03
+FIRMWARE_TIMEOUT = 1800  # v1.03: Sekunden, die Vorgabe von 300 s reicht für den Firmware-Build nicht
 
 
 def package_differences(path: str = "", installed=None, python=None) -> list:  # v1.01
@@ -140,7 +145,7 @@ def run_all(names, timeout: int, jobs: int, report) -> None:  # v1.02
     """Alle Dateien mit jobs gleichzeitigen Prozessen; report(Name, Status, Ausgabe, Sekunden) im Hauptthread, sobald eine fertig ist"""
     def timed(name):
         t0 = time.monotonic()
-        status, output = run_one(name, timeout)
+        status, output = run_one(name, max(timeout, FIRMWARE_TIMEOUT) if name == FIRMWARE_TEST else timeout)  # v1.03
         return name, status, output, time.monotonic() - t0
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=jobs)
     try:
@@ -159,10 +164,15 @@ def main(argv=None) -> int:
     parser.add_argument("filter", nargs="*", help="Teile des Dateinamens")
     parser.add_argument("--timeout", type=int, default=300, help="Sekunden je Datei (Vorgabe 300)")
     parser.add_argument("--jobs", type=int, default=max(1, min(12, (os.cpu_count() or 2) // 2)), help="gleichzeitige Dateien (Vorgabe %(default)s)")  # v1.02
+    parser.add_argument("--firmware", action="store_true", help="auch den langsamen Firmware-Build (test_firmware_build)")  # v1.03
     args = parser.parse_args(argv)
     names = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(HERE, "test_*.py")))
     if args.filter:
         names = [n for n in names if any(part.lower() in n.lower() for part in args.filter)]
+    named = any("firmware_build" in part.lower() for part in args.filter)  # v1.03
+    skipped = FIRMWARE_TEST in names and not (args.firmware or named)  # v1.03: ein Filter wie 'firmware' zieht den Build nicht mit
+    if skipped:  # v1.03
+        names.remove(FIRMWARE_TEST)  # v1.03
     differences = package_differences()  # v1.01
     if differences:  # v1.01
         print("WARNUNG: Andere Paketversionen als beim Anwender (install/constraints-web.txt): " + ", ".join(differences), flush=True)  # v1.01
@@ -208,6 +218,8 @@ def main(argv=None) -> int:
     except OSError:  # v1.02
         pass  # v1.02
     print("\n%d Dateien, %d fehlgeschlagen, %.0f s" % (len(names), len(failed), time.time() - start))
+    if skipped:  # v1.03
+        print("Ausgelassen: %s (mit --firmware starten)" % FIRMWARE_TEST)  # v1.03
     if unstable:  # v1.02
         print("Erst im 2. Lauf bestanden: " + ", ".join(sorted(unstable)))  # v1.02
     if failed:
