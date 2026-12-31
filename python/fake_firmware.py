@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - fake_firmware.py
+# Datei-Version: 1.03 (2026-12-31) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.02
-# Last Update:    2026-12-30
+# Version:        1.03
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-31  Issue 535, 6.7: rechter Arduino DCC 1.63. Zeilen mit '# v1.03'
 #   1.02  2026-12-30  LichtMaschine auf Nano und Uno (V2): gibt die Version des rechten Arduino weiter ('WEITERGABE'), auch nach einem Upload mit --learn
 #   1.01  2026-12-28  Kennung id= in ~MLLINFO der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Katalog der Firmware für die Fake-Geräte: alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2), USB-Kennungen, benannte Störungen und das Lesen der Meldungen aus einem hochgeladenen Programm oder einer Konfiguration
@@ -34,7 +35,8 @@ BOOTLOADER = ("old", "new", "full")
 NANO = tuple(AVR_BOARDS["nano"].values())
 AVR = NANO + tuple(AVR_BOARDS["uno"].values())
 ESP = ("esp32", "esp32s3", "esp32_no_cfg")
-RECHTS_STANDARD = "!DCCA1.62"    # Versionsmeldung des rechten Arduino ohne Angabe: DCC 1.62, Taste loslassen 'Automatisch'  # v1.02
+# RECHTS_STANDARD = "!DCCA1.62"    # v1.03 (entfallen)
+RECHTS_STANDARD = "!DCCA1.63"    # Versionsmeldung des rechten Arduino ohne Angabe: DCC 1.63, Taste loslassen 'Automatisch'  # v1.03
 GERAETE_ID = "240AC4000001"      # MAC-Adresse in ~MLLINFO (id=, ab MLLAdminCommunication.h 1.09)  # v1.01
 LIB_VERSION = "3.6.0"             # MobaLedLib-Version in der Startmeldung
 DATUM = "16.12.26 10:00"          # Zeitpunkt der Erzeugung in der Startmeldung (M06_Write_Header: TT.MM.JJ hh:mm)
@@ -139,7 +141,8 @@ KATALOG = (
         "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot=_SVP_BOOT),
     }),
     # Rechter Nano der Hauptplatine: meldet sich beim Start und sendet dann Schaltbefehle (nicht nachgebildet); ab V1 antwortet er auf '#?' und '~MLLINFO'
-    _sender("DCC_INTERFACE", "DCC Interface", "1.62", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
+    # _sender("DCC_INTERFACE", "DCC Interface", "1.62", "\nDCC_Rail_Decoder", " Serial Version {ver}"),  # v1.03 (entfallen)
+    _sender("DCC_INTERFACE", "DCC Interface", "1.63", "\nDCC_Rail_Decoder", " Serial Version {ver}"),  # v1.03
     _sender("SX_INTERFACE", "Selectrix Interface", "1.60", "\nSelectrix_Interface", " {ver}"),
     _sender("LNET_INTERFACE", "LocoNet Interface", "1.30", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
     # Programmiergerät für den ATtiny85 auf dem Uno (02.Tiny_UniProg.ino): spricht nur STK500 mit 19200 Baud, kennt weder '#?' noch ~MLLINFO

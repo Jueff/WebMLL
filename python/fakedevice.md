@@ -1,4 +1,4 @@
-*Datei-Version: 1.03 (2026-12-30), gilt für Version 7.13*
+*Datei-Version: 1.04 (2026-12-31), gilt für Version 7.13*
 
 # Fake-Gerät (Testwerkzeug für webMLL)
 
@@ -131,7 +131,7 @@ Was die Stände bedeuten:
 
 Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 
-Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Arduino (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.62 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Arduino die Firmware mit Right_Arduino_Serial.h (DCC 1.62, Selectrix 1.60, LNet 1.30; Versionen aus den HEX-Dateien): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62` auf `#?` und `~MLLINFO`. Die Firmware davor (DCC 1.61, Selectrix 1.5, LNet 1.2) nennt beim Start auch die Version, beantwortet aber nichts: `--bootmessage=V1 --ver 1.61 --fault no_mllinfo`. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
+Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Arduino (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.63 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Arduino die Firmware mit Right_Arduino_Serial.h (DCC 1.63, Selectrix 1.60, LNet 1.30; Versionen aus den HEX-Dateien): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.63` auf `#?` und `~MLLINFO`. Die Firmware davor (DCC 1.61, Selectrix 1.5, LNet 1.2) nennt beim Start auch die Version, beantwortet aber nichts: `--bootmessage=V1 --ver 1.61 --fault no_mllinfo`. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 der LichtMaschinen ist in `main` (6.87). Beim Sicherungsverteiler sendet die Firmware in `main` noch kein `hw=`. Ändert sich ein Wortlaut, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 
@@ -177,7 +177,7 @@ Nach dem Verbinden bildet das Fake nach, was webMLL an die LichtMaschine sendet:
 | `?*` | Rückmeldung der Eingänge (`0xD0`), wenn `--inputs` angegeben ist, zum Beispiel `--inputs 10000011` |
 | `!...` und Break | Nano und Uno ab V2 geben die Version des rechten Arduino weiter |
 
-`--commversion` legt die Meldung des rechten Arduino fest. Ohne Angabe ist es `!DCCA1.62` (DCC 1.62, Taste loslassen „Automatisch“). Weitere Beispiele: `--commversion !DCCO1.61`, `--commversion "!SX  1.60"`, `--commversion "!LN  1.30"`, `--commversion none` (keiner meldet sich). In PowerShell braucht die Meldung mit Leerzeichen Anführungszeichen. Den Break erkennt `fake_start.py` unter Windows; com0com überträgt ihn (geprüft über COM58/COM59 mit `break_condition`).
+`--commversion` legt die Meldung des rechten Arduino fest. Ohne Angabe ist es `!DCCA1.63` (DCC 1.63, Taste loslassen „Automatisch“). Weitere Beispiele: `--commversion !DCCO1.61`, `--commversion "!SX  1.60"`, `--commversion "!LN  1.30"`, `--commversion none` (keiner meldet sich). In PowerShell braucht die Meldung mit Leerzeichen Anführungszeichen. Den Break erkennt `fake_start.py` unter Windows; com0com überträgt ihn (geprüft über COM58/COM59 mit `break_condition`).
 
 ### Tiny-UniProg
 

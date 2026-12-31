@@ -1,3 +1,4 @@
+// Datei-Version: Sendepuffer 1.01 (2026-12-31, Jürgen Winkler): Ist der Sendepuffer voll, wird nur die neue Meldung verworfen (Issue 535, 6.7). Zeilen mit '// v7.28'.
 // Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Status LED und Abschalten der seriellen Schnittstelle überlaufsicher (Issue 373). Zeilen mit '// v6.88'.
 // Disable the warning:                                                                                       // 26.12.19:
 //   ... warning: 'EEPROM' defined but not used [-Wunused-variable]
@@ -198,9 +199,11 @@ Revision History :
 26.12.26: - Send the version to the LED Arduino ("!DCC 1.62") at startup and if a break is
              received from the PC (Juergen)
            Versions 1.62
+31.12.26: - A full send buffer drops only the new message, the waiting messages are kept (Juergen)
+           Versions 1.63
 
 */
-#define SKETCH_VERSION "1.62"
+#define SKETCH_VERSION "1.63"
 
 #include "MobaLedLib.h"
 
@@ -348,11 +351,15 @@ void AddToSendBuffer(const char *s)
 //---------------------------------
 // Attention this is called in the interrupt
 {
+    if (strlen(s) > sizemask - QueueFill()) // buffer overflow: drop the new message, keep the waiting ones    // v7.28
+        {                                                                                                     // v7.28
+        if (Error < 16) Error += 2;                                                                           // v7.28
+        return;                                                                                               // v7.28
+        }                                                                                                     // v7.28
     while (*s)
         {
         *wp++ = *s++;
         if (wp >= EndSendBuffer) wp = SendBuffer;
-        if (wp == rp) if (Error < 16) Error += 2; // buffer overflow
         }
     if (DisableSerial != SERIAL_DISABLED) DisableSerial = millis() + 10 * QueueFill();
 }
