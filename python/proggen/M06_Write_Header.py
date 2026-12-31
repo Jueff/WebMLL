@@ -1,12 +1,13 @@
-# Datei-Version: 1.49 (2026-12-30) - M06_Write_Header.py
+# Datei-Version: 1.50 (2026-12-30) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.49
+# Version:        1.50
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.50  2026-12-30  Create_HeaderFile liefert False, wenn das Hochladen scheitert oder abgebrochen wird (bisher immer True). Zeilen mit '# v1.50'
 #   1.49  2026-12-30  Issues 534 (5.3), 535 (6.5): Fehlermeldungen stürzen nicht mehr ab, CAN-Adressen nur bis 16383. Zeilen mit '# v1.49'
 #   1.48  2026-12-30  Zeitstempel der Startmeldung festhalten: bei unveränderter Konfiguration bleibt die Kopfdatei gleich (_Stable_Start_Stamp). Zeilen mit '# v1.48'
 #   1.47  2026-12-27  Taste losgelassen selbst erzeugen (GEN_BUTTON_RELEASE_COM) in den Hardware Optionen wählbar, Vorgabe GEN_AUTOMATIC (Get_Button_Release_Option)
@@ -40,7 +41,6 @@
 #                     die die Tabelle nicht selbst definiert (keine Warnung 'redefined', zusaetzlich #ifndef); vor jedem #define Mainboard_LEDn der Tabelle steht #undef (eine mehrfach benutzte
 #                     LED gibt keine Warnung). Zeilen mit '# v1.17'
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
-#   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -2172,10 +2172,12 @@ def _Finish_and_Upload(Name, DynMode, CreateFilesOnly, LEDsInUse, HeaderOnly, Dy
     if HeaderOnly:  # v1.14
         return True  # v1.14
 
-    M08.Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly, LEDsInUse=LEDsInUse)
+    # M08.Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly, LEDsInUse=LEDsInUse)  # v1.50 (entfallen)
+    uploaded = M08.Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly, LEDsInUse=LEDsInUse)  # v1.50
     M20.ResetTestButtons(M06SW.Store_Status_Enabled)
-    _fn_return_value = True
-    return _fn_return_value
+    # _fn_return_value = True  # v1.50 (entfallen)
+    # return _fn_return_value  # v1.50 (entfallen)
+    return bool(CreateFilesOnly or uploaded)  # v1.50: nur Dateien erzeugen: die Kopfdatei ist geschrieben (Simulator, M30.CreateHeaderFile)
 
 def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=None, *, HeaderOnly=False, DynamicConfig=False, DynFirmwareKey=""):  # v1.15 #20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
     if not _Prepare_Target(CreateFilesOnly, HeaderOnly):  # v1.42
