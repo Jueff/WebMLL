@@ -1,4 +1,4 @@
-# Datei-Version: 1.03 (2026-11-19) - make_icons.py
+# Datei-Version: 1.04 (2026-12-31) - make_icons.py
 """Erzeugt die Programmsymbole der Web-Oberflaeche als PNG, Windows-ICO und macOS-ICNS.
 
 Seit 1.03: Liegt mobaledlib_icon.png (neues Symbol, 19.11.2026) neben dieser Datei, wird es unveraendert verwendet (ohne Weltkugel in der Ecke).
@@ -10,6 +10,7 @@ Symbol gezeichnet.
 Ausgabe in den Zielordner (Standard: Ordner dieser Datei):
     mobaledlib.png          512 x 512 mit Hinweis "Web" (Desktop-Verknuepfungen)
     mobaledlib_plain.png    512 x 512 ohne Hinweis
+    mobaledlib_192.png      192 x 192 mit Hinweis (Symbol der Browser-App, seit 1.04)
     favicon.png             64 x 64 mit Hinweis (Symbol im Browserreiter)
     mobaledlib.ico          Windows
     mobaledlib.icns         macOS
@@ -95,6 +96,7 @@ def main_new(target: str, icon: str) -> None:  # v1.03
     full = Image.open(full_path).convert("RGBA").resize((S, S), Image.LANCZOS) if os.path.isfile(full_path) else base  # v1.03
     base.save(os.path.join(target, "mobaledlib_plain.png"))  # v1.03
     base.save(os.path.join(target, "mobaledlib.png"))  # v1.03
+    base.resize((192, 192), Image.LANCZOS).save(os.path.join(target, "mobaledlib_192.png"), optimize=True)  # v1.04: Symbol der Browser-App (_web/web_app_install.py)
     full.resize((64, 64), Image.LANCZOS).save(os.path.join(target, "favicon.png"))  # v1.03
     base.save(os.path.join(target, "mobaledlib.ico"),  # v1.03
               sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])  # v1.03

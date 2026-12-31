@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 7.27 (2026-12-30), gilt für Version 7.27*
+*Datei-Version: 7.28 (2026-12-31), gilt für Version 7.28*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -203,6 +203,8 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 Endet ein Weg mit einem Fehler (zum Beispiel `xdg-open`, weil kein Standardbrowser eingetragen ist), geht es mit dem nächsten weiter. Der benutzte Weg steht im Protokoll
 (`Browser geöffnet (xdg-open): http://localhost:8080`). Findet sich gar kein Browser, nennt das Programm die Adresse auf dem Bildschirm und im Protokoll, dann von Hand eingeben.
+
+**Als App installieren (seit 7.28):** Klicke oben rechts auf **Als App installieren** (auch im Menü **Hilfe**) und bestätige im Fenster des Browsers mit **Installieren**. MobaLedLib Studio hat dann ein eigenes Fenster und ein eigenes Symbol. Das geht mit Chrome und Edge an dem Rechner, auf dem das Programm läuft. In anderen Browsern zeigt das Programm eine kurze Anleitung.
 
 **Als App öffnen (seit 7.19):** Ist die Oberfläche als App mit dem Namen **MobaLedLib Studio** installiert, findet das Programm sie selbst und öffnet sie beim Start; du musst nichts einstellen. Gesucht wird unter Windows die Chrome- oder Edge-Verknüpfung im Startmenü oder auf dem Desktop, unter macOS die App in `~/Applications` (Chrome, Edge oder Safari), unter Linux der Starter in `~/.local/share/applications`. Das gilt nur für die Adresse `http://localhost:8080`. Heißt die App anders oder soll ein anderes Programm starten, setzt du `MLL_BROWSER` (siehe unten).
 
