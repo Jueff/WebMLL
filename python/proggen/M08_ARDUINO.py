@@ -1,12 +1,13 @@
-# Datei-Version: 1.93 (2026-12-30) - M08_ARDUINO.py
+# Datei-Version: 1.94 (2026-12-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.93
+# Version:        1.94
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.94  2026-12-30  Compile_and_Upload_Prog_to_Arduino in Teilfunktionen je Ablaufschritt aufgeteilt, Verhalten unverändert; nicht benutzte Variable TextColor entfallen. Zeilen mit '# v1.94'
 #   1.93  2026-12-30  Issue 538: Plattformen für Nano und Pico und EspSoftwareSerial mit fester Version. Zeilen mit '# v1.93'
 #   1.92  2026-12-30  Issue 498: eigene Meldung, wenn PlatformIO nichts herunterladen kann. Zeilen mit '# v1.92'
 #   1.91  2026-12-30  Issues 512, 525, 534 (5.8): Bibliothekskopie mit Unterordnern vergleichen, Anschluss vor dem Hochladen gegen ein Muster prüfen, alte Datei Start_Arduino_Result.txt vor dem Hochladen löschen. Zeilen mit '# v1.91'
@@ -2759,21 +2760,260 @@ def Restart_With_New_Board(BoardBefore):  # v1.54
         _Board_Restart_Running = False  # v1.54
 
 
+def _Check_Board_Before_Upload(InoName, ComPortColumn, BuildOptColumn, CreateFilesOnly):  # v1.94
+    """Bibliotheken prüfen, Statusfenster öffnen und Gerät und Board prüfen. Ergebnis: (ok, BoardBefore, BuildOptions, DeviceSignature); BoardBefore ist der Typ der LichtMaschine vor der Prüfung."""  # v1.94
+    # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
+    #------------------------------------------------------------------------------------------------------------------------------------------------
+    ## VB2PY (CheckDirective) VB directive took path 1 on VBA7
+    # 05.06.20:
+    #*HL hwnd = Application.hwnd
+    ## VB2PY (CheckDirective) VB directive took path 1 on OLD_LIB_CHECK
+    Check_Required_Libs_and_Install_missing()
+    if ComPortColumn == M25.COMPort_COL:
+        SetArduName('LED')
+    else:
+        SetArduName(M25.Page_ID)
+
+    #P01.Unload(UserForm_Options) # already done
+    F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), "#1#", GetArduName()) + vbCr + M30.FileNameExt(InoName), '...')
+
+    if not CreateFilesOnly:  # v1.90
+        Begin_Upload_Log()  # v1.90
+    BoardBefore = M02a.Get_BoardTyp()  # v1.54: Typ der LichtMaschine, fuer den die Kopfdatei erzeugt wurde
+    # Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)  # v1.89 (entfallen)
+    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, String(), int(), CreateFilesOnly=CreateFilesOnly, AskForeign=True)  # v1.89  # v1.94
+    return Fn_result != False, BoardBefore, BuildOptions, DeviceSignature  # v1.94
+
+
+def _Get_Upload_Port(InoName, ComPortColumn, DeviceSignature):  # v1.94
+    """Prozessor im Statusfenster zeigen, die Zeitanzeige starten und den Anschluss aus dem Blatt lesen (beim ESP32 hat die IP-Adresse rechts daneben Vorrang)"""  # v1.94
+    CPUType = GetCPUTypeFromSignature(DeviceSignature, '')
+    if CPUType != '':
+        F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1# '), '#1#', GetArduName()) + vbCr + M30.FileNameExt(InoName) + vbCr + CPUType, '...')
+    ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn)
+    ComPort = F00.port_check_format(ComPort)
+    Update_Compile_Time(True)
+
+    # 21.01.2021 Optionally get IP Address from cell left to com port
+    if M02a.Get_BoardTyp() == M02.HT_ESP32 and P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1) != "":
+        ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
+        ComPort = F00.port_check_format(ComPort)
+    return ComPort  # v1.94
+
+
+def _Check_Upload_Target(ComPort, ComPortColumn, CreateFilesOnly):  # v1.94
+    """Vor dem Hochladen: Ist der Anschluss gültig, und hängt am ESP32 das richtige Gerät? False mit Meldung, wenn nicht."""  # v1.94
+    if not CreateFilesOnly and not Check_ComPort(ComPort):  # v1.91
+        return False  # v1.91
+    if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
+            and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
+        from headless.headless_firmware_identity import ensure_target  # v1.57
+        try:  # v1.57
+            _Check_Step('Das Gerät an {port} wird nach seinem Typ gefragt ...', port=ComPort)  # v1.90
+            # ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.90 (entfallen)
+            ensure_target(str(ComPort), 'LICHTMASCHINE', report=_Check_Step)  # v1.57  # v1.90
+        except ValueError as error:  # v1.57
+            from _web.web_i18n import tr  # v1.57
+            P01.MsgBox(tr(str(error)), vbCritical)  # v1.57
+            return False  # v1.57
+    if not CreateFilesOnly:  # v1.90
+        _Check_Step('Die Prüfung ist beendet, das Hochladen wird vorbereitet ...')  # v1.90
+    return True  # v1.94
+
+
+def _Select_Upload_Mode(ComPortColumn):  # v1.94
+    """Art des Hochladens: 'Left', 'CAN', 'Right' oder beim ESP32 und Pico der Board-Typ. None mit Meldung, wenn es das für diesen Typ nicht gibt."""  # v1.94
+    if ComPortColumn == M25.COMPort_COL:
+        if M25.Page_ID == 'CAN':
+            Mode = 'CAN'
+        else:
+            Mode = 'Left'
+        SetArduName("LED")
+    else:
+        Mode = 'Right'
+        # SetArduName("Page_ID")  # v1.80 (entfallen)
+        SetArduName(M25.Page_ID)  # v1.80
+    # TextColor = vbWhite / vbYellow  # v1.94 (entfallen): wurde nirgends benutzt
+    if M02a.Get_BoardTyp() == M02.HT_ESP32 or M02a.Get_BoardTyp() == M02.HT_PICO:
+        if Mode == 'Right':
+            P01.MsgBox(M09.Get_Language_Str('Wenn der ESP32 verwendet wird, dann wird kein rechter Arduino benötigt'), vbInformation, M09.Get_Language_Str('Rechter Arduino nicht benötigt'))
+            return None  # v1.94
+        else:
+            Mode = M02a.Get_BoardTyp()
+            if Mode==M02.HT_PICO and M25.Page_ID == 'Selectrix':
+                P01.MsgBox(Replace('Error: The #1# support for \'' + M25.Page_ID + '\' is not finished yet',"#1#",Mode), vbInformation, Replace("#1# support not finished","#1#",Mode))
+                return None  # v1.94
+        # 27.11.20: Juergen
+    return Mode  # v1.94
+
+
+def _Create_Upload_Command(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType, HexFile):  # v1.94
+    """Befehl (oder Liste von Befehlen) zum Bauen und Hochladen; '' wenn er nicht erzeugt werden konnte, None wenn der Anwender abgebrochen hat (nur ARDUINOTest)"""  # v1.94
+    # 08.12.23: Jürgen
+    #CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
+    # added support for Linux and Mac
+    system_platform = platform.platform()
+    if not "Windows" in system_platform or M02a.Get_BoardTyp() == M02.HT_PICO:
+        useARDUINO_IDE=True
+    else:
+        useARDUINO_IDE=False
+
+    if PG.global_controller.ARDUINOTest:
+        answer = P01.MsgBox('Use ARDUINO IDE (Ja)\nuse ARDUINO Builder (Nein)\nAbbrechen', vbQuestion + vbYesNoCancel, 'ARDUINOTest')  # v1.17: Web-Dialog
+        if answer == vbCancel:  # v1.17
+            return None  # cancelation return  # v1.94
+        useARDUINO_IDE = (answer == vbYes)  # v1.17
+
+    if PG.get_global_controller().useARDUINO_IDE==True or (M02a.Get_BoardTyp() == M02.HT_ESP32 and PG.get_global_controller().useESP32WinBat==False) or M02a.Get_BoardTyp() == M02.HT_PICO:
+        useARDUINO_IDE = True
+
+    if M28.Get_Bool_Config_Var("Use_PlatformIO") == False:
+        if not useARDUINO_IDE:
+            CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
+        else:
+            CommandStr = Create_ARDUINO_IDE_Cmd(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType)
+    else:
+        if HexFile != '':                                                                  # fertige Datei hochladen, nichts uebersetzen  # v1.09
+            CommandStr = Create_PIO_Hex_cmd(ResFile, ComPort, BuildOptions, HexFile)  # v1.09
+        else:  # v1.09
+            CommandStr = Create_PIO_Build_cmd(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType)  # v1.09
+
+    # 02.11.19: Added Quotation marks to prevent Problems with special characters in the path like '&'
+    # Disable "serial.SerialDiscovery" trial 2
+    # 16.03.20:
+    # Problem: Change the background color to Red is not working
+    #CommandStr = CommandStr & " 2>&1 | find /v "" StatusLogger "" | find /v ""serial.SerialDiscovery"" | find /v ""fungsvorgang...
+    return CommandStr  # v1.94
+
+
+def _Upload_Config_Only(ComPort, Mode, HexFile):  # v1.94
+    """Schnelles Update versuchen. True: nur die Konfiguration wurde übertragen, False: das ganze Programm ist nötig, None: Abbruch (Meldung oder Hinweis im Protokoll ist erfolgt)."""  # v1.94
+    # DynDone = False  # v1.25  # v1.94 (entfallen)
+    if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25
+        Shared = M42.Reuse_Connection(ComPort)  # v1.40: schon im EFFECT Mode mit diesem Anschluss verbunden: Verbindung nicht schliessen und neu oeffnen
+        Fast = Run_Fast_Update(ComPort, Shared=Shared)  # v1.79
+        if Fast == 'done':  # v1.79  # v1.94
+            return True  # v1.94: nur die Konfiguration wurde uebertragen (ESP32/Pico, Option serial_cfg)
+        if Fast == 'failed':  # v1.79
+            PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
+            return None  # v1.51: Last_Upload.ok ist schon False  # v1.94
+        if M02a.Get_BoardTyp() == M02.HT_PICO and ST.ist_testfake(str(ComPort)):  # v1.75: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)  # v1.94
+            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.75
+            Stop_Compile_Time_Display()  # v1.75
+            return None  # v1.75  # v1.94
+    return False  # v1.94
+
+
+def _Pico_USB_Identity(ComPort):  # v1.94
+    """Pico: serial/location VOR dem Upload ermitteln (für After_Full_Flash nach Reboot); (None, None) bei anderen Boards"""  # v1.94
+    if M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.34
+        for d, vid, pid, serial, location in DC.list_port_names():  # v1.34
+            if d == ComPort:  # v1.34
+                return serial, location  # v1.34  # v1.94
+    return None, None  # v1.94
+
+
+def _Run_Upload_Command(CommandStr, Mode, HexFile, StepTitle):  # v1.94
+    """Befehl oder Liste von Befehlen im Fenster Kompilieren und Hochladen ausführen (Liste: bis zum ersten Fehler); Ergebnis des letzten Befehls"""  # v1.94
+    #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, PromptUser)
+    # FastReason = M42.Fallback_Text()  # v1.90 (entfallen)
+    M42.Fallback_Text()  # v1.43: der Grund eines Rueckfalls steht schon im Fenster, hier nur abholen  # v1.90: geleert wird nur noch in Begin_Upload_Log
+    if type(CommandStr) == str:
+        Title = StepTitle  # v1.12
+        if Title == '' and HexFile != '':                                              # fertige Datei: nichts wird kompiliert, es dauert nur Sekunden  # v1.12
+            Title = M09.Get_Language_Str('Hochladen gestartet. Die fertig übersetzte Datei wird hochgeladen (es wird nichts übersetzt).')  # v1.12
+        if Title != '':  # v1.12
+            # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=(FastReason == ""))  # v1.90 (entfallen)
+            Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=False)  # v1.43  # v1.90
+        else:  # v1.12
+            # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=(FastReason == ""))  # v1.90 (entfallen)
+            Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=False)  # v1.43  # v1.90
+    else:
+        show_intro = True
+        for command in CommandStr:
+            Res = PG.dialog_parent.start_ARDUINO_program_cmd(command,arduino_type=Mode, empty_text=False, show_intro=show_intro)
+            if Res != 0:
+                break
+            show_intro = False
+            #Stop_Compile_Time_Display()
+    return Res  # v1.94
+
+
+def _Upload_Run_Failed(Res, ResFile):  # v1.94
+    """True, wenn der Lauf gescheitert ist: nach dem Ergebnis des Befehls oder weil er die Datei ResFile geschrieben hat"""  # v1.94
+    Failed = False  # v1.94
+    # Bring Excel to the top                                                ' 19.05.20:
+    # Is not working if an other application has be moved above Excel with Alt+Tab
+    # But this is a feature of Windows.
+    #   See: https://docs.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow
+    # But it brings up excel again after the upload to the Arduino
+    # Without this funchion an other program was activated after the upload for some reasons
+    #Bring_to_front(hwnd)
+    if (Res == M40.Success) or (Res == M40.Timeout) or (Res == M40.UserBreak):
+        pass
+    elif M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Upload_Completed(Output_Lines(_Last_Output())):  # v1.71: picotool ist erst nach Pruefung und Neustart abgebrochen
+        upload_logger.warning('Hochladen: picotool hat nach dem Neustart des Pico mit picoboot::connection_error abgebrochen. Das Programm ist geschrieben und geprueft, das Hochladen gilt als gelungen.')  # v1.71
+    else:
+        Failed = True
+    #    P01.Unload(F00.StatusMsg_UserForm)
+    #    P01.MsgBox(M09.Get_Language_Str('Fehler ') + Res + M09.Get_Language_Str(' beim Starten des Arduino Programms \'') + CommandStr + '\'', vbCritical, M09.Get_Language_Str('Fehler beim Starten des Arduino programms'))
+
+    if Dir(ResFile) != '':
+        arduinoMonitorPage=PG.global_controller.getFramebyName ("ARDUINOMonitorPage")
+        arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
+        Failed = True
+    return Failed  # v1.94
+
+
+def _Build_and_Upload(CommandStr, ResFile, ComPort, Mode, SrcDir, HexFile, StepTitle):  # v1.94
+    """Das ganze Programm bauen und hochladen. Ergebnis: (Failed, pico_serial, pico_location)"""  # v1.94
+    # Change to the directory because the Arduino compiler doesn't like special characters like "ä" in the path
+    SafeChDriveAndDir(SrcDir)
+    try:  # v1.91
+        os.remove(ResFile)  # Rest eines abgebrochenen Laufs, sonst gilt jedes Hochladen als gescheitert (Issue 534)  # v1.91
+    except OSError:  # v1.91
+        pass  # v1.91
+    # 18.01.24: Jürgen
+    if Use_Excel_Console():
+        # 27.11.20 Juergen: use modal ShellExecute user form
+        #*HL needs to be reworked
+        pass
+        Stop_Compile_Time_Display()
+        F00.notimplemented("Excel Console")
+        #Res = UserForm_RunProgram.ShellExecute(CommandStr, 0, Replace(Get_Language_Str('Programmiere #1# Arduino'), "#1#", ArduName) + ' - ' + FileNameExt(InoName), PromptUser, 0x800000, TextColor, Get_Language_Str('Senden zum Arduino abbrechen?'))
+    else:
+        pico_serial, pico_location = _Pico_USB_Identity(ComPort)  # v1.34  # v1.94
+        PG.global_controller.disconnect()
+        Res = _Run_Upload_Command(CommandStr, Mode, HexFile, StepTitle)  # v1.94
+    Failed = _Upload_Run_Failed(Res, ResFile)  # v1.94: mit Excel Console gibt es kein Res (UnboundLocalError, wie bisher)
+    return Failed, pico_serial, pico_location  # v1.94
+
+
+def _Finish_Failed_Upload(HexFile, Mode):  # v1.94
+    """Gescheitertes Kompilieren oder Hochladen melden; liefert False"""  # v1.94
+    # _lines = getattr(PG.global_controller.getFramebyName("ARDUINOMonitorPage"), 'lines', [])  # v1.13: Ausgabe dieses Laufs (Web); sonst leer  # v1.50 (entfallen)
+    _lines = Output_Lines(_Last_Output())  # v1.50: Ausgabe dieses Laufs (Prog_Generator.last_output)
+    if sys.platform.startswith('win') and M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Failed_Unable_To_Connect(_lines):  # v1.44: picotool findet den Pico nicht (Treiber WinUSB): beim naechsten Hochladen mbed, ohne Meldung
+        _PICO_DRIVER["force_mbed"] = True  # v1.44
+        upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
+    Report_Failure(_lines, HexFile != '', Mode == 'Right')  # v1.79
+    M30.EndProg()
+    return False
+
+
+def _Finish_Full_Upload(ComPort, ComPortColumn, Mode, HexFile, pico_serial, pico_location):  # v1.94
+    """Nach dem gelungenen Hochladen des ganzen Programms: Konfiguration übertragen und den Anschluss im Blatt nachführen"""  # v1.94
+    if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
+        __Erase_ESP32_Filesystem(ComPort)  # v1.32
+    import proggen.M07_COM_Port_New as M07New_  # v1.73
+    M07New_.Foreign_Upload_Done(ComPort)  # v1.73: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
+    M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
+    if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25: die Konfiguration kommt nach dem Programm
+        Send_Config_After_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location)  # v1.79
+    __Write_Back_New_ComPort(ComPortColumn, ComPort)  # v1.36: Pico meldet sich nach dem Neustart evtl. an einem anderen COM Port
+
+
 def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, SrcDir,CreateFilesOnly=False, LEDsInUse=None, HexFile='', StepTitle=''): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files  # v1.12
-    ComPort = String()
-
-    BuildOptions = String()
-
-    CommandStr = String()
-
-    ResFile = String()
-
-    Mode = String()
-
-    DeviceSignature = int()
-
-    CPUType = String()
-
     #*HL hwnd = LongPtr()
 
     #*HL ArduName = String()
@@ -2787,136 +3027,35 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         if answer == vbCancel:  # v1.17
             return False# cancelation return to "ConfigurationOage"
         PG.global_controller.execute_upload = (answer == vbYes) # True=compile and upload - False = only compile  # v1.17
-            
 
-    Start = Variant()
-    fn_return_value=False
-    # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
-    #------------------------------------------------------------------------------------------------------------------------------------------------
-    ## VB2PY (CheckDirective) VB directive took path 1 on VBA7
-    # 05.06.20:
-    #*HL hwnd = Application.hwnd
-    ## VB2PY (CheckDirective) VB directive took path 1 on OLD_LIB_CHECK
-    Check_Required_Libs_and_Install_missing()
-    if ComPortColumn == M25.COMPort_COL:
-        SetArduName('LED')
-    else:
-        SetArduName(M25.Page_ID)
-        
-    #P01.Unload(UserForm_Options) # already done
-    F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), "#1#", GetArduName()) + vbCr + M30.FileNameExt(InoName), '...')
-    
-    if not CreateFilesOnly:  # v1.90
-        Begin_Upload_Log()  # v1.90
-    BoardBefore = M02a.Get_BoardTyp()  # v1.54: Typ der LichtMaschine, fuer den die Kopfdatei erzeugt wurde
-    # Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)  # v1.89 (entfallen)
-    Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly, AskForeign=True)  # v1.89
-    if Fn_result == False:
+    Fn_result, BoardBefore, BuildOptions, DeviceSignature = _Check_Board_Before_Upload(InoName, ComPortColumn, BuildOptColumn, CreateFilesOnly)  # v1.94
+    if not Fn_result:  # v1.94
         Stop_Compile_Time_Display()
-        return fn_return_value
+        return False  # v1.94
     if Board_Changed_Restart(BoardBefore, ComPortColumn, CreateFilesOnly, HexFile):  # v1.54: in der Geraeteauswahl auf einen anderen Typ umgestellt: Kopfdatei neu erzeugen
         Stop_Compile_Time_Display()  # v1.54
         return Restart_With_New_Board(BoardBefore)  # v1.54
-    CPUType = GetCPUTypeFromSignature(DeviceSignature, '')
-    if CPUType != '':
-        F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1# '), '#1#', GetArduName()) + vbCr + M30.FileNameExt(InoName) + vbCr + CPUType, '...')
-    ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn)
-    ComPort = F00.port_check_format(ComPort)
-    Update_Compile_Time(True)
-    
-    # 21.01.2021 Optionally get IP Address from cell left to com port
-    if M02a.Get_BoardTyp() == M02.HT_ESP32 and P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1) != "":
-        ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
-        ComPort = F00.port_check_format(ComPort)
-    
-    if not CreateFilesOnly and not Check_ComPort(ComPort):  # v1.91
+    ComPort = _Get_Upload_Port(InoName, ComPortColumn, DeviceSignature)  # v1.94
+    if not _Check_Upload_Target(ComPort, ComPortColumn, CreateFilesOnly):  # v1.94
         Stop_Compile_Time_Display()  # v1.91
         return False  # v1.91
-    if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
-            and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
-        from headless.headless_firmware_identity import ensure_target  # v1.57
-        try:  # v1.57
-            _Check_Step('Das Gerät an {port} wird nach seinem Typ gefragt ...', port=ComPort)  # v1.90
-            # ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.90 (entfallen)
-            ensure_target(str(ComPort), 'LICHTMASCHINE', report=_Check_Step)  # v1.57  # v1.90
-        except ValueError as error:  # v1.57
-            from _web.web_i18n import tr  # v1.57
-            P01.MsgBox(tr(str(error)), vbCritical)  # v1.57
-            Stop_Compile_Time_Display()  # v1.57
-            return False  # v1.57
-    if not CreateFilesOnly:  # v1.90
-        _Check_Step('Die Prüfung ist beendet, das Hochladen wird vorbereitet ...')  # v1.90
     ResFile = 'Start_Arduino_Result.txt'
-    if ComPortColumn == M25.COMPort_COL:
-        if M25.Page_ID == 'CAN':
-            Mode = 'CAN'
-        else:
-            Mode = 'Left'
-        SetArduName("LED")
-    else:
-        Mode = 'Right'
-        # SetArduName("Page_ID")  # v1.80 (entfallen)
-        SetArduName(M25.Page_ID)  # v1.80
-    TextColor = vbWhite
-    if M02a.Get_BoardTyp() == M02.HT_ESP32 or M02a.Get_BoardTyp() == M02.HT_PICO:
-        if Mode == 'Right':
-            P01.MsgBox(M09.Get_Language_Str('Wenn der ESP32 verwendet wird, dann wird kein rechter Arduino benötigt'), vbInformation, M09.Get_Language_Str('Rechter Arduino nicht benötigt'))
-            return fn_return_value
-        else:
-            Mode = M02a.Get_BoardTyp()
-            if Mode==M02.HT_PICO and M25.Page_ID == 'Selectrix':
-                P01.MsgBox(Replace('Error: The #1# support for \'' + M25.Page_ID + '\' is not finished yet',"#1#",Mode), vbInformation, Replace("#1# support not finished","#1#",Mode))
-                return fn_return_value
-        TextColor = vbYellow
-        # 27.11.20: Juergen
+    Mode = _Select_Upload_Mode(ComPortColumn)  # v1.94
+    if Mode is None:  # v1.94
+        return False  # v1.94
     CPUType = GetCPUTypeFromSignature(DeviceSignature, 'atmega328p')
-    # 08.12.23: Jürgen
-    #CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
-    # added support for Linux and Mac
-    system_platform = platform.platform()
-    if not "Windows" in system_platform or M02a.Get_BoardTyp() == M02.HT_PICO:
-        useARDUINO_IDE=True
-    else:
-        useARDUINO_IDE=False
-        
-    if PG.global_controller.ARDUINOTest:
-        answer = P01.MsgBox('Use ARDUINO IDE (Ja)\nuse ARDUINO Builder (Nein)\nAbbrechen', vbQuestion + vbYesNoCancel, 'ARDUINOTest')  # v1.17: Web-Dialog
-        if answer == vbCancel:  # v1.17
-            return False# cancelation return
-        useARDUINO_IDE = (answer == vbYes)  # v1.17
-    
-    if PG.get_global_controller().useARDUINO_IDE==True or (M02a.Get_BoardTyp() == M02.HT_ESP32 and PG.get_global_controller().useESP32WinBat==False) or M02a.Get_BoardTyp() == M02.HT_PICO:
-        useARDUINO_IDE = True
-        
-    if M28.Get_Bool_Config_Var("Use_PlatformIO") == False:
-        if not useARDUINO_IDE: 
-            CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
-        else:
-            CommandStr = Create_ARDUINO_IDE_Cmd(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType)
-    else:
-        if HexFile != '':                                                                  # fertige Datei hochladen, nichts uebersetzen  # v1.09
-            CommandStr = Create_PIO_Hex_cmd(ResFile, ComPort, BuildOptions, HexFile)  # v1.09
-        else:  # v1.09
-            CommandStr = Create_PIO_Build_cmd(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType)  # v1.09
-    
-    
-    # 02.11.19: Added Quotation marks to prevent Problems with special characters in the path like '&'
-    # Disable "serial.SerialDiscovery" trial 2
-    # 16.03.20:
-    # Problem: Change the background color to Red is not working
-    #CommandStr = CommandStr & " 2>&1 | find /v "" StatusLogger "" | find /v ""serial.SerialDiscovery"" | find /v ""fungsvorgang...
-    
-    
+    CommandStr = _Create_Upload_Command(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType, HexFile)  # v1.94
+    if CommandStr is None:  # v1.94
+        return False  # v1.94
     if CommandStr == '' or CommandStr == '""':
         P01.Unload(F00.StatusMsg_UserForm)
         M30.EndProg()
         return False
-    
+
     if CreateFilesOnly:
         Stop_Compile_Time_Display()
-        fn_return_value = True
-        return fn_return_value
-    
+        return True  # v1.94
+
     Start = P01.Time()
     Last_Upload.update(ok=False, host='')  # v1.24
     _Clear_Last_Output()  # v1.50
@@ -2926,118 +3065,29 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         M30.EndProg()
         return False  # v1.80
     #*HL Failed = Not UpdateSimulatorIfNeeded(False, Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) = 2 Or Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) = 3)
-    
-    DynDone = False  # v1.25: nur die Konfiguration wurde uebertragen (ESP32/Pico, Option serial_cfg)
-    if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25
-        Shared = M42.Reuse_Connection(ComPort)  # v1.40: schon im EFFECT Mode mit diesem Anschluss verbunden: Verbindung nicht schliessen und neu oeffnen
-        Fast = Run_Fast_Update(ComPort, Shared=Shared)  # v1.79
-        DynDone = Fast == 'done'  # v1.79
-        if Fast == 'failed':  # v1.79
-            PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
-            return False  # v1.51: Last_Upload.ok ist schon False
-        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and ST.ist_testfake(str(ComPort)):  # v1.75: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
-            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.75
-            Stop_Compile_Time_Display()  # v1.75
-            return False  # v1.75
+
+    DynDone = _Upload_Config_Only(ComPort, Mode, HexFile)  # v1.94
+    if DynDone is None:  # v1.94
+        return False  # v1.94
     Failed = not M39.UpdateSimulatorIfNeeded(False, (M39.Get_Sim_Mode() in (2,3)))  # v1.20
 
+    pico_serial = pico_location = None  # v1.94
     if not Failed and not DynDone:  # v1.25
-        # Change to the directory because the Arduino compiler doesn't like special characters like "ä" in the path
-        SafeChDriveAndDir(SrcDir)
-        try:  # v1.91
-            os.remove(ResFile)  # Rest eines abgebrochenen Laufs, sonst gilt jedes Hochladen als gescheitert (Issue 534)  # v1.91
-        except OSError:  # v1.91
-            pass  # v1.91
-        # 18.01.24: Jürgen
-        if Use_Excel_Console():
-            # 27.11.20 Juergen: use modal ShellExecute user form
-            #*HL needs to be reworked
-            pass
-            Stop_Compile_Time_Display()
-            F00.notimplemented("Excel Console")
-            #Res = UserForm_RunProgram.ShellExecute(CommandStr, 0, Replace(Get_Language_Str('Programmiere #1# Arduino'), "#1#", ArduName) + ' - ' + FileNameExt(InoName), PromptUser, 0x800000, TextColor, Get_Language_Str('Senden zum Arduino abbrechen?'))
-        else:
-            # Pico: serial/location VOR dem Upload ermitteln (für After_Full_Flash nach Reboot)  # v1.34
-            pico_serial = None  # v1.34
-            pico_location = None  # v1.34
-            if M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.34
-                for d, vid, pid, serial, location in DC.list_port_names():  # v1.34
-                    if d == ComPort:  # v1.34
-                        pico_serial = serial  # v1.34
-                        pico_location = location  # v1.34
-                        break  # v1.34
-            PG.global_controller.disconnect()
-            #Res = M40.ShellAndWait(CommandStr, 0, vbNormalFocus, PromptUser)
-            # FastReason = M42.Fallback_Text()  # v1.90 (entfallen)
-            M42.Fallback_Text()  # v1.43: der Grund eines Rueckfalls steht schon im Fenster, hier nur abholen  # v1.90: geleert wird nur noch in Begin_Upload_Log
-            if type(CommandStr) == str:
-                Title = StepTitle  # v1.12
-                if Title == '' and HexFile != '':                                              # fertige Datei: nichts wird kompiliert, es dauert nur Sekunden  # v1.12
-                    Title = M09.Get_Language_Str('Hochladen gestartet. Die fertig übersetzte Datei wird hochgeladen (es wird nichts übersetzt).')  # v1.12
-                if Title != '':  # v1.12
-                    # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=(FastReason == ""))  # v1.90 (entfallen)
-                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, title=Title, empty_text=False)  # v1.43  # v1.90
-                else:  # v1.12
-                    # Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=(FastReason == ""))  # v1.90 (entfallen)
-                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode, empty_text=False)  # v1.43  # v1.90
-            else:
-                show_intro = True
-                for command in CommandStr:
-                    Res = PG.dialog_parent.start_ARDUINO_program_cmd(command,arduino_type=Mode, empty_text=False, show_intro=show_intro)
-                    if Res != 0:
-                        break
-                    show_intro = False
-                    #Stop_Compile_Time_Display()
-        # Bring Excel to the top                                                ' 19.05.20:
-        # Is not working if an other application has be moved above Excel with Alt+Tab
-        # But this is a feature of Windows.
-        #   See: https://docs.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow
-        # But it brings up excel again after the upload to the Arduino
-        # Without this funchion an other program was activated after the upload for some reasons
-        #Bring_to_front(hwnd)
-        if (Res == M40.Success) or (Res == M40.Timeout) or (Res == M40.UserBreak):
-            pass
-        elif M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Upload_Completed(Output_Lines(_Last_Output())):  # v1.71: picotool ist erst nach Pruefung und Neustart abgebrochen
-            upload_logger.warning('Hochladen: picotool hat nach dem Neustart des Pico mit picoboot::connection_error abgebrochen. Das Programm ist geschrieben und geprueft, das Hochladen gilt als gelungen.')  # v1.71
-        else:
-            Failed = True
-        #    P01.Unload(F00.StatusMsg_UserForm)
-        #    P01.MsgBox(M09.Get_Language_Str('Fehler ') + Res + M09.Get_Language_Str(' beim Starten des Arduino Programms \'') + CommandStr + '\'', vbCritical, M09.Get_Language_Str('Fehler beim Starten des Arduino programms'))
-        
-        if Dir(ResFile) != '':
-            arduinoMonitorPage=PG.global_controller.getFramebyName ("ARDUINOMonitorPage")
-            arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
-            Failed = True
-    
+        Failed, pico_serial, pico_location = _Build_and_Upload(CommandStr, ResFile, ComPort, Mode, SrcDir, HexFile, StepTitle)  # v1.94
+
     if Failed:
-        # _lines = getattr(PG.global_controller.getFramebyName("ARDUINOMonitorPage"), 'lines', [])  # v1.13: Ausgabe dieses Laufs (Web); sonst leer  # v1.50 (entfallen)
-        _lines = Output_Lines(_Last_Output())  # v1.50: Ausgabe dieses Laufs (Prog_Generator.last_output)
-        if sys.platform.startswith('win') and M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Failed_Unable_To_Connect(_lines):  # v1.44: picotool findet den Pico nicht (Treiber WinUSB): beim naechsten Hochladen mbed, ohne Meldung
-            _PICO_DRIVER["force_mbed"] = True  # v1.44
-            upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
-        Report_Failure(_lines, HexFile != '', Mode == 'Right')  # v1.79
-        M30.EndProg()
-        return False
-    else:
-        Stop_Compile_Time_Display()
-        Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
-        if DynDone:  # v1.25
-            Show_Upload_Done(Start, ConfigOnly=True)  # v1.79
-        else:  # v1.25
-            if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
-                __Erase_ESP32_Filesystem(ComPort)  # v1.32
-            import proggen.M07_COM_Port_New as M07New_  # v1.73
-            M07New_.Foreign_Upload_Done(ComPort)  # v1.73: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
-            M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
-            if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25: die Konfiguration kommt nach dem Programm
-                Send_Config_After_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location)  # v1.79
-            __Write_Back_New_ComPort(ComPortColumn, ComPort)  # v1.36: Pico meldet sich nach dem Neustart evtl. an einem anderen COM Port
-            Show_Upload_Done(Start)  # v1.79
-        PG.global_controller.showFramebyName("ProgGeneratorPage")
-        Last_Upload.update(ok=(not CreateFilesOnly), host='')  # v1.24: Hochladen per USB geklappt
-        fn_return_value = True                                                         # VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.10
-        return fn_return_value  # v1.10
-        
+        return _Finish_Failed_Upload(HexFile, Mode)  # v1.94
+    Stop_Compile_Time_Display()
+    Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
+    if DynDone:  # v1.25
+        Show_Upload_Done(Start, ConfigOnly=True)  # v1.79
+    else:  # v1.25
+        _Finish_Full_Upload(ComPort, ComPortColumn, Mode, HexFile, pico_serial, pico_location)  # v1.94
+        Show_Upload_Done(Start)  # v1.79
+    PG.global_controller.showFramebyName("ProgGeneratorPage")
+    Last_Upload.update(ok=(not CreateFilesOnly), host='')  # v1.24: Hochladen per USB geklappt
+    return True  # v1.10: VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.94
+
 def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions, Device='', StepTitle=''):  # v1.62
     """Ein eigenes Programm (PlatformIO-Projekt aus SourceDir und den erzeugten Dateien Generated) für einen Nano übersetzen und hochladen, ohne Blatt: Anschluss (ComPort) und Board (BuildOptions,
     '--board arduino:avr:nano:cpu=...') kommen vom Aufrufer, der sie mit der Geräteauswahl des Programm Generators bestimmt hat. Fenster Kompilieren und Hochladen und Fehlermeldungen sind dieselben wie

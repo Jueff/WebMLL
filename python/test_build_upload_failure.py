@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-30) - test_build_upload_failure.py
+# Datei-Version: 1.12 (2026-12-30) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.11
+# Version:        1.12
 # Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-30  Der Fehlerzweig steht in _Finish_Failed_Upload (M08_ARDUINO 1.94, Compile_and_Upload_Prog_to_Arduino aufgeteilt). Zeilen mit '# v1.12'
 #   1.11  2026-12-30  Version 7.25 (Issue 498): Show_Download_Failed gehört zu den geprüften Funktionen. Zeilen mit '# v1.11'
 #   1.10  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.09  2026-12-28  Pull Request 407: auf Rechnern mit com0com-Fakes kamen deren Anschlüsse zur ersetzten Liste dazu; ersetzt wird jetzt serial_transport.list_com_ports. Zeilen mit '# v1.09'
@@ -459,8 +460,8 @@ class WiringTests(unittest.TestCase):
     """Der Fehlerzweig von Compile_and_Upload_Prog_to_Arduino benutzt die neuen Funktionen (der Aufbau des ganzen Laufs braucht die Excel-Schicht und Hardware)"""
 
     def failed_branch(self):
-        start = M08_SOURCE.rindex("    if Failed:\r\n", 0, M08_SOURCE.index("        _lines = Output_Lines("))
-        return M08_SOURCE[start:M08_SOURCE.index("        M30.EndProg()\r\n        return False", start)]
+        start = M08_SOURCE.index("def _Finish_Failed_Upload(")  # v1.12
+        return M08_SOURCE[start:M08_SOURCE.index("    M30.EndProg()\r\n    return False", start)]  # v1.12
 
     def test_lines_come_from_the_output_of_the_command(self):
         code = [l for l in self.failed_branch().splitlines() if not l.lstrip().startswith("#")]
@@ -483,7 +484,7 @@ class WiringTests(unittest.TestCase):
 
     def test_output_is_cleared_before_the_run(self):
         self.assertEqual(len([l for l in M08_SOURCE.splitlines() if l.strip().startswith("_Clear_Last_Output()")]), 1)
-        self.assertLess(re.search(r"_Clear_Last_Output\(\)  # v1\.\d+", M08_SOURCE).start(), M08_SOURCE.index("DynDone = False  # v1.25"))
+        self.assertLess(re.search(r"_Clear_Last_Output\(\)  # v1\.\d+", M08_SOURCE).start(), M08_SOURCE.index("DynDone = _Upload_Config_Only("))  # v1.12
 
     def test_the_new_functions_exist_once(self):
         tree = ast.parse(M08_SOURCE)
