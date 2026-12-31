@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-30) - M06_Write_Header_SW.py
+# Datei-Version: 1.27 (2026-12-30) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.26
+# Version:        1.27
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-30  Doppelbelegungsprüfung der Schalter A bis D in einer Schleife statt in vier fast gleichen Blöcken (Verhalten unverändert), Switch_Groups auch für Mainboard_LED- und Sound-Prüfung. Zeilen mit '# v1.27'
 #   1.26  2026-12-30  Issues 507, 508 (Code-Review): Eingänge ab 256 bei Push-Button-Tastern, Prüfung der Variablennamen und Sound-Pins, Meldungen stürzen nicht mehr ab. Zeilen mit '# v1.26'
 #   1.25  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.25'
 #   1.24  2026-12-28  Issue 422: Meldung, wenn mehr Schalter und Variablen gemeldet werden sollen, als in eine Nachricht passen. Zeilen mit '# v1.24'
@@ -506,7 +507,8 @@ def Show_Invalid_Mainboard_Pin(Alias):  # v1.25
 def Check_Mainboard_LED_Pins(Pins):  # v1.25
     """Kein über einen Alias benutzter Pin von Mainboard_LED (Pins: Pin -> Alias) darf in dieser Konfiguration schon anders benutzt sein: ein Ausgang würde sonst gegen Taster oder LED-Bus arbeiten."""  # v1.25
     Used = []  # v1.25
-    for Letter, Cnt, Lst in (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst)):  # v1.25
+    # for Letter, Cnt, Lst in (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst)):  # v1.27 (entfallen)
+    for Letter, Cnt, Lst in Switch_Groups():  # v1.27
         if Cnt > 0:  # v1.25
             Used.append(('Switch' + Letter, Lst))  # v1.25
     if SwitchB_InpCnt > 0 or SwitchC_InpCnt > 0:  # v1.25
@@ -1712,80 +1714,100 @@ def Check_CLK_a_RST_Pin_Usage(Letter1, InpLst1):
     _fn_return_value = True
     return _fn_return_value
 
+def Switch_Groups():  # v1.27
+    """Die Schaltergruppen als (Buchstabe, Anzahl benutzter Eingänge, Pin-Liste)"""  # v1.27
+    return (('A', SwitchA_InpCnt, SwitchA_InpLst), ('B', SwitchB_InpCnt, SwitchB_InpLst), ('C', SwitchC_InpCnt, SwitchC_InpLst), ('D', SwitchD_InpCnt, SwitchD_InpLst))  # v1.27
+
 def No_Duplicates_in_InpLists():
     global SwitchA_InpCnt, SwitchB_InpCnt, SwitchC_InpCnt, SwitchD_InpCnt,SwitchA_InpLst,SwitchB_InpLst,SwitchC_InpLst,SwitchD_InpLst, LED_PINNr_List, LDR_Pin_Number, Serial_PinLst
      
     _fn_return_value = False
     #-----------------------------------------------------
-    if SwitchA_InpCnt > 0:
-        if SwitchB_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('A', 'B', SwitchA_InpLst, SwitchB_InpLst) == False:
-                return _fn_return_value
-        if SwitchC_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('A', 'C', SwitchA_InpLst, SwitchC_InpLst) == False:
-                return _fn_return_value
-        if SwitchD_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('A', 'D', SwitchA_InpLst, SwitchD_InpLst) == False:
-                return _fn_return_value
-        if No_Duplicates_in_two_InpLists('A', 'LED', SwitchA_InpLst, LED_PINNr_List) == False:
-            return _fn_return_value
-        if Read_LDR:
-            if No_Duplicates_in_two_InpLists('A', 'LDR', SwitchA_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:
-                return _fn_return_value
-        if Check_CLK_a_RST_Pin_Usage('A', SwitchA_InpLst) == False:
-            return _fn_return_value
-            # 04.11.20:
-        if No_Duplicates_in_two_InpLists('A', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:
-            return _fn_return_value
-            # 08.10.21: Juergen
-    if SwitchB_InpCnt > 0:
-        if SwitchC_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('B', 'C', SwitchB_InpLst, SwitchC_InpLst) == False:
-                return _fn_return_value
-        if SwitchD_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('B', 'D', SwitchB_InpLst, SwitchD_InpLst) == False:
-                return _fn_return_value
-        if No_Duplicates_in_two_InpLists('B', 'LED', SwitchB_InpLst, LED_PINNr_List) == False:
-            return _fn_return_value
-        if Read_LDR:
-            if No_Duplicates_in_two_InpLists('B', 'LDR', SwitchB_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:
-                return _fn_return_value
-        if Check_CLK_a_RST_Pin_Usage('B', SwitchB_InpLst) == False:
-            return _fn_return_value
-            # 04.11.20:
-        # if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
-        if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchB_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
-            return _fn_return_value
-            # 08.10.21: Juergen
-    if SwitchC_InpCnt > 0:
-        if SwitchD_InpCnt > 0:
-            if No_Duplicates_in_two_InpLists('C', 'D', SwitchC_InpLst, SwitchD_InpLst) == False:
-                return _fn_return_value
-        if No_Duplicates_in_two_InpLists('C', 'LED', SwitchC_InpLst, LED_PINNr_List) == False:
-            return _fn_return_value
-        if Read_LDR:
-            if No_Duplicates_in_two_InpLists('C', 'LDR', SwitchC_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:
-                return _fn_return_value
-        if Check_CLK_a_RST_Pin_Usage('C', SwitchC_InpLst) == False:
-            return _fn_return_value
-            # 04.11.20:
-        # if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
-        if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchC_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
-            return _fn_return_value
-            # 08.10.21: Juergen
-    if SwitchD_InpCnt > 0:
-        if No_Duplicates_in_two_InpLists('D', 'LED', SwitchD_InpLst, LED_PINNr_List) == False:
-            return _fn_return_value
-        if Read_LDR:
-            if No_Duplicates_in_two_InpLists('D', 'LDR', SwitchD_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:
-                return _fn_return_value
-        if Check_CLK_a_RST_Pin_Usage('D', SwitchD_InpLst) == False:
-            return _fn_return_value
-            # 04.11.20:
-        # if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)
-        if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchD_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26
-            return _fn_return_value
-            # 08.10.21: Juergen
+    # if SwitchA_InpCnt > 0:  # v1.27 (entfallen)
+    #     if SwitchB_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('A', 'B', SwitchA_InpLst, SwitchB_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if SwitchC_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('A', 'C', SwitchA_InpLst, SwitchC_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if SwitchD_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('A', 'D', SwitchA_InpLst, SwitchD_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('A', 'LED', SwitchA_InpLst, LED_PINNr_List) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #     if Read_LDR:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('A', 'LDR', SwitchA_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if Check_CLK_a_RST_Pin_Usage('A', SwitchA_InpLst) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 04.11.20:  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('A', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 08.10.21: Juergen  # v1.27 (entfallen)
+    # if SwitchB_InpCnt > 0:  # v1.27 (entfallen)
+    #     if SwitchC_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('B', 'C', SwitchB_InpLst, SwitchC_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if SwitchD_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('B', 'D', SwitchB_InpLst, SwitchD_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('B', 'LED', SwitchB_InpLst, LED_PINNr_List) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #     if Read_LDR:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('B', 'LDR', SwitchB_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if Check_CLK_a_RST_Pin_Usage('B', SwitchB_InpLst) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 04.11.20:  # v1.27 (entfallen)
+    #     # if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('B', 'SOUND', SwitchB_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 08.10.21: Juergen  # v1.27 (entfallen)
+    # if SwitchC_InpCnt > 0:  # v1.27 (entfallen)
+    #     if SwitchD_InpCnt > 0:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('C', 'D', SwitchC_InpLst, SwitchD_InpLst) == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('C', 'LED', SwitchC_InpLst, LED_PINNr_List) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #     if Read_LDR:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('C', 'LDR', SwitchC_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if Check_CLK_a_RST_Pin_Usage('C', SwitchC_InpLst) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 04.11.20:  # v1.27 (entfallen)
+    #     # if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('C', 'SOUND', SwitchC_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 08.10.21: Juergen  # v1.27 (entfallen)
+    # if SwitchD_InpCnt > 0:  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('D', 'LED', SwitchD_InpLst, LED_PINNr_List) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #     if Read_LDR:  # v1.27 (entfallen)
+    #         if No_Duplicates_in_two_InpLists('D', 'LDR', SwitchD_InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:  # v1.27 (entfallen)
+    #             return _fn_return_value  # v1.27 (entfallen)
+    #     if Check_CLK_a_RST_Pin_Usage('D', SwitchD_InpLst) == False:  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 04.11.20:  # v1.27 (entfallen)
+    #     # if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchA_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26 (entfallen)  # v1.27 (entfallen)
+    #     if No_Duplicates_in_two_InpLists('D', 'SOUND', SwitchD_InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.26  # v1.27 (entfallen)
+    #         return _fn_return_value  # v1.27 (entfallen)
+    #         # 08.10.21: Juergen  # v1.27 (entfallen)
+    Groups = Switch_Groups()  # v1.27
+    for Index, (Letter, Cnt, InpLst) in enumerate(Groups):  # v1.27
+        if Cnt > 0:  # v1.27
+            for Letter2, Cnt2, InpLst2 in Groups[Index + 1:]:  # v1.27: jede Gruppe nur gegen die folgenden
+                if Cnt2 > 0:  # v1.27
+                    if No_Duplicates_in_two_InpLists(Letter, Letter2, InpLst, InpLst2) == False:  # v1.27
+                        return _fn_return_value  # v1.27
+            if No_Duplicates_in_two_InpLists(Letter, 'LED', InpLst, LED_PINNr_List) == False:  # v1.27
+                return _fn_return_value  # v1.27
+            if Read_LDR:  # v1.27
+                if No_Duplicates_in_two_InpLists(Letter, 'LDR', InpLst, LDR_Pin_Number, 'Set_LDR_Pin_Number()') == False:  # v1.27
+                    return _fn_return_value  # v1.27
+            if Check_CLK_a_RST_Pin_Usage(Letter, InpLst) == False:  # 04.11.20:  # v1.27
+                return _fn_return_value  # v1.27
+            if No_Duplicates_in_two_InpLists(Letter, 'SOUND', InpLst, Serial_PinLst, M02.SF_SERIAL_SOUND_PIN) == False:  # 08.10.21: Juergen  # v1.27
+                return _fn_return_value  # v1.27
     _fn_return_value = True
     return _fn_return_value
 

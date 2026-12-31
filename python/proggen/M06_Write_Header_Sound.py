@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.01 (2026-12-30) - M06_Write_Header_Sound.py
+# Datei-Version: 1.02 (2026-12-30) - M06_Write_Header_Sound.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_Sound.py
 # Path:           proggen/M06_Write_Header_Sound.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-30  Check_Sound_Duplicates prüft die Schalter A bis D in einer Schleife über M06SW.Switch_Groups (Verhalten unverändert). Zeilen mit '# v1.02'
 #   1.01  2026-12-30  Issue 530: Sound-Kanäle des Hauptblatts bleiben bei include(...) erhalten, nur das erste Blatt leert SoundLines. Zeilen mit '# v1.01'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 # ----------------------------------------------------------------------------------------------
@@ -257,18 +258,22 @@ def Check_Sound_Duplicates():
     _fn_return_value = False
     if M06SW.No_Duplicates_in_two_Lists('LED', M06SW.Serial_PinLst, M06SW.LED_PINNr_List, M02.SF_SERIAL_SOUND_PIN) == False:
         return _fn_return_value
-    if M06SW.SwitchA_InpCnt:
-        if M06SW.No_Duplicates_in_two_Lists('Switch A', M06SW.Serial_PinLst, M06SW.SwitchA_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:
-            return _fn_return_value
-    if M06SW.SwitchB_InpCnt:
-        if M06SW.No_Duplicates_in_two_Lists('Switch B', M06SW.Serial_PinLst, M06SW.SwitchB_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:
-            return _fn_return_value
-    if M06SW.SwitchC_InpCnt:
-        if M06SW.No_Duplicates_in_two_Lists('Switch C', M06SW.Serial_PinLst, M06SW.SwitchC_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:
-            return _fn_return_value
-    if M06SW.SwitchD_InpCnt:
-        if M06SW.No_Duplicates_in_two_Lists('Switch D', M06SW.Serial_PinLst, M06SW.SwitchD_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:
-            return _fn_return_value
+    # if M06SW.SwitchA_InpCnt:  # v1.02 (entfallen)
+    #     if M06SW.No_Duplicates_in_two_Lists('Switch A', M06SW.Serial_PinLst, M06SW.SwitchA_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.02 (entfallen)
+    #         return _fn_return_value  # v1.02 (entfallen)
+    # if M06SW.SwitchB_InpCnt:  # v1.02 (entfallen)
+    #     if M06SW.No_Duplicates_in_two_Lists('Switch B', M06SW.Serial_PinLst, M06SW.SwitchB_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.02 (entfallen)
+    #         return _fn_return_value  # v1.02 (entfallen)
+    # if M06SW.SwitchC_InpCnt:  # v1.02 (entfallen)
+    #     if M06SW.No_Duplicates_in_two_Lists('Switch C', M06SW.Serial_PinLst, M06SW.SwitchC_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.02 (entfallen)
+    #         return _fn_return_value  # v1.02 (entfallen)
+    # if M06SW.SwitchD_InpCnt:  # v1.02 (entfallen)
+    #     if M06SW.No_Duplicates_in_two_Lists('Switch D', M06SW.Serial_PinLst, M06SW.SwitchD_InpLst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.02 (entfallen)
+    #         return _fn_return_value  # v1.02 (entfallen)
+    for Letter, Cnt, Lst in M06SW.Switch_Groups():  # v1.02
+        if Cnt:  # v1.02
+            if M06SW.No_Duplicates_in_two_Lists('Switch ' + Letter, M06SW.Serial_PinLst, Lst, M02.SF_SERIAL_SOUND_PIN) == False:  # v1.02
+                return _fn_return_value  # v1.02
     if M06SW.SwitchB_InpCnt > 0 or M06SW.SwitchC_InpCnt > 0:
         if M06SW.No_Duplicates_in_two_Lists('Switch B/C Clock', M06SW.Serial_PinLst, M06SW.CLK_Pin_Number, M02.SF_SERIAL_SOUND_PIN) == False:
             return _fn_return_value
