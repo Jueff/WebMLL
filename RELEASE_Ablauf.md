@@ -1,5 +1,5 @@
-Datei-Version: 1.14 (2026-12-30) - RELEASE_Ablauf.md
-Gilt für Version 7.29
+Datei-Version: 1.15 (2026-12-31) - RELEASE_Ablauf.md
+Gilt für Version 7.34
 
 # Release erstellen und veröffentlichen (Ablauf für den Entwickler)
 
@@ -23,7 +23,7 @@ Ein von mir gebautes `webmobaledlib.zip` gibt es nicht mehr: Das GitHub-Release 
    Es braucht Python (`py` oder `python`) auf dem Rechner, auf dem das Skript läuft.
 4. **Vergleich mit dem letzten Release (empfohlen):** Das zuletzt veröffentlichte ZIP als `webmobaledlib_vorheriges.zip` neben `zip_erstellen.bat` legen. Die Prüfung meldet dann eine **ältere
    Version** und **fehlende Dateien** (mehr als 5 Prozent: Fehler).
-5. **Hochladen** auf GitHub als `webmobaledlib.zip` (zusammen mit den beiden PDF) und die Hinweise (`RELEASE_Hinweise_x.y.md`) als Beschreibung.
+5. **Hochladen** auf GitHub als `webmobaledlib.zip`, zusammen mit **`START_HIER.md`** und den beiden PDF (`ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf`), also **vier Anhänge**, und die Hinweise (`RELEASE_Hinweise_x.y.md`) als Beschreibung.
 6. **Nachprüfen (einmal je Release):** Auf einem Testrechner mit der alten Version **Hilfe → Update webMobaLedLib …** ausführen: Es muss die neue Version zeigen und die richtige Zahl an
    Dateien. Danach darf beim Start keine rote Meldung erscheinen.
 
