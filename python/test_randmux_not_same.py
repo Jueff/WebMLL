@@ -1,15 +1,16 @@
-# Datei-Version: 1.00 (2026-12-27) - test_randmux_not_same.py
+# Datei-Version: 1.01 (2026-12-30) - test_randmux_not_same.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_randmux_not_same.py
 # Path:           test_randmux_not_same.py
-# Version:        1.00
-# Last Update:    2026-12-27
+# Version:        1.01
+# Last Update:    2026-12-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-27  RandMux mit RF_NOT_SAME: keine Endlosschleife, richtiger Kanal, Klammer im Makro (Issue 319)
+#   1.01  2026-12-30  Ordner LEDs_AutoConfig entfernt (nichts benutzt ihn). Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
-"""Übersetzt die echte Funktion Set_Dest_RandMux aus RandFunc.cpp und das Makro _CHECK_MODE_RF_NOT_SAME aus beiden
+"""Übersetzt die echte Funktion Set_Dest_RandMux aus RandFunc.cpp und das Makro _CHECK_MODE_RF_NOT_SAME aus
 MobaLedLib.h und prüft alle Zufallswerte. Ohne C++-Übersetzer werden die Tests übersprungen.
 Nicht geprüft: das Zeitverhalten von Proc_RandMux und der Lauf auf der Hardware."""
 import os
@@ -22,7 +23,7 @@ import simulator_linux.compiler_install as CI
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "libraries", "MobaLedLib", "src")
-HEADERS = [os.path.join(SRC, "MobaLedLib.h"), os.path.join(HERE, "LEDs_AutoConfig", "include_dir", "MobaLedLib.h")]
+HEADERS = [os.path.join(SRC, "MobaLedLib.h")]  # v1.01
 CXX = CI.find_compiler()
 
 RF_SEQ, RF_NOT_SAME = 2, 8

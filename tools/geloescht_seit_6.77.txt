@@ -16,3 +16,17 @@ python/proggen/M06_Write_MLLConfig.py
 python/proggen/M06b_Read_MLLConfig.py
 python/sicherungsverteiler/firmware/src/Helvetica_Bold6pt7b.h
 python/tools/Export_Code.xlsm
+python/LEDs_AutoConfig/LEDs_AutoConfig.dl.pgf
+python/LEDs_AutoConfig/cpip.css
+python/LEDs_AutoConfig/include_dir/Arduino.h
+python/LEDs_AutoConfig/include_dir/Dprintf.h
+python/LEDs_AutoConfig/include_dir/FastLED.h
+python/LEDs_AutoConfig/include_dir/IntDefs.h
+python/LEDs_AutoConfig/include_dir/LED_HeartBeat.h
+python/LEDs_AutoConfig/include_dir/Lib_Config.h
+python/LEDs_AutoConfig/include_dir/Lib_Config_2.h
+python/LEDs_AutoConfig/include_dir/Lib_Config_3.h
+python/LEDs_AutoConfig/include_dir/Macros.h
+python/LEDs_AutoConfig/include_dir/Macros_2.h
+python/LEDs_AutoConfig/include_dir/MobaLedLib.h
+python/LEDs_AutoConfig/include_dir/example_preprocessed.c

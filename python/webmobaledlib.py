@@ -1,12 +1,13 @@
-# Datei-Version: 7.27 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.28 (2026-12-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.27
+# Version:        7.28
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.28  2026-12-30  Version 7.28: Ordner LEDs_AutoConfig entfernt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.28'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
@@ -36,12 +37,6 @@
 #   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
 #   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
 #   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
-#   6.98  2026-12-28  Version 6.98: Issue 65, Schritt 3: Ablauf für ESP32 mit WLAN in proggen/M43_ESP32_OTA.py. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.98'
-#   6.97  2026-12-28  Version 6.97: Issue 65, Schritt 2: eine Stelle für PlatformIO (headless/headless_pio.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.97'
-#   6.96  2026-12-28  Version 6.96: Issue 65, Schritt 1: eine Ausführung für alle Upload-Wege (headless/headless_process.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.96'
-#   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
-#   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
-#   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -394,13 +389,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M80_Create_Multiplexer.py": "1.23",  # v7.17
     "proggen/Tabelle2.py": "1.00",
     "recover.py": "1.00",
-    "release_tools.py": "1.11",  # v7.15
-    "repair.py": "1.06",
+    "release_tools.py": "1.12",  # v7.28
+    "repair.py": "1.07",  # v7.28
     "serial_transport.py": "1.10",  # v7.16
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
     "simulator_linux/sim_ext_gen.py": "1.03",
+    "test_hsv_heartbeat_color.py": "1.01",  # v7.28
+    "test_randmux_not_same.py": "1.01",  # v7.28
     "userdata.py": "1.04",
     "vb2py/vbclasses.py": "1.07",
     "vb2py/vbfunctions.py": "1.02",  # v7.17
@@ -1014,7 +1011,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
 # VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
 # VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
-VERSION = "7.27 (2026-12-30)"  # v7.27
+# VERSION = "7.27 (2026-12-30)"  # v7.27  # v7.28 (entfallen)
+VERSION = "7.28 (2026-12-30)"  # v7.28
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
