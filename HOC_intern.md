@@ -1,5 +1,5 @@
-Datei-Version: 1.337 (2026-12-30) - HOC_intern.md
-Stand: Version 7.27
+Datei-Version: 1.338 (2026-12-31) - HOC_intern.md
+Stand: Version 7.28
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,35 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.28 (2026-12-31): Als App installieren
+
+**Anlass.** Ein Anwender findet die Funktion seines Browsers nicht, mit der man MobaLedLib Studio als App speichert. Wunsch von Harold am 2026-12-31: Das Programm soll es ihm abnehmen.
+
+**Umsetzung.**
+- **Manifest:** Das Programm liefert `/mll-app.webmanifest` mit Namen und Symbolen (192 und 512 Pixel). Ohne diese Angaben meldet der Browser sein Angebot (`beforeinstallprompt`) nicht. `id` und `start_url` sind `/`, die Kennung der App bleibt damit wie bei einer Installation ohne Manifest (`http://localhost:8080/`).
+- **Name:** Unter dem Port 8080 heißt die App „MobaLedLib Studio“, so findet `web_start.find_browser_app` sie beim Start. Unter einem anderen Port heißt sie „Studio 8090 (MobaLedLib)“, sonst würde das Programm die App einer Testkopie öffnen.
+- **Knopf und Menü:** Der Knopf steht in der Kopfzeile neben „Vollbild“, der Eintrag im Menü „Hilfe“. Beide öffnen das Installationsfenster des Browsers. Ein Programm darf die App nicht ohne diese Rückfrage installieren.
+- **Anleitung:** Hat der Browser kein Angebot gemeldet, erscheint die Anleitung für Chrome, Edge, Firefox, Safari, iPad oder Android. Chrome meldet es laut Dokumentation erst nach einem Klick und 30 Sekunden auf der Seite. Der Knopf „Installieren“ erscheint deshalb im offenen Fenster nachträglich.
+- **Firefox unter Windows:** Knopf „In Edge öffnen“, weil Edge dort immer vorhanden ist (nur am eigenen Rechner).
+- **Sichtbarkeit:** Der Knopf fehlt in der App, nach der Installation, nach „Knopf ausblenden“, auf schmalen Bildschirmen, auf iPad und Android und unter einer Netzadresse mit http. Der Menüeintrag ist immer da. Gemerkt wird das im Browser (`localStorage`, `mll-app-button`).
+
+**Prüfung.** Chromium 159 unter Linux mit NiceGUI 4.1.0: Knopf, Installationsfenster, Abbrechen, zweiter Klick, Installation, Meldung, der Knopf verschwindet. Anleitung und nachträglicher Knopf mit NiceGUI 3.19.0, Firefox und iPad nur über die Browserkennung nachgebildet. Neue Tests in `test_app_install.py`. Gesamtlauf aller Tests: rot nur `test_dyn_config_ext` (im Container auch auf 7.27) und `test_sprachcode` (deutsche Locale fehlt im Container, ohne sie grün). **Nicht geprüft:** Windows mit Chrome und Edge, „In Edge öffnen“, echter Firefox, Safari, iPad, vorhandene App unter Windows nach dem Update.
+
+**Neue Punkte für die Checkliste:** 843 bis 846, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_app_install.py` | 1.00 | neu: Manifest, Symbole, Anleitung je Browser |
+| `_web/main/app_install.py` | 1.00 | neu: Knopf, Menübefehl und Fenster |
+| `_web/mll_js/app_install.js` | 1.00 | neu: Angebot des Browsers |
+| `_web/web_js.py`, `_web/main/main_page.py`, `_web/main/menu.py` | 1.04, 1.12, 1.01 | binden den Bereich ein |
+| `csv/Languages.csv` | – | neue Texte in allen Sprachen |
+| `install/mobaledlib_192.png`, `install/make_icons.py` | –, 1.04 | Symbol mit 192 Pixeln |
+| `test_app_install.py`, `test_web_aufteilung.py`, `test_main_page.py` | 1.00, 1.07, 1.10 | neue Prüfungen |
+| `webmobaledlib.py` | 7.28 | Einbau, VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md`, `install/BETATEST_Checkliste.md` | 7.28, 5.16 | Abschnitt, neue Punkte |
+| `../wiki/webmobaledlib/app_einrichten.txt`, `seiten_update.txt` | 1.06, 1.62 | neuer Weg, Stand 7.28 |
 
 ## 7.27 (2026-12-30): Firmware
 

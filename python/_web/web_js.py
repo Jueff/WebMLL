@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - web_js.py
+# Datei-Version: 1.04 (2026-12-31) - web_js.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_js.py
 # Path:           _web/web_js.py
-# Version:        1.03
-# Last Update:    2026-12-30
+# Version:        1.04
+# Last Update:    2026-12-31
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-31  Als App installieren (app_install.js). Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Issue 560: Spaltenbreiten folgen der Fenstergröße (column_fit.js). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  Abschlussseite close_page.js. Zeilen mit '# v1.02'
 #   1.01  2026-12-30  Service Worker app_offline.js für die installierte Browser-App. Zeilen mit '# v1.01'
@@ -41,6 +42,7 @@ DROP_JS = "<script>\n" + load("drop.js") + "</script>"                    # MLL_
 JS_DBLCLICK = "\n<script>\n" + load("dblclick.js") + "</script>\n"        # Doppelklick auf Name, Beleuchtung, Typ und Symbol
 JS_SPACE_KEY = "\n<script>\n" + load("space_key.js") + "</script>\n"      # Leertaste schaltet die Haken
 JS_APP_OFFLINE = load("app_offline.js")                                  # Service Worker der installierten App (web_app_offline.py)  # v1.01
+JS_APP_INSTALL = "<script>\n" + load("app_install.js") + "</script>"      # Als App installieren (web_app_install.py)  # v1.04
 JS_CLOSE_PAGE = "<script>\n" + load("close_page.js") + "</script>"        # Abschlussseite "Programm beendet"  # v1.02
 JS_DIALOG_KEYS = "\n<script>\n" + load("dialog_keys.js") + "</script>\n"  # Tasten in Dialogen (Enter, Esc, Pfeile, Buchstaben)
 

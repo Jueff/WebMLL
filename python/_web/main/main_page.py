@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-29) - main_page.py
+# Datei-Version: 1.12 (2026-12-31) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.11
-# Last Update:    2026-12-29
+# Version:        1.12
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-31  Bereich App (Als App installieren). Zeilen mit '# v1.12'
 #   1.11  2026-12-28  Während eines Befehls gelten die gemeinsamen Rückrufe seines Fensters (web_active_window). Zeilen mit '# v1.11'
 #   1.10  2026-12-28  Issue 447: Adresse und temporäre Datei eines Downloads nach dem Schließen des Dialogs entfernen. Zeilen mit '# v1.10'
 #   1.09  2026-12-28  Issues 426 und 428: ein Vorgang gilt erst als beendet, wenn sein Thread endet (auch bei geschlossenem Fenster), Bezug für Dialoge je Vorgang. Zeilen mit '# v1.09'
@@ -35,6 +36,7 @@ import threading  # v1.08
 from nicegui import app as nicegui_app, context, run, ui  # v1.05
 
 from _web import web_dialogs  # v1.05
+from _web.main.app_install import AppInstall  # v1.12
 from _web.main.columns import Columns  # v1.05
 from _web.main.commands import Commands  # v1.05
 from _web.main.connection import Connection  # v1.02
@@ -81,6 +83,7 @@ class MainPage:
         self.ctrl = ctrl                           # HeadlessAppController (einer fuer das Programm)
         self.wb = wb                               # Arbeitsmappe des Programm Generators
         self.state = state                         # Zustand der Seite: aktives Blatt (ws), Vorgang laeuft (busy) ...
+        self.client = None                         # Browserfenster (NiceGUI-Client), traegt build_page() ein  # v1.12
         self.version = version                     # VERSION aus webmobaledlib.py
         self.here = here                           # Ordner von webmobaledlib.py  # v1.01
         self.log_info = log_info                   # Protokoll: {"file": Datei oder None, "level": Stufe}  # v1.01
@@ -128,6 +131,7 @@ class MainPage:
         self.test_button_data = None  # v1.05
 
         # Bereiche
+        self.app_install = AppInstall(self)  # v1.12
         self.saving = Saving(self)
         self.quit = Quit(self)
         self.update = Update(self)  # v1.01

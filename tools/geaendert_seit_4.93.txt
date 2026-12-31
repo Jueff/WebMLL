@@ -748,3 +748,9 @@ python/install/install_pico_udev.sh
 python/install/install_platformio.sh
 python/test_update_sicherheit.py
 python/LEDs_AutoProg/SoftwareSerialTX.cpp
+python/install/make_icons.py
+python/_web/main/app_install.py
+python/_web/mll_js/app_install.js
+python/_web/web_app_install.py
+python/install/mobaledlib_192.png
+python/test_app_install.py

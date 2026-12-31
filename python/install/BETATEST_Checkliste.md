@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.15 (2026-12-30), gilt für Version 7.27*
+*Datei-Version: 5.16 (2026-12-31), gilt für Version 7.28*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -949,3 +949,7 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 840. **Tag/Nacht-Uhr nach dem Farbtest (7.27, zu prüfen):** Programm mit Tag/Nacht-Zeitgeber übertragen, den Farbtest zwei Minuten offen lassen und schließen: Die Beleuchtung schaltet im normalen Tempo weiter.
 841. **Update auf das siebte Test-Release (7.27, zu prüfen):** Raspberry Pi, Windows, Linux und Mac: Hilfe → Update Testversion, `test_V4.1.0-7.27` auswählen, danach das Programm neu starten. Die eigenen Tabellen und Einstellungen sind noch da, oben steht keine rote Meldung.
 842. **Änderungs-ZIP am Raspberry Pi (7.15, unter Windows von Harold am 2026-12-30 geprüft, sonst zu prüfen):** Hilfe → Update Testversion, eigener Link oder Datei: eine Änderungs-ZIP zur installierten Version einspielen. Sie wird angenommen. Eine ZIP für eine andere Version lehnt das Programm mit einer Meldung ab.
+843. **Als App installieren (7.28, zu prüfen):** Windows, Chrome und Edge, noch keine App installiert: oben rechts auf „Als App installieren“ klicken. Das Fenster des Browsers erscheint, nach „Installieren“ öffnet sich MobaLedLib Studio als App. Der Knopf ist danach weg. Erscheint statt des Browserfensters eine Anleitung, bleibt sie offen und zeigt nach etwa 30 Sekunden den Knopf „Installieren“.
+844. **Start nach der Installation (7.28, zu prüfen):** Programm beenden und über das Symbol auf dem Desktop starten: Es öffnet sich die App, nicht ein Reiter im Browser.
+845. **Schon installierte App (7.28, zu prüfen):** Eine vor dem Update installierte App öffnet sich weiter. In der App gibt es keinen Knopf „Als App installieren“, Hilfe → „Als App installieren …“ meldet, dass sie schon als App läuft.
+846. **Andere Browser (7.28, zu prüfen):** Firefox, Safari am Mac und iPad: Hilfe → „Als App installieren …“ zeigt eine passende Anleitung. Mit Firefox unter Windows öffnet „In Edge öffnen“ die Seite in Edge.
