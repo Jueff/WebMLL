@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.16 (2026-12-31), gilt für Version 7.28*
+*Datei-Version: 5.17 (2026-12-31), gilt für Version 7.29*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -953,3 +953,17 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 844. **Start nach der Installation (7.28, zu prüfen):** Programm beenden und über das Symbol auf dem Desktop starten: Es öffnet sich die App, nicht ein Reiter im Browser.
 845. **Schon installierte App (7.28, zu prüfen):** Eine vor dem Update installierte App öffnet sich weiter. In der App gibt es keinen Knopf „Als App installieren“, Hilfe → „Als App installieren …“ meldet, dass sie schon als App läuft.
 846. **Andere Browser (7.28, zu prüfen):** Firefox, Safari am Mac und iPad: Hilfe → „Als App installieren …“ zeigt eine passende Anleitung. Mit Firefox unter Windows öffnet „In Edge öffnen“ die Seite in Edge.
+847. **Setup übertragen mit neuer Firmware (7.29, zu prüfen):** Nacheinander Nano, ESP32 und Pico: „Setup übertragen“. Meldungen und Fenster sind wie bisher. Beim ESP32 und Pico wird zuerst das ganze Programm übertragen, ein zweiter Lauf nach einer kleinen Änderung überträgt nur die Konfiguration.
+848. **Zellbereiche im Programm Generator (7.29, zu prüfen):** Mit der Maus einige Zellen markieren, kopieren, an anderer Stelle einfügen und mit Strg+Z zurücknehmen. Alles wird in einem Schritt zurückgenommen.
+849. **Ausfüllen (7.29, zu prüfen):** Zwei Zellen mit 10 und 20 markieren und das kleine Quadrat unten rechts nach unten ziehen: Es geht mit 30, 40 weiter. Mit der Umschalttaste werden die Werte nur wiederholt.
+850. **Einzelne Zelle mit Farbe (7.29, zu prüfen):** Eine eingefärbte Zelle kopieren und einfügen: Text und Farbe kommen an, wie bisher. Strg+Umschalt+V fügt nur den Text ein.
+851. **Zeilen markieren (7.29, zu prüfen):** Mehrere Zeilen über die Zeilennummern markieren (Ziehen, Strg, Umschalt), dann duplizieren und löschen: wie bisher.
+852. **Zellbereiche im Timeline Editor (7.29, zu prüfen):** Einige Zellen markieren, kopieren, einfügen, ausfüllen und mit Strg+Z zurücknehmen. Beim Tippen in einem einzelnen Feld ändert sich nichts.
+853. **Bilder im Timeline Editor (7.29, zu prüfen):** Unter einer Spalte rechtsklicken und ein Bild einfügen. Bei einem mittleren Bild „Dieses und alle nachfolgenden Bilder nach rechts“ wählen, speichern und neu öffnen: Die Bilder stehen an ihren neuen Plätzen.
+854. **Beschreibung formatieren (7.29, zu prüfen):** Timeline Editor: Notizen mit Fett und einer Liste speichern, neu öffnen, exportieren und importieren. Die Formatierung bleibt erhalten.
+855. **Zeitangaben (7.29, zu prüfen):** Timeline Editor: „500 s“ und „1,5 min“ eingeben. Das Muster lässt sich ohne Zeitfehler übertragen.
+856. **Soundmodul Pro (7.29, zu prüfen):** ESP32 oder Pico mit einem Soundmodul Pro: das Makro Soundmodul Pro eintragen, übertragen und auf jedem Anschluss einen Sound auslösen. Beim Nano kommt eine Fehlermeldung.
+857. **DCC Arduino 1.63 (7.29, zu prüfen):** Den DCC Arduino aktualisieren und eine lange Fahrstraße schalten: Weichen und Signale schalten wie bisher.
+858. **Servo mit 5 Positionen (7.29, zu prüfen):** Die Zeit auf 3 Sek setzen, übertragen und eine Position anwählen: Der Servo ist deutlich schneller da als mit 10 Sek.
+859. **Simulator ohne g++ (7.29, zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“. Der Simulator öffnet sich und zeigt die LEDs wie erwartet.
+860. **Simulator mehrfach starten (7.29, zu prüfen):** „Setup simulieren“ mehrmals nacheinander ausführen, auch mit `LED_to_Var`. Er läuft jedes Mal.

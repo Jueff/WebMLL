@@ -1,6 +1,6 @@
-# Datei-Version: 1.14 (2026-12-30) - entfernt_seit_4.93.txt
+# Datei-Version: 1.15 (2026-12-31) - entfernt_seit_4.93.txt
 # gilt für Version 7.29
-# Dateien, die aus dem Programm entfernt wurden (PR 165, Issue 163; ab 6.62 Issue 241, 6.83 Issue 360, 6.84 Issue 332, 6.86 PR 371, 6.89 PR 399, 6.91 Issue 404, 6.92 Excel-Datei, 6.93 CSV-Dateien zusammengeführt, 7.04 Issue 456, 7.29 Ordner LEDs_AutoConfig). tools/release_bauen.py übernimmt sie nicht aus dem vorigen Paket.
+# Dateien, die aus dem Programm entfernt wurden (PR 165, Issue 163; ab 6.62 Issue 241, 6.83 Issue 360, 6.84 Issue 332, 6.86 PR 371, 6.89 PR 399, 6.91 Issue 404, 6.92 Excel-Datei, 6.93 CSV-Dateien zusammengeführt, 7.04 Issue 456, 7.29 Ordner LEDs_AutoConfig und SoundProcessorPro.h). tools/release_bauen.py übernimmt sie nicht aus dem vorigen Paket.
 # Eine Zeile je Datei, Pfad relativ zum Projektordner; Zeilen mit # sind Kommentare.
 python/Configuration/AddressConfig.bin
 python/Configuration/Configuration.cpp.d
@@ -225,3 +225,4 @@ python/LEDs_AutoConfig/include_dir/Macros.h
 python/LEDs_AutoConfig/include_dir/Macros_2.h
 python/LEDs_AutoConfig/include_dir/MobaLedLib.h
 python/LEDs_AutoConfig/include_dir/example_preprocessed.c
+python/LEDs_AutoProg/SoundProcessorPro.h

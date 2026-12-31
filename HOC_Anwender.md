@@ -1,9 +1,26 @@
-Datei-Version: 1.327 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.28
+Datei-Version: 1.328 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.29
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.29 (2026-12-31): Zellbereiche, Timeline Editor und Soundmodul Pro
+
+Neue Funktionen:
+- Programm Generator und Timeline Editor: Mehrere Zellen lassen sich wie in Excel mit der Maus markieren, gemeinsam kopieren, einfügen, löschen und über das kleine Quadrat unten rechts ausfüllen. Zahlenreihen laufen dabei weiter.
+- Ganze Zeilen markierst du über die Zeilennummer. Strg oder Umschalt mit einem Klick auf eine Zelle markiert jetzt Zellen.
+- Timeline Editor: Bilder lassen sich per Rechtsklick an einer bestimmten Spalte einfügen und zusammen mit allen folgenden nach rechts verschieben.
+- Timeline Editor: Eigene Beschreibungen können formatiert werden (fett, kursiv, Listen).
+- Soundmodul Pro: Neues Makro für bis zu drei Soundmodule an einer LED-Nummer, für ESP32 und Pico.
+
+Korrekturen:
+- Timeline Editor: Beschreibung und Muster-Ausgabe nutzen die volle Breite, lange Ausgaben werden umgebrochen. Zeiten wie „500 s“ werden richtig übernommen.
+- Servo mit 5 Positionen: Die eingestellte Zeit für die Bewegung wirkt jetzt (bisher immer 10 Sekunden).
+- Raspberry Pico und Simulator: Zufallswerte rechnen wie auf Nano und ESP32, zum Beispiel bei Kerzen mit einem Farbbereich über Rot hinweg.
+- DCC Arduino (1.63): Kommen sehr viele Schaltbefehle auf einmal, gehen nicht mehr alle wartenden Befehle verloren. Dafür den DCC Arduino einmal aktualisieren.
+- Simulator: Er belegt beim wiederholten Simulieren nicht mehr immer mehr Speicher.
+- Beim nächsten „Setup übertragen“ wird einmal das ganze Programm übertragen.
 
 ## Version 7.28 (2026-12-31): Als App installieren
 

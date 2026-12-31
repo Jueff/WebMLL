@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Timeline Editor ======
-//Seitenstand 1.10 (2026-12-28), gilt für Version 6.90//
+//Seitenstand 1.11 (2026-12-31), gilt für Version 7.29//
 
 Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die LichtMaschine.
 
@@ -10,7 +10,7 @@ Im **Anfänger Modus** fehlt der Reiter **Timeline Editor** (siehe [[anleitungen
 ===== Der Aufbau der Seite =====
 
   * **Oben** steht die **Werkzeugleiste** mit den Knöpfen für die Timelines (siehe unten).
-  * Unter den Einstellungen liegt aufklappbar die **Beschreibung** der Timeline (seit 6.90 neben dem erzeugten Muster). **Beschreibung bearbeiten** ändert sie.
+  * Unter den Einstellungen liegt aufklappbar die **Beschreibung** der Timeline (seit 6.90 neben dem erzeugten Muster). **Beschreibung bearbeiten** ändert sie. Ab Version 7.29 kannst du den Text formatieren (fett, kursiv, Listen).
   * Die vier Felder **Bezeichnung**, **Helligkeit**, **Art des Ablaufs (Mode)** und **Startpunkte im Ablauf (Goto)** enthalten die Einstellungen. **Einstellungen ausblenden** schafft Platz für die Tabelle.
   * **Erzeugtes MobaLedLib Pattern** zeigt aufgeklappt das fertige Makro, du kannst es dort auch kopieren. Darunter steht der **Flash-Bedarf**, also der Speicher, den das Muster in der LichtMaschine braucht. Ab 2000 Bytes wird die Anzeige rot.
   * Die **Tabelle** ist die eigentliche Timeline: Jede **Spalte** ist ein Schritt, jede **Zeile** ein Kanal einer LED.
@@ -59,6 +59,8 @@ Mit der **rechten Maustaste** geht noch mehr:
 | eine **Bezeichnung** oder **LED-Nummer** | Farbe der Bezeichnung wählen (ändert das Muster nicht) |
 
 Beim Einfügen mehrerer Zellen, zum Beispiel aus einer Tabellenkalkulation, trennt ein **Zeilenwechsel** die Zeilen und ein **Tabulator** die Spalten. Die beiden **Pfeile** über der Tabelle machen Schritte **rückgängig** oder **wiederholen** sie.
+
+**Mehrere Zellen auf einmal** (ab Version 7.29): Ziehe mit der Maus über die Zellen. Dann kannst du sie kopieren, einfügen, löschen und über das kleine Quadrat unten rechts ausfüllen, wie in der [[anleitungen:mobaledlibstudio:pg_tabelle|Tabelle]] des Programm Generators.
 
 ===== Dein erstes Muster: ein Beispiel ansehen =====
 
@@ -131,6 +133,8 @@ Umgekehrt holt **Timeline abrufen** ein Muster aus einer Zeile des Programm Gene
 ===== Bilder =====
 
 Das **Kamera-Symbol** unter der Tabelle fügt ein Bild ein, zum Beispiel das Signal zum Muster. Ein **Rechtsklick** auf das Bild verschiebt es um eine Spalte nach links oder rechts, ersetzt oder löscht es.
+
+Ab Version 7.29 fügst du ein Bild auch an einer bestimmten Stelle ein: **Rechtsklick** unter der Spalte. **Dieses und alle nachfolgenden Bilder nach rechts** verschiebt mehrere Bilder gemeinsam.
 
 ===== Was noch nicht geht =====
 

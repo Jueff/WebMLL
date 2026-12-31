@@ -2,7 +2,8 @@
 // Path: _web/cell_ranges.js
 // Author: moosbewohner; Licence: LGPL V2.1
 // History: 1.01 (2026-12-31, Harold Linke) Programm Generator: eine einzelne Zelle läuft weiter über die Befehle der Tabelle (Feldfarben, Strg+Umschalt+V,
-//               markierte Zeilen); zu große Bereiche werden gemeldet statt in ein einzelnes Feld eingefügt; Ziehen in einem Feld markiert weiter Text.
+//               markierte Zeilen); zu große Bereiche werden gemeldet statt in ein einzelnes Feld eingefügt; Ziehen in einem Feld markiert weiter Text;
+//               am Rand der Tabelle wird auch mit AG Grid 35 (NiceGUI 4) weitergeblättert.
 //               Zeilen mit '// v1.01'
 //          1.00 Zellbereiche, Zwischenablage und Ausfüllreihen; Texteingaben bleiben bearbeitbar.
 (() => {
@@ -114,10 +115,18 @@
         const data = api.getDisplayedRowAtIndex(r)?.data;
         return data && cols[c] && !data._ro ? [data._r, Number(cols[c].slice(1)), value] : null;
       },
-      scroll: grid.querySelector('.ag-body-viewport'),
+      scroll: grid.querySelector('.ag-grid-viewport, .ag-body-viewport'), // v1.01: AG Grid 35 (NiceGUI 4), sonst AG Grid 34
+      grid, // v1.01
       horizontal: grid.querySelector('.ag-center-cols-viewport'),
     };
   }
+
+  // Sichtbarer Bereich der Zellen, im Programm Generator ohne Kopfzeile und angeheftete Zeilen. // v1.01
+  function visible(view, root) { // v1.01
+    const box = (view.scroll || root).getBoundingClientRect(); // v1.01
+    const area = view.grid && view.scroll ? window.mllRowDragArea({vp: view.scroll, grid: view.grid}) : box; // v1.01
+    return {left: box.left, right: box.right, top: area.top, bottom: area.bottom}; // v1.01
+  } // v1.01
 
   function cellAt(target, root = target?.closest(rootSelector)) {
     if (!root || !target) return null;
@@ -160,7 +169,7 @@
         if (current?.ranges.length !== 1 || point.r !== last.bottom || point.c !== last.right) continue;
         if (!view.target(point.r, point.c, '') || cell.closest('.ag-cell-inline-editing')) continue;
         const box = cell.getBoundingClientRect();
-        const edge = view.scroll?.getBoundingClientRect() || root.getBoundingClientRect();
+        const edge = visible(view, root); // v1.01
         const horizontal = view.horizontal?.getBoundingClientRect();
         if (box.right < (horizontal?.left ?? edge.left) || box.right > (horizontal?.right ?? edge.right) + 1 ||
             box.bottom < edge.top || box.bottom > edge.bottom + 1) continue;
@@ -204,7 +213,7 @@
     if (!drag || !pointer || (!drag.fill && !drag.moved)) return;
     const view = table(selection.root, false);
     if (!view?.scroll) return;
-    const edge = view.scroll.getBoundingClientRect();
+    const edge = visible(view, selection.root); // v1.01
     const [x, y] = pointer;
     const delta = (p, min, max) => p < min + 22 ? -18 : p > max - 22 ? 18 : 0;
     if (x >= edge.left - 32 && x <= edge.right + 32 &&
