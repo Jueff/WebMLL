@@ -1,5 +1,7 @@
 // MobaLedLibWrapper fuer Linux (ohne Fenster)
-// Datei-Version: 1.02 (2026-12-29) - wrapper_linux.cpp
+// Datei-Version: 1.03 (2026-12-31) - wrapper_linux.cpp
+// 1.03: Issue 535: Die Kopie der Konfiguration aus CreateEx wird freigegeben; Update_LED2Var liest nicht mehr hinter dem
+//       LED-Feld, solche Einträge werden übergangen. Entfallen: lokale Variable myConfig in CreateEx. Zeilen mit // v1.03
 // 1.02: Issue 442: Zaehler in Update_LED2Var mit 16 Bit (Pull Request 481, Jueff)
 // Abgeleitet von Wrapper.cpp (Copyright (C) 2022 Juergen Winkler, LGPL 2.1 oder neuer).
 // Die Simulation ist unveraendert; das Win32-Fenster entfaellt, die LED-Farben holt der
@@ -30,6 +32,7 @@ typedef struct __attribute__((__packed__)) {
 } LED2Var_Tab_T;
 
 static CRGB* pLeds = new CRGB[NUM_LEDS];
+static unsigned char* myConfig = NULL;   // Kopie der Konfiguration aus CreateEx, gehört zu pMobaLedLib   // v1.03
 static unsigned char* l2vConfig = NULL;
 static int l2vConfigLength = 0;
 static uint8_t MyConfigRam[2048];
@@ -58,7 +61,9 @@ static void Update_LED2Var()
         uint8_t Val = p->Val;
         uint8_t Offset = Offset_and_Typ >> 3;
         int8_t  Typ = Offset_and_Typ & 0x07;
-        uint8_t LED_Val = *(&pLeds[LED_Nr].r + Offset);
+        size_t Index = LED_Nr * sizeof(CRGB) + Offset;                      // v1.03
+        if (Index >= NUM_LEDS * sizeof(CRGB)) continue;   // hinter dem Feld // v1.03
+        uint8_t LED_Val = ((const uint8_t*)pLeds)[Index];                    // v1.03
         uint8_t Res;
         switch (Typ)
         {
@@ -81,6 +86,8 @@ EXPORT const unsigned char* CreateSampleConfig()
     std::lock_guard<std::recursive_mutex> g(lock_);
     memset(pLeds, 0, NUM_LEDS * sizeof(CRGB));
     if (pMobaLedLib != NULL) delete pMobaLedLib;
+    free(myConfig);                                                                        // v1.03
+    myConfig = NULL;                                                                       // v1.03
     pMobaLedLib = new MobaLedLib_C(pLeds, NUM_LEDS, Config, MyConfigRam, sizeof(MyConfigRam), NULL, NULL);
     if (pMobaLedLib != NULL) SimExtensionsSetup(*pMobaLedLib);  // v1.01
     return &pLeds[0].r;
@@ -90,14 +97,16 @@ EXPORT const unsigned char* CreateEx(unsigned char* config, int configLenght, un
 {
     std::lock_guard<std::recursive_mutex> g(lock_);
     memset(pLeds, 0, NUM_LEDS * sizeof(CRGB));
-    void* myConfig = malloc(configLenght);
-    memcpy(myConfig, config, configLenght);
+    unsigned char* newConfig = (unsigned char*)malloc(configLenght);                       // v1.03
+    memcpy(newConfig, config, configLenght);                                               // v1.03
     free(l2vConfig);
     l2vConfig = (unsigned char*)malloc(led2varLength > 0 ? led2varLength : 1);
     if (led2var != NULL && led2varLength > 0) memcpy(l2vConfig, led2var, led2varLength);
     l2vConfigLength = led2varLength;
     if (pMobaLedLib != NULL) delete pMobaLedLib;
-    pMobaLedLib = new MobaLedLib_C(pLeds, NUM_LEDS, (unsigned char*)myConfig, MyConfigRam, sizeof(MyConfigRam), NULL, NULL);
+    free(myConfig);                  // erst nach dem delete: die alte Bibliothek zeigt darauf  // v1.03
+    myConfig = newConfig;                                                                  // v1.03
+    pMobaLedLib = new MobaLedLib_C(pLeds, NUM_LEDS, myConfig, MyConfigRam, sizeof(MyConfigRam), NULL, NULL);
     if (pMobaLedLib != NULL) SimExtensionsSetup(*pMobaLedLib);  // v1.01
     return &pLeds[0].r;
 }
