@@ -1,5 +1,5 @@
-Datei-Version: 1.339 (2026-12-31) - HOC_intern.md
-Stand: Version 7.29
+Datei-Version: 1.340 (2026-12-31) - HOC_intern.md
+Stand: Version 7.30
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,27 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.30 (2026-12-31): Verwaltungszeilen ohne Warten
+
+**Anlass.** Pull Request 577 von Jueff (Issue 535, 6.2), von ihm als Entwurf gekennzeichnet, bis der Test auf Hardware erfolgt ist. Deshalb eine eigene Version.
+
+**Umsetzung.** `MllAdminReceive` wartete nach einem `~` bis zu 1 s auf das Zeilenende. In dieser Zeit standen LEDs und Muster, beim Pico auch die Auswertung des DCC-Signals. `MllAdminRead` sammelt die Zeichen jetzt je Verbindung in einer `MllAdminLine` und holt je Durchlauf nur, was schon da ist. Eine angefangene Zeile verfällt wie bisher nach 1 s ohne Zeichen mit `~MLLERR line`. Der Nano ist nicht betroffen.
+
+**Hinweis.** Beim schnellen Update hat eine Datenzeile rund 210 Byte und muss in den Empfangspuffer von 256 Byte passen. Das ist gerechnet, nicht gemessen. Punkt 861 der Checkliste ist deshalb vor der Freigabe wichtig.
+
+**Prüfung.** Gesamtlauf aller Tests ohne Fehler (ohne Firmware-Build). Firmware übersetzt: ESP32 und ESP32-S3 mit schnellem Update, Pico, Nano. **Nicht geprüft:** Hardware.
+
+**Neue Punkte für die Checkliste:** 861 bis 863, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.10 | Zeile ohne Warten sammeln |
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.04 | neue Anmeldung verwirft eine angefangene Zeile |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | – | Lesefunktion benutzt `MllAdminRead` |
+| `test_millis_ueberlauf.py` | 1.01 | neue Prüfungen |
+| `webmobaledlib.py` | 7.30 | VERSION |
+| `install/BETATEST_Checkliste.md` | 5.18 | neue Punkte |
 
 ## 7.29 (2026-12-31): Pull Requests 567 bis 581
 

@@ -1,12 +1,13 @@
-# Datei-Version: 7.29 (2026-12-31) - webmobaledlib.py
+# Datei-Version: 7.30 (2026-12-31) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.29
+# Version:        7.30
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.30  2026-12-31  Version 7.30: Pull Request 577 (Jueff): LichtMaschine Pro und Pico lesen die '~'-Zeile ohne Warten (Issue 535, 6.2). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.30'
 #   7.29  2026-12-31  Version 7.29: Pull Requests 567 bis 576, 578, 579 und 581 (moosbewohner, Jueff). Zellbereiche der Tabelle (cell_ranges.js) einbinden, VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
 #   7.28  2026-12-31  Version 7.28: Knopf „Als App installieren“ in der Kopfzeile und im Menü Hilfe. Zeilen mit '# v7.28'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
@@ -36,7 +37,6 @@
 #   7.03  2026-12-28  Version 7.03: Issues 416 bis 419 (Datenverlust): Meldungen zu unlesbaren Dateien beim Start, VERSION und REQUIRED_FILES. Zeilen mit '# v7.03'
 #   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
 #   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
-#   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1015,7 +1015,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
 # VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
 # VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
-VERSION = "7.29 (2026-12-31)"  # v7.29
+# VERSION = "7.29 (2026-12-31)"  # v7.29  # v7.30 (entfallen)
+VERSION = "7.30 (2026-12-31)"  # v7.30
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

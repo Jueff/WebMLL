@@ -1,5 +1,7 @@
 // Datei-Version: SoundPro 1.00 (2026-12-31, Jürgen Winkler): MLLMainLoop() ruft vor FastLED.show() SoundModulePro::beforeShow() auf (Makro SOUND_PRO_DEFINITON, nur ESP32 und Pico).
 //                Zeilen mit '// v7.29'. Entfallen: nichts.
+// Datei-Version: AdminZeile 1.00 (2026-12-31, Jürgen Winkler): ESP32 und Pico (Issue 535, 6.2): '~'-Zeilen werden ohne Warten gelesen (MllAdminRead), LEDs und Muster laufen weiter.
+//                Zeilen mit '// v7.30'. Entfallen: nichts. Nano unverändert.
 // Datei-Version: TagNacht 1.00 (2026-12-30, Harold Linke): Nach einer Pause (zum Beispiel Farbtest) läuft die Tag/Nacht-Uhr normal weiter, statt die Pause im Zeitraffer
 //                nachzuholen (Issue 535, 6.9). Zeilen mit '// v7.27'. Entfallen: nichts.
 // Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
@@ -1497,7 +1499,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #endif
 #endif
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
-    if (mllDeviceAuthenticated && mllDeviceClient.connected() && mllDeviceClient.available())
+    if (mllDeviceAuthenticated && mllDeviceClient.connected())                                 // v7.30: auch ohne neue Zeichen (Zeitgrenze der '~'-Zeile)
     {
       if (mllDeviceNewSession)
       {
@@ -1505,20 +1507,26 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
         mllDeviceNewSession = false;
       }
       Buff_Nr = 2;
-      c = mllDeviceClient.read();
 #if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.07
-      if (MllAdminReceive(c, mllDeviceClient)) return 0;  // v1.01 WLAN-Konfiguration  // v1.03
+      if (MllAdminRead(mllDeviceClient, mllNetLine, c)) return 1;                              // v7.30
+#else                                                                                          // v7.30
+      if (mllDeviceClient.available())                                                         // v7.30
+      {                                                                                        // v7.30
+        c = mllDeviceClient.read();                                                            // v7.30
+        return 1;                                                                              // v7.30
+      }                                                                                        // v7.30
 #endif
-      return 1;
     }
 #endif
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.07
+	if (MllAdminRead(Serial, mllSerialLine, c))             // Zeilen mit '~' werden dort verarbeitet       // v7.30
+		{
+#else                                                       // v7.30
 	if (Serial.available() > 0)
 		{
-		Buff_Nr = 0;
 		c = Serial.read();
-#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.07
-		if (MllAdminReceive(c, Serial)) return 0;                                                                       // Konfiguration ueber die serielle Schnittstelle (Zeilen mit '~') // v1.01 WLAN-Konfiguration  // v1.03
 #endif
+		Buff_Nr = 0;
 #ifdef MLL_OTA_SAVED_WIFI
 		if (WifiUsbReceive(c)) return 0;
 #endif

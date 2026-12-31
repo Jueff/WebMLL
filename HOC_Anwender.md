@@ -1,9 +1,15 @@
-Datei-Version: 1.328 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.29
+Datei-Version: 1.329 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.30
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.30 (2026-12-31): LEDs laufen beim Empfang weiter
+
+Korrekturen:
+- LichtMaschine Pro und Pico: Ein einzelnes Zeichen `~` auf der seriellen Schnittstelle oder über WLAN hält die LEDs nicht mehr an.
+- Damit das wirkt, einmal „Setup übertragen“.
 
 ## Version 7.29 (2026-12-31): Zellbereiche, Timeline Editor und Soundmodul Pro
 

@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.17 (2026-12-31), gilt für Version 7.29*
+*Datei-Version: 5.18 (2026-12-31), gilt für Version 7.30*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -967,3 +967,6 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 858. **Servo mit 5 Positionen (7.29, zu prüfen):** Die Zeit auf 3 Sek setzen, übertragen und eine Position anwählen: Der Servo ist deutlich schneller da als mit 10 Sek.
 859. **Simulator ohne g++ (7.29, zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“. Der Simulator öffnet sich und zeigt die LEDs wie erwartet.
 860. **Simulator mehrfach starten (7.29, zu prüfen):** „Setup simulieren“ mehrmals nacheinander ausführen, auch mit `LED_to_Var`. Er läuft jedes Mal.
+861. **Schnelles Update (7.30, zu prüfen):** LichtMaschine Pro (USB und WLAN) und Pico: „Setup übertragen“, danach etwas ändern und noch einmal übertragen, möglichst mit vielen LEDs. Das schnelle Update läuft durch, ohne die Meldung „Keine Antwort auf DATA“.
+862. **Einzelnes Zeichen `~` (7.30, zu prüfen):** Im Seriellen Monitor `~` ohne Zeilenende senden: Die Muster laufen weiter.
+863. **Geräteerkennung (7.30, zu prüfen):** Verbinden und die Geräteauswahl öffnen: Die LichtMaschine wird erkannt und blinkt beim Auswählen.

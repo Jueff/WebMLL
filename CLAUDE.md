@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.52 (2026-12-31), gilt für Version 7.29*
+*Datei-Version: 1.53 (2026-12-31), gilt für Version 7.30*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -36,7 +36,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Gesammelte Wünsche erst bauen, wenn Harold **„umsetzen“** schreibt (vorher nach Aufwand sortiert antworten). Blockierende Fehler von Testern gern sofort einzeln.
 - Einen vollständigen **Release** (ZIP, PDFs, Versionsliste) nur, wenn Harold **„Release“** oder „Release-Stand“ schreibt.
 - **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (nur Änderungen seit dem letzten offiziellen Release), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
-- Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 860), Datei-Versionen anheben.
+- Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 863), Datei-Versionen anheben.
 
 ## Technik, die man kennen sollte
 - Update-Reihenfolge: `web_update.version_key` nimmt das letzte alleinstehende Zahlenpaar aus Tag oder Name (6.00 ist größer als 5.99).
