@@ -1,13 +1,13 @@
-# Datei-Version: 7.28 (2026-12-30) - webmobaledlib.py
+# Datei-Version: 7.29 (2026-12-31) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.28
-# Last Update:    2026-12-30
+# Version:        7.29
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   7.28  2026-12-30  Version 7.28: Ordner LEDs_AutoConfig entfernt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.28'
+#   7.29  2026-12-31  Version 7.29: Pull Requests 569, 570, 573 bis 576 (Jueff): Aufräumen und Prüfungen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
@@ -354,13 +354,13 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.49",  # v7.17
+    "proggen/M06_Write_Header.py": "1.50",  # v7.29
     "proggen/M06_Write_Header_LED2Var.py": "1.06",  # v7.17
-    "proggen/M06_Write_Header_Sound.py": "1.01",  # v7.16
-    "proggen/M06_Write_Header_SW.py": "1.26",  # v7.17
+    "proggen/M06_Write_Header_Sound.py": "1.02",  # v7.29
+    "proggen/M06_Write_Header_SW.py": "1.27",  # v7.29
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
-    "proggen/M08_ARDUINO.py": "1.93",  # v7.26
+    "proggen/M08_ARDUINO.py": "1.94",  # v7.29
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -389,15 +389,13 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M80_Create_Multiplexer.py": "1.23",  # v7.17
     "proggen/Tabelle2.py": "1.00",
     "recover.py": "1.00",
-    "release_tools.py": "1.12",  # v7.28
-    "repair.py": "1.07",  # v7.28
+    "release_tools.py": "1.12",  # v7.29
+    "repair.py": "1.07",  # v7.29
     "serial_transport.py": "1.10",  # v7.16
     "simulator_linux/build_simulator.py": "1.01",
     "simulator_linux/build_snapshot.py": "1.00",
     "simulator_linux/compiler_install.py": "1.00",
     "simulator_linux/sim_ext_gen.py": "1.03",
-    "test_hsv_heartbeat_color.py": "1.01",  # v7.28
-    "test_randmux_not_same.py": "1.01",  # v7.28
     "userdata.py": "1.04",
     "vb2py/vbclasses.py": "1.07",
     "vb2py/vbfunctions.py": "1.02",  # v7.17
@@ -1011,8 +1009,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
 # VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
 # VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
-# VERSION = "7.27 (2026-12-30)"  # v7.27  # v7.28 (entfallen)
-VERSION = "7.28 (2026-12-30)"  # v7.28
+# VERSION = "7.27 (2026-12-30)"  # v7.27  # v7.29 (entfallen)
+VERSION = "7.29 (2026-12-31)"  # v7.29
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

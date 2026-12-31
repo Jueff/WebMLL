@@ -1,5 +1,5 @@
 Datei-Version: 1.04 (2026-12-30) - DATEIEN_IM_PAKET_Issue26.md
-Gilt für Version 7.28
+Gilt für Version 7.29
 
 # Issue 26: Welche Dateien müssen nicht ins Paket?
 
@@ -17,7 +17,7 @@ Grundlage ist die Liste von Jürgen und die Prüfung gegen den Code (Stand 4.25)
 | `LEDs_AutoProg/LEDs_AutoProg.h` | wird bei jeder Erzeugung von `M06_Write_Header.py` neu geschrieben; die minimale Firmware (ESP32 OTA) bringt ihre eigene mit |
 | `Configuration/Configuration.cpp.d`, `.cpp.o`, `Configuration.elf`, `*.bin` | Ergebnisse des Simulators (`M39_Simulator.py` erzeugt sie bei Bedarf) |
 | `Configuration/x64/Finished.txt` | nur als Konstante `FINISH_FILE` vorhanden, nichts liest sie |
-| `LEDs_AutoProg_20250517_big1.h` | keine Zugriffe im Code (Testreste). Der Ordner `LEDs_AutoConfig` ist seit 7.28 ganz entfernt: seit 6.84 (WLAN-Pico entfernt) schreibt und liest das Programm dort nichts mehr |
+| `LEDs_AutoProg_20250517_big1.h` | keine Zugriffe im Code (Testreste). Der Ordner `LEDs_AutoConfig` ist seit 7.29 ganz entfernt: seit 6.84 (WLAN-Pico entfernt) schreibt und liest das Programm dort nichts mehr |
 | `platformio.ini.ota` | keine Zugriffe im Code |
 | `hex-files/_old`, `hex-files_test` | keine Zugriffe im Code |
 

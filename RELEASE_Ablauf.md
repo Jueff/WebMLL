@@ -1,5 +1,5 @@
 Datei-Version: 1.14 (2026-12-30) - RELEASE_Ablauf.md
-Gilt für Version 7.28
+Gilt für Version 7.29
 
 # Release erstellen und veröffentlichen (Ablauf für den Entwickler)
 
