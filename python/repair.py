@@ -1,9 +1,9 @@
-# Datei-Version: 1.06 (2026-12-24) - repair.py
+# Datei-Version: 1.07 (2026-12-30) - repair.py
 # ----------------------------------------------------------------------------------------------
 # Name:           repair.py
 # Path:           repair.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.04  2026-11-18  Ein ZIP darf neben dem Ordner python die Datei START_HIER.txt enthalten (wird ignoriert)
 #   1.05  2026-11-24  Anzeigename MobaLedLib Studio in den Meldungen. Zeilen mit '# v5.09'
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.07  2026-12-30  Ordner LEDs_AutoConfig entfernt (nichts benutzt ihn). Zeilen mit '# v1.07'
 # ----------------------------------------------------------------------------------------------
 """Reparatur der Installation von webMobaLedLib. Nur Standardbibliothek, braucht das Programm nicht: laeuft auch, wenn webmobaledlib.py nicht mehr startet.
 
@@ -23,7 +24,7 @@ Aufruf (meist ueber install/repair_windows.bat, install/repair_linux.sh oder ins
 Was es tut:
   1. Ein abgebrochenes Update (.update_journal.json) wird rueckgaengig gemacht (recover.py), soweit moeglich.
   2. Die Installation wird mit ihrer Pruefliste (release_manifest.json) verglichen: fehlende Dateien und Dateien mit anderem Inhalt. Dateien, die das Programm selbst
-     erzeugt (Ordner LEDs_AutoProg, LEDs_AutoConfig, Configuration, processed_output, Vorlagen wie .h .ino .txt .cmd), zaehlen nur, wenn sie fehlen.
+     erzeugt (Ordner LEDs_AutoProg, Configuration, processed_output, Vorlagen wie .h .ino .txt .cmd), zaehlen nur, wenn sie fehlen.
   3. Gibt es Abweichungen, wird ein vollstaendiges Release gesucht: --zip, sonst die zwischengespeicherten Release-ZIP im Datenordner (release_cache, die letzten
      zwei), sonst der Download von GitHub (nicht mit --offline). Jedes ZIP wird geprueft (Pruefliste, SHA-256 aller Dateien, Version). Ein ZIP mit aelterer Version
      als die installierte wird nur mit --allow-older benutzt.
@@ -56,7 +57,7 @@ NOTICE_NAME = ".update_notice.json"
 LAST_FILES = ("recover.py", "webmobaledlib.py", "release_manifest.json")
 # Wie in release_tools.py (gleich halten): Dateien, die sich zur Laufzeit nicht aendern (Inhalt wird geprueft); alle anderen nur auf Vorhandensein
 STATIC_SUFFIXES = (".py", ".csv", ".xlsm", ".bat", ".sh", ".command", ".service", ".md", ".json", ".png", ".jpg", ".ico", ".icns", ".uf2", ".hex")
-MUTABLE_DIRS = ("LEDs_AutoProg/", "LEDs_AutoConfig/", "Configuration/", "processed_output/")
+MUTABLE_DIRS = ("LEDs_AutoProg/", "Configuration/", "processed_output/")  # v1.07
 EXEC_SUFFIXES = (".sh", ".command")
 VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd", "platformio.ini")        # vom Programm spaeter geaendert: nie vergleichen und nie ersetzen, nur fehlende wieder herstellen (wie in release_tools.py)  # v1.03
 EXEC_NAMES = {"mobaledlib-set-hostname"}

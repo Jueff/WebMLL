@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_fake_firmware.py
+# Datei-Version: 1.02 (2026-12-31) - test_fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_firmware.py
 # Path:           test_fake_firmware.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-31  Issue 535, 6.7: rechter Arduino DCC 1.63. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: alle Geräte, Firmwarestände und Störungen der Fakes (fake_firmware.py) gegen die echte Abfrage von webMLL (M07_COM_Port_New) und die Regeln der Geräteauswahl
 # ----------------------------------------------------------------------------------------------
@@ -112,7 +113,8 @@ class TexteDerFirmware(unittest.TestCase):
 
     # rechter Arduino (DCC, Selectrix, LNet): je Bootloader eine Kennung in V2 (hw=); Versionen wie in FakeDevice/fake_firmware
     INFO.update({("%s:%s" % (name, boot), stand): text
-                 for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.62"), ("selectrix", "SX_INTERFACE", "1.60"), ("loconet", "LNET_INTERFACE", "1.30"))
+                 # for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.62"), ("selectrix", "SX_INTERFACE", "1.60"), ("loconet", "LNET_INTERFACE", "1.30"))  # v1.02 (entfallen)
+                 for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.63"), ("selectrix", "SX_INTERFACE", "1.60"), ("loconet", "LNET_INTERFACE", "1.30"))  # v1.02
                  for boot, hw in (("old", "AM328(DA:O)"), ("new", "AM328(DA:N)"), ("full", "AM328(DE)"))
                  for stand, text in (("V1", "type=%s platform=Classic ver=%s" % (typ, ver)),
                                      ("V2", "type=%s platform=Classic ver=%s hw=%s" % (typ, ver, hw)))})
@@ -167,7 +169,8 @@ class TexteDerFirmware(unittest.TestCase):
             self.assertEqual(geraet(name, stand="V0")[1], text)
         for stand, kennung in (("V1", {"old": "", "new": "", "full": ""}), ("V2", {"old": " AM328(DA:O)", "new": " AM328(DA:N)", "full": " AM328(DE)"})):
             for boot, hw in kennung.items():
-                self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.62%s\n" % hw)
+                # self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.62%s\n" % hw)  # v1.02 (entfallen)
+                self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.63%s\n" % hw)  # v1.02
                 self.assertEqual(geraet("selectrix:" + boot, stand=stand)[1], "\nSelectrix_Interface 1.60%s\n" % hw)
                 self.assertEqual(geraet("loconet:" + boot, stand=stand)[1], "\nLNet_Decoder Serial Version 1.30%s\nInit Done\n" % hw)
         self.assertIn("5V Netzteil angeschlossen\r\n", geraet("svp")[1])
@@ -242,13 +245,15 @@ class Stoerungen(unittest.TestCase):
 
     def test_rechter_arduino(self):
         """Störungen und eigene Texte wirken auch hier; die Antwort endet immer mit '\\n' allein."""
-        gut = "~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+        # gut = "~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"  # v1.02 (entfallen)
+        gut = "~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.63\n"  # v1.02
         for befehl in ("#?\r\n", "~MLLINFO\n", "Muell #?\n", "~MLLI#?\n", "#?~MLLINFO\r"):
             self.assertEqual(frage(geraet("dcc", stand="V1")[0], befehl), gut, befehl)
         for befehl in ("#? \n", "#?x\n", "~MLLINFO", "~mllinfo\n", "~MLLIDENT 1\n", "?\n"):
             self.assertEqual(frage(geraet("dcc", stand="V1")[0], befehl), "", befehl)
         for kw, text in ((dict(stoerungen=["no_mllinfo"]), ""), (dict(stoerungen=["mllinfo_error"]), "~MLLERR cmd\n"), (dict(mllinfo="~MLLINFO type=X"), "~MLLINFO type=X\n"),
-                         (dict(stoerungen=["mllinfo_no_version"]), gut.replace(" ver=1.62", "")), (dict(stoerungen=["mllinfo_late"]), "")):
+                         # (dict(stoerungen=["mllinfo_no_version"]), gut.replace(" ver=1.62", "")), (dict(stoerungen=["mllinfo_late"]), "")):  # v1.02 (entfallen)
+                         (dict(stoerungen=["mllinfo_no_version"]), gut.replace(" ver=1.63", "")), (dict(stoerungen=["mllinfo_late"]), "")):  # v1.02
             self.assertEqual(frage(geraet("dcc", stand="V1", **kw)[0], "#?\n"), text, kw)
 
     def test_eigene_texte(self):

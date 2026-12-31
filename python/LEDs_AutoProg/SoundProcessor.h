@@ -44,6 +44,8 @@ Global variables use 712 bytes
 ~~~~~~~~~~~~~~~~~
 07.10.21:  Versions 1.0 (Jürgen)
 23.01.25:  Versions 1.1 (Jürgen) ESP_IDF_VERSION 4 support
+25.12.25:  Versions 1.2 (Jürgen) SoundPlayerPro: commands are sent by SoundModulePro::beforeShow(), code only on ESP32 and Pico. Lines marked with '// v1.2'
+                                 Removed: call of SoundPlayer::loop() every 10 ms in process()
 
 TODO: why does MP3-TF-16P doesn't work on Pin D13?
 
@@ -108,10 +110,6 @@ class SoundProcessor
   uint8_t  count = 0;
   uint8_t  playerCount;
   SoundPlayer** soundPlayers;
-  
-#ifdef ENABLE_SOUND_PRO
-  unsigned long lastMillis = 0;
-#endif
   public:
   template <size_t N_PLAYERS>
   SoundProcessor(uint8_t* commandBuffer, uint8_t capacity, SoundPlayer* (&soundPlayers)[N_PLAYERS])
@@ -160,7 +158,9 @@ class SoundProcessor
     {
       if (pMobaLedLib!=NULL && pMobaLedLib->Get_Input(InCh)==INP_TURNED_ON)
       {
+#ifdef ENABLE_SOUND_PRO                                                                     // v1.2
         if (soundPlayers[(cmdAndIndex>>4)&0x0f]->GetType() == 0)    // not a pro player
+#endif                                                                                      // v1.2
         {
           while (count+len>=capacity)
           {
@@ -182,21 +182,24 @@ class SoundProcessor
         }
         SOUNDPROCESSOR_MUTEX_EXIT;
       }
+#ifdef ENABLE_SOUND_PRO                                                                     // v1.2
         else
         {
-          uint16_t args = 0;
-          if (len>2) args |= pgm_read_byte_near(arguments+2);
-          if (len>3) args |= (pgm_read_byte_near(arguments+3)<<8);
+          uint8_t args[2] = {0, 0};                                                         // v1.2
+          if (len>2) args[0] = pgm_read_byte_near(arguments+2);                             // v1.2
+          if (len>3) args[1] = pgm_read_byte_near(arguments+3);                             // v1.2
 #if (DEBUG_SOUND_CHANNEL&0x01)==0x01
-          { char s[80]; sprintf(s, "Command %d/%d) on module %d forwarded to device.", cmdAndIndex&0x0f, args, (cmdAndIndex>>4)&0x0f); Serial.println(s); Serial.flush();} // Debug
+          { char s[80]; sprintf(s, "Command %d/%d) on module %d forwarded to device.", cmdAndIndex&0x0f, args[0], (cmdAndIndex>>4)&0x0f); Serial.println(s); Serial.flush();} // Debug
 #endif        
           if ((cmdAndIndex&0x0f)==SOUND_CHANNEL_CMD_PLAY_RANDOM)   // play random track
           {
-            args += (random8((args>>8)+1)) & 0xff;    // the first argument contain the trackNumber add seconds the max random number
+            args[0] += random8(args[1]+1);            // the first argument contains the trackNumber, the second the max random number  v1.2
+            args[1] = 0;                                                                    // v1.2
             cmdAndIndex = SOUND_CHANNEL_CMD_PLAY_TRACK | (cmdAndIndex&0xF0);
     }      
-          soundPlayers[(cmdAndIndex>>4)&0x0f]->process(cmdAndIndex&0x0f, (uint8_t*)&args);
+          soundPlayers[(cmdAndIndex>>4)&0x0f]->process(cmdAndIndex&0x0f, args);       // v1.2
         }
+#endif                                                                                      // v1.2
       }
     }      
 #if ADD_INCH_OFFSET>0
@@ -219,17 +222,6 @@ class SoundProcessor
   // check the command queue and send out max. one message per process call
   bool process()
   {
-#ifdef ENABLE_SOUND_PRO      // todo what happens if process is called many times while waiting for buffer free
-      // first process SoundPlayerPro's
-      if ((millis()-lastMillis)>=10)
-      {
-        lastMillis = millis();
-        for ( uint8_t idx=0; idx<playerCount; idx++)
-        {
-            soundPlayers[idx]->loop();
-        }
-      }
-#endif
       // check for commands in queue
       if (!count) return true;
       

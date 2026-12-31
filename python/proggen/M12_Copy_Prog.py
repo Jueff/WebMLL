@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-24) - M12_Copy_Prog.py
+# Datei-Version: 1.03 (2026-12-30) - M12_Copy_Prog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M12_Copy_Prog.py
 # Path:           proggen/M12_Copy_Prog.py
-# Version:        1.02
-# Last Update:    2026-12-24
+# Version:        1.03
+# Last Update:    2026-12-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-30  Unbenutzte Datei SoundProcessorPro.h auch im Zielverzeichnis entfernen
 #   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-28  Get_DestDir_All steht in M02a_Public, nicht in M02_Public
@@ -248,6 +249,8 @@ def Copy_Prog_If_in_LibDir_WithResult(DidCopy):
     Remove_File_If_Exists(FullDestDir + 'LEDs_AutoProg/LocoNetInterface.h')
     # 11.02.25: improve ESP32 userinterface
     Remove_File_If_Exists(FullDestDir + "LEDs_AutoProg/SSD1306UI.cpp")    
+    # 30.12.26: unused and not compilable, replaced by SoundPlayerProTiny.h
+    Remove_File_If_Exists(FullDestDir + 'LEDs_AutoProg/SoundProcessorPro.h')  # v1.03
     
     
     if not FileCopy_with_Check(FullDestDir, 'Prog_Generator_Examples'):

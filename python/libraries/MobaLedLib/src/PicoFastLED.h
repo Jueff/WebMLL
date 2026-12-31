@@ -215,10 +215,10 @@ CRGB ColorFromPalette( const TProgmemRGBPalette16& pal,
 
 
 uint8_t random8();
-uint8_t random8(int high);
-uint8_t random8(int low, int high);
-uint16_t random16(int high);
-uint16_t random16(int low, int high);
+uint8_t random8(uint8_t lim);                       // v7.29: 8/16 Bit wie FastLED
+uint8_t random8(uint8_t low, uint8_t lim);          // v7.29
+uint16_t random16(uint16_t lim);                    // v7.29
+uint16_t random16(uint16_t low, uint16_t lim);      // v7.29
 
 uint8_t qadd8( uint8_t i, uint8_t j);
 uint8_t qsub8( uint8_t i, uint8_t j);

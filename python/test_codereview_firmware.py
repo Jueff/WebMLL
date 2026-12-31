@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - test_codereview_firmware.py
+# Datei-Version: 1.04 (2026-12-31) - test_codereview_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_codereview_firmware.py
 # Path:           test_codereview_firmware.py
-# Version:        1.03
-# Last Update:    2026-12-30
-# Author:         Harold Linke
+# Version:        1.04
+# Last Update:    2026-12-31
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-31  Issue 535, 6.7: voller Sendepuffer des DCC Arduinos. Zeilen mit '# v1.04'
 #   1.03  2026-12-30  Version 7.27, Issue 535: Startbit des Pico, Tag/Nacht-Uhr nach einer Pause, Keepalive am ESP32. Zeilen mit '# v1.03'
 #   1.02  2026-12-29  Pull Request 492: das Programm des DCC Arduinos fragt in loop() nach Befehlen vom PC (Poll_Identity), im Test ohne Wirkung. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 458: die DCC-Automatik der LichtMaschine und des DCC Arduinos im Vergleich. Zeilen mit '# v1.01'
@@ -256,6 +257,33 @@ int main() {
         self.assertGreater(results[0].count("@"), 400)  # v1.01
         self.assertTrue("EEPROM AA" in results[0] and "EEPROM 55" in results[0])  # v1.01
         self.assertEqual(results[0], results[1])  # v1.01
+
+    def test_dcc_send_buffer_full(self):  # v1.04
+        """Issue 535, 6.7: ein voller Sendepuffer verwirft nur die neue Meldung"""  # v1.04
+        sketch = text(os.path.join("libraries", "MobaLedLib", "examples", "23_A.DCC_Interface", "23_A.DCC_Interface.ino"))  # v1.04
+        body = (cut(sketch, "#define QUEUESIZE", "uint8_t           Error") + cut(sketch, "#define sizemask", "/*\n  Problem:")  # v1.04
+                + cut(sketch, "void AddToSendBuffer(const char *s)", "#include <stdarg.h>"))  # v1.04
+        self.run_cpp(STUBS + r"""
+static uint8_t Error = 0; static uint32_t DisableSerial = 0;
+#define SERIAL_DISABLED 0
+""" + body + r"""
+static char out[200];
+static const char *drain() { int n = 0; while (QueueFill()) { out[n++] = *rp++; if (rp >= EndSendBuffer) rp = SendBuffer; } out[n] = 0; return out; }
+static void add(int i) { char s[20]; sprintf(s, "@%4i %02X %02X\n", i, 1, 1); AddToSendBuffer(s); }
+int main() {
+  for (int round = 0; round < 12; round++) {                                  // jede Runde beginnt an einer anderen Stelle des Ringpuffers
+    Error = 0;
+    for (int i = 1; i <= 25; i++) add(i);
+    AddToSendBuffer("123456\n");                                              // 7 Zeichen passen genau: 127 von 128
+    AddToSendBuffer("x");
+    const char *got = drain();
+    CHECK(strlen(got) == 127 && !strncmp(got, "@   1 01 01\n", 12) && !strcmp(got + 108, "@  10 01 01\n123456\n"), "Runde %d: %d '%s'", round, (int)strlen(got), got);
+    CHECK(Error == 16, "Fehlerzähler %d", Error);
+    add(99); CHECK(!strcmp(drain(), "@  99 01 01\n"), "nach dem Überlauf");
+  }
+  return errors;
+}
+""")  # v1.04
 
     def test_pico_start_bit(self):  # v1.03
         """Issue 535, 6.8: alle Bits einschließlich Startbit liegen in der Sperre der Interrupts"""  # v1.03

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-26) - test_rechter_arduino.py
+# Datei-Version: 1.01 (2026-12-31) - test_rechter_arduino.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_rechter_arduino.py
 # Path:           test_rechter_arduino.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-31  Issue 535, 6.7: rechter Arduino DCC 1.63. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu: Firmware-Version des rechten Arduino abfragen, bewerten, Aktualisieren anbieten
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_rechter_arduino.py
@@ -41,7 +42,8 @@ NANO = b"#?LEDs_AutoProg Ver 3: AM328(DE) 3.5.0-L3 26.12.26 09:22,26\r\n"
 class Nano(TSC.FakeSerial):
     """LichtMaschine (Nano) mit rechtem Arduino: right = seine Meldung oder b'' (alte Firmware oder keiner), led_new = LichtMaschine gibt '!' Zeilen weiter,
     deaf = so viele Breaks überhört er. log: gesendete Zeichen und Breaks in ihrer Reihenfolge."""
-    right, led_new, deaf, start = b"!DCC 1.62", True, 0, NANO
+    # right, led_new, deaf, start = b"!DCC 1.62", True, 0, NANO  # v1.01 (entfallen)
+    right, led_new, deaf, start = b"!DCC 1.63", True, 0, NANO  # v1.01
     log, breaks = [], 0
     _break = False
 
@@ -77,7 +79,8 @@ class Query(unittest.TestCase):
     def setUp(self):
         Nano.log, Nano.breaks = [], 0
         TSC.WORLD.__init__()
-        for name, value in (("right", b"!DCC 1.62"), ("led_new", True), ("deaf", 0), ("start", NANO)):
+        # for name, value in (("right", b"!DCC 1.62"), ("led_new", True), ("deaf", 0), ("start", NANO)):  # v1.01 (entfallen)
+        for name, value in (("right", b"!DCC 1.63"), ("led_new", True), ("deaf", 0), ("start", NANO)):  # v1.01
             setattr(Nano, name, value)
         p = mock.patch.object(TSC.fake_serial, "Serial", Nano)
         p.start()
@@ -87,14 +90,17 @@ class Query(unittest.TestCase):
 
     def test_version_is_read_once_per_port(self):
         self.assertTrue(self.c.connect(port="COM7"))
-        self.assertEqual(self.c.right_arduino, RA.Found(RA.VERSION, "DCC", "1.62"))
-        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")
+        # self.assertEqual(self.c.right_arduino, RA.Found(RA.VERSION, "DCC", "1.62"))  # v1.01 (entfallen)
+        self.assertEqual(self.c.right_arduino, RA.Found(RA.VERSION, "DCC", "1.63"))  # v1.01
+        # self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")  # v1.01 (entfallen)
+        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.63")  # v1.01
         self.assertIsNone(self.c.take_right_arduino())
         self.assertEqual(Nano.breaks, 1)
         self.c.disconnect()
         self.assertTrue(self.c.connect(port="COM7"))
         self.assertEqual(Nano.breaks, 1)                          # bekannt, nicht noch einmal gefragt
-        self.assertEqual(self.c.right_arduino.text, "DCC 1.62")
+        # self.assertEqual(self.c.right_arduino.text, "DCC 1.62")  # v1.01 (entfallen)
+        self.assertEqual(self.c.right_arduino.text, "DCC 1.63")  # v1.01
         self.assertIsNone(self.c.take_right_arduino())
         self.c.disconnect()
         self.c.forget_right_arduino()
@@ -112,7 +118,8 @@ class Query(unittest.TestCase):
     def test_missed_break_is_repeated(self):
         Nano.deaf = 2                                             # die Zentrale schickt gerade viele Befehle
         self.c.connect(port="COM7")
-        self.assertEqual((Nano.breaks, self.c.right_arduino.text), (3, "DCC 1.62"))
+        # self.assertEqual((Nano.breaks, self.c.right_arduino.text), (3, "DCC 1.62"))  # v1.01 (entfallen)
+        self.assertEqual((Nano.breaks, self.c.right_arduino.text), (3, "DCC 1.63"))  # v1.01
 
     def test_old_right_arduino_gives_no_answer(self):
         Nano.right = b""
@@ -129,7 +136,8 @@ class Query(unittest.TestCase):
         self.c.disconnect()
         Nano.led_new = True                                       # die LichtMaschine wurde neu programmiert: jetzt wird gefragt
         self.c.connect(port="COM7")
-        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")
+        # self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")  # v1.01 (entfallen)
+        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.63")  # v1.01
 
     def test_other_boards_and_monitor_are_not_asked(self):
         for start in (b"#?LEDs_AutoProg Ver 3: PICO 3.5.0-L3 26.11.26 09:22,26\r\n", b"#?LEDs_AutoProg Ver 3: ESP32 3.5.0-L3 26.11.26 09:22,26\r\n"):
@@ -152,7 +160,8 @@ class Query(unittest.TestCase):
         self.c.recheck_right_arduino()
         self.assertTrue(self.c.right_arduino_recheck)
         self.c.query_right_arduino_again()
-        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")
+        # self.assertEqual(self.c.take_right_arduino().text, "DCC 1.62")  # v1.01 (entfallen)
+        self.assertEqual(self.c.take_right_arduino().text, "DCC 1.63")  # v1.01
         needed[0] = False                                         # und zurück auf CAN
         self.c.recheck_right_arduino()
         self.c.query_right_arduino_again()
@@ -204,10 +213,13 @@ class HexFiles(unittest.TestCase):
         self.assertIsNone(RA.hex_version(os.path.join(FIRMWARE, "gibt_es_nicht.hex")))
 
     def test_rate(self):
-        want = RA.Found(RA.VERSION, "DCC", "1.62")
-        for typ, ver, result in (("DCC", "1.62", RA.OK), ("DCC", "1.61", RA.OUTDATED), ("DCC", "2.00", RA.OK), ("SX", "1.62", RA.WRONG_TYPE)):
+        # want = RA.Found(RA.VERSION, "DCC", "1.62")  # v1.01 (entfallen)
+        want = RA.Found(RA.VERSION, "DCC", "1.63")  # v1.01
+        # for typ, ver, result in (("DCC", "1.62", RA.OK), ("DCC", "1.61", RA.OUTDATED), ("DCC", "2.00", RA.OK), ("SX", "1.62", RA.WRONG_TYPE)):  # v1.01 (entfallen)
+        for typ, ver, result in (("DCC", "1.63", RA.OK), ("DCC", "1.61", RA.OUTDATED), ("DCC", "2.00", RA.OK), ("SX", "1.63", RA.WRONG_TYPE)):  # v1.01
             self.assertEqual(RA.rate(RA.Found(RA.VERSION, typ, ver), want), result)
-        for line in ("!DCC 1.6", "x!DCC 1.62", "!CAN 1.00", RA.PROBE, "", None):
+        # for line in ("!DCC 1.6", "x!DCC 1.62", "!CAN 1.00", RA.PROBE, "", None):  # v1.01 (entfallen)
+        for line in ("!DCC 1.6", "x!DCC 1.63", "!CAN 1.00", RA.PROBE, "", None):  # v1.01
             self.assertIsNone(RA.parse_line(line))
 
 
@@ -334,23 +346,28 @@ class Workbook(unittest.TestCase):
     def test_version_line_in_the_options(self):
         import mlpyproggen.Prog_Generator as PG
         from _web.forms import options
-        for found, open_, part in ((RA.Found(RA.VERSION, "DCC", "1.62"), True, "DCC 1.62"), (RA.Found(RA.VERSION, "DCC", "1.62"), False, "unbekannt"),
+        # for found, open_, part in ((RA.Found(RA.VERSION, "DCC", "1.62"), True, "DCC 1.62"), (RA.Found(RA.VERSION, "DCC", "1.62"), False, "unbekannt"),  # v1.01 (entfallen)
+        for found, open_, part in ((RA.Found(RA.VERSION, "DCC", "1.63"), True, "DCC 1.63"), (RA.Found(RA.VERSION, "DCC", "1.63"), False, "unbekannt"),  # v1.01
                                    (RA.Found(RA.NO_ANSWER), True, "keine Antwort"), (RA.Found(RA.LED_OLD), True, "neu übertragen"), (None, True, "unbekannt")):
             ctrl = types.SimpleNamespace(right_arduino=found, is_connection_open=lambda open_=open_: open_)
             with mock.patch.object(PG, "global_controller", ctrl):
                 self.assertIn(part, options.right_arduino_version_text())
 
     def test_release_mode_in_the_version_line(self):
-        self.assertEqual(RA.parse_line("!DCCA1.62"), RA.Found(RA.VERSION, "DCC", "1.62", "A"))
+        # self.assertEqual(RA.parse_line("!DCCA1.62"), RA.Found(RA.VERSION, "DCC", "1.62", "A"))  # v1.01 (entfallen)
+        self.assertEqual(RA.parse_line("!DCCA1.63"), RA.Found(RA.VERSION, "DCC", "1.63", "A"))  # v1.01
         self.assertEqual(RA.parse_line("!SX  1.60"), RA.Found(RA.VERSION, "SX", "1.60", ""))
-        expected = RA.Found(RA.VERSION, "DCC", "1.62")
+        # expected = RA.Found(RA.VERSION, "DCC", "1.62")  # v1.01 (entfallen)
+        expected = RA.Found(RA.VERSION, "DCC", "1.63")  # v1.01
         for mode, wanted, rating in (("A", "A", RA.OK), ("O", "A", RA.WRONG_MODE), ("", "A", RA.WRONG_MODE), ("", "", RA.OK)):
-            self.assertEqual(RA.rate(RA.Found(RA.VERSION, "DCC", "1.62", mode), expected, wanted), rating, (mode, wanted))
+            # self.assertEqual(RA.rate(RA.Found(RA.VERSION, "DCC", "1.62", mode), expected, wanted), rating, (mode, wanted))  # v1.01 (entfallen)
+            self.assertEqual(RA.rate(RA.Found(RA.VERSION, "DCC", "1.63", mode), expected, wanted), rating, (mode, wanted))  # v1.01
         for value, mode in RA.RELEASE_MODES.items():
             name = self.M02.InoName_DCC.replace(".ino", self.M28.BUTTON_RELEASE_SUFFIX[value] + ".ino")
             with open(self.M08.Right_Arduino_Hex(name), encoding="ascii") as f:
                 data = b"".join(bytes.fromhex(line.strip()[9:-2]) for line in f if line[7:9] == "00")
-            self.assertIn(("!DCC%s1.62\n" % mode).encode(), data, name)
+            # self.assertIn(("!DCC%s1.62\n" % mode).encode(), data, name)  # v1.01 (entfallen)
+            self.assertIn(("!DCC%s1.63\n" % mode).encode(), data, name)  # v1.01
 
     def test_button_release_variant(self):
         M28, M25 = self.M28, self.M25
@@ -404,7 +421,8 @@ class Workbook(unittest.TestCase):
             with web_i18n.use_language(n):
                 text = self.M08.Right_Arduino_Problem(RA.Found(RA.NO_ANSWER))[1]
             self.assertNotEqual(text, german)
-            self.assertIn("1.62", text)
+            # self.assertIn("1.62", text)  # v1.01 (entfallen)
+            self.assertIn("1.63", text)  # v1.01
             self.assertIn("DCC", text)
 
 
@@ -415,7 +433,8 @@ class Page(unittest.TestCase):
         self.cfg, self.notes, self.restored, self.offers = {}, [], [], []
         self.open = True
         self.found, self.forgot = [], 0
-        self.answer, self.problem = "ignored", ("DCC 1.61 -> DCC 1.62", "veraltet")
+        # self.answer, self.problem = "ignored", ("DCC 1.61 -> DCC 1.62", "veraltet")  # v1.01 (entfallen)
+        self.answer, self.problem = "ignored", ("DCC 1.61 -> DCC 1.63", "veraltet")  # v1.01
 
         def forget():
             self.forgot += 1
@@ -476,11 +495,13 @@ class Page(unittest.TestCase):
     def test_ignored_is_remembered_until_something_changes(self):
         self.tick()
         self.assertEqual((self.offers, self.restored, self.open), (["veraltet"], [], True))
-        self.assertEqual(self.stored, {"RightArduinoIgnored": "DCC 1.61 -> DCC 1.62"})  # sofort in der Datei
+        # self.assertEqual(self.stored, {"RightArduinoIgnored": "DCC 1.61 -> DCC 1.62"})  # sofort in der Datei  # v1.01 (entfallen)
+        self.assertEqual(self.stored, {"RightArduinoIgnored": "DCC 1.61 -> DCC 1.63"})  # sofort in der Datei  # v1.01
         self.conn.right_arduino_asked.clear()                     # nächster Programmstart
         self.tick()
         self.assertEqual(len(self.offers), 1)
-        self.problem = ("DCC 1.61 -> DCC 1.63", "neuer")
+        # self.problem = ("DCC 1.61 -> DCC 1.63", "neuer")  # v1.01 (entfallen)
+        self.problem = ("DCC 1.61 -> DCC 1.64", "neuer")  # v1.01
         self.tick()
         self.assertEqual(self.offers, ["veraltet", "neuer"])
 

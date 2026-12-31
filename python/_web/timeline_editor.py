@@ -1,11 +1,16 @@
-# Datei-Version: 1.15 (2026-12-30) - timeline_editor.py
+# Datei-Version: 1.17 (2026-12-31) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.15
-# Last Update: 2026-12-30
+# Version: 1.17
+# Last Update: 2026-12-31
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.17  2026-12-31  Meldung, wenn ein Zellbereich zu groß ist. Zeilen mit '# v1.17'
+#   1.16 2026-12-30 Eigene Inhalts-, Zeit- und Tabellenfunktionen mit den Zeit- und Goto-Korrekturen aus main zusammenführen.
+#   1.16 2026-12-30 Pattern-Code vollständig mit Zeilenumbruch und automatisch wachsender Höhe anzeigen.
+#   1.16 2026-12-29 Akzeptierte Zeiteinheiten in ms, Sec und Min überführen; geerbte Folgezeiten mit der Einheit des Rhythmusfelds anzeigen.
+#   1.16 2026-12-28 moosbewohner: Zellbereiche auf aktuellen Studio-Stand übernehmen; Beschreibung und Pattern gegenseitig einklappen und in voller Breite anzeigen.
 #   1.15  2026-12-30  Issues 510, 533 (4.4): Zeiten werden mit einer Einheit gespeichert, die auch die Tabelle versteht (s wird Sec, Minute wird Min), Goto-Text wird maskiert. Zeilen mit '# v1.15'
 #   1.14 2026-12-28 Dauer: Zahl ohne Einheit gilt als ms, alle Schreibweisen von parse_duration (s, Sekunden, Minuten) wieder erlaubt; Prüfung und Grenze von 17 Minuten bleiben. Zeilen mit '# v1.14'
 #   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten neben Pattern-Ausgabe einbetten; Kopfzeilen gleich hoch, Umschalter unter Goto und Abstände bündig im Kartenraster.
@@ -31,11 +36,6 @@
 #   1.08 2026-12-10 moosbewohner: Rote Syntaxrahmen um gültige #-Platzhalter nur in der Codeanzeige entfernen. Enter schließt die Eingabe des Makronamens ab. Excel-Hinweis aus der sichtbaren Goto-Byte-Angabe entfernen. Michael (raily74), moosbewohner: Flash-Bedarf aus Beitrag 1.29 integrieren; Excel-Summe, Einzelanteile, separate Goto-Bytes, Warnung ab 2000 Bytes. 10 px Abstand zwischen Startpunkt-Checkboxen und Abschaltzeit; mehrzeilige Beschriftungen berücksichtigen. Einstellkarten und Eingabefelder kompakt begrenzen, einschließlich Goto. Nur Ergebniskopf kurz, aufgeklappter Code volle Breite und ein Kopierknopf. Zusätzliches Rohtextfeld Zähler-Flags ausblenden; Checkboxen und importierte Flags erhalten. Editor-Titel entfernen, kompakte Ergebniszeile mit Einstellungsumschalter daneben. Unterzeilen bündig zu 25-px-Datenzeilen, fortlaufende Kanalnummern neben LED-Nummer. Gemeinsame Sprungziele mit einer Pfeilspitze, kurze Rückläufe innen. Rote Sprunglinien mit Startpunkt, gerundeten Ecken und getrennten Höhen/Anschlüssen. v38-Aktivierungsbedienung, Zeitangaben und Übergabevorschau integriert; Studio-Anbindung erhalten. Goto-Sprünge als gebogene SVG-Verbindungen zu ihren P-Zielen. Originale Goto-Dialoge und Spezialmodule über den Host erreichbar. LED-Nummer mit Unterkanälen 1/2/3 und gemeinsamem Farbmenü. Fortlaufende Zeilennummern ohne Farbkanalzusätze, LED Nr. und Trennlinien bleiben. Separate RGB-Vorschau mit Standardfarben und geordneter Ansichtsumschaltung. Gemeinsame RGB-Grafik innerhalb angezeigter LED-Dreiergruppen ausrichten. Goto-Flags/Timeout, kombinierte Markierungen und Fehlerprüfung. Goto-Nummerierung überschreibt nicht mehr die Ergebnis-Aktualisierung. Gruppierte RGB-Nummern als LED Nr. beschriften. Nummerierungsgruppen immer ab erster Zeile, Startkanal dreht nur R/G/B. LED-Nummer einmal je RGB-Gruppe, Farbkanäle und Gruppentrenner. Vorgegebene Menüfarben und schwarze Rahmen nur um Farbfelder. Vier direkte Bezeichnungsfarben mit Speicherung und Rückgängig.
 #   1.07 2026-12-06 moosbewohner: RGB/HSV-Umschaltung speichert und aktualisiert die Tabelle nacheinander.
 #   1.06 2026-12-06 moosbewohner: Nullwerte im HSV-Modus leer anzeigen.
-#   1.05 2026-12-06 moosbewohner: Gemeinsame HSV-Dreiecke und Farbverläufe über drei Kanalzeilen, zunächst lokal.
-#   1.04 2026-12-06 moosbewohner: HSV-Kanalbeschriftung, numerische Werte und Farbvorschau.
-#   1.03 2026-12-06 moosbewohner: Grafik bei Fokusverlust ohne Löschen der Zellmenüs aktualisieren.
-#   1.02 2026-12-06 moosbewohner: Werte-Kontextmenü und LED-Farbauswahl schreiben RGB-Werte in die Tabelle.
-#   1.01 2026-12-04 moosbewohner: Bilder direkt unter der LED-Tabelle innerhalb desselben horizontalen Bildlaufs.
 STEP_HEADER_COLORS = ('#FFE054', '#EF8733', '#EA3323', '#EA337F', '#EA33F7', '#7626F5', '#0000F5', '#377EF7', '#75FBFD', '#75FB8E', '#64D940', '#A1FC4E')  # v1.11
 
 from dataclasses import dataclass, field  # v1.00
@@ -232,6 +232,15 @@ EDITOR_CSS += """
 .mll-timeline-v37 .timeline-description-panel>.q-expansion-item__container>.q-expansion-item__content{margin-top:8px;padding:12px;border:1px solid var(--line)}
 @media(max-width:1150px){.mll-timeline-v37 .timeline-summary-row{grid-template-columns:minmax(0,360px) minmax(0,320px)}.mll-timeline-v37 .timeline-result-slot,.mll-timeline-v37 .timeline-settings-slot{grid-column:2}}
 @media(max-width:650px){.mll-timeline-v37 .timeline-summary-row{grid-template-columns:minmax(0,360px)}.mll-timeline-v37 .timeline-result-slot,.mll-timeline-v37 .timeline-settings-slot{grid-column:1}}
+
+/* Aufgeklappte Inhalte nutzen die volle Breite unter den unveränderten Kopfzeilen. v1.15 */
+.mll-timeline-v37 .timeline-summary-content{align-self:stretch;width:100%;min-width:0}
+.mll-timeline-v37 .timeline-pattern-code,.mll-timeline-v37 .timeline-pattern-code .nicegui-markdown,.mll-timeline-v37 .timeline-pattern-code .codehilite{height:auto!important;max-height:none!important;min-width:0;max-width:100%;overflow:visible!important}
+.mll-timeline-v37 .timeline-pattern-code pre,.mll-timeline-v37 .timeline-pattern-code code{white-space:pre-wrap!important;overflow-wrap:anywhere;word-break:normal;max-width:100%;height:auto!important;max-height:none!important;overflow:visible!important}
+.mll-timeline-v37 .timeline-pattern-code pre{box-sizing:border-box;padding-inline-end:3rem}
+
+.mll-timeline-v37 .timeline-description-content,.mll-timeline-v37 .timeline-pattern-content{box-sizing:border-box;width:100%;min-width:0;margin-top:8px;padding:12px;border:1px solid var(--line);background:var(--q-page-background,#fff)}
+.mll-timeline-v37 .timeline-summary-row .q-expansion-item__content{display:none!important}
 .mll-timeline-v37 .top{font-size:12px}
 .mll-timeline-v37 .cardx{height:auto;min-height:0;max-height:none;overflow:visible}
 .mll-timeline-v37 .cardx .heading,.mll-timeline-v37 .cardx .subhead{font-size:14px;line-height:1.2}
@@ -277,7 +286,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         self.pattern_expanded = {'value': False}  # v1.00
         self.top_hidden = {'value': False}  # v1.00
         self.on_change = on_change or (lambda pattern: None)  # v1.00
-        self.root = ui.column().classes('mll-timeline-v37 no-wrap')  # v1.00
+        self.root = ui.column().classes('mll-timeline-v37 mll-timeline-range no-wrap')  # v1.16
+        self.root.on('mll-range-write', self.write_cell_range, js_handler='event => emit(event.detail)')  # v1.16
         if not getattr(context.client,'mll_timeline_css',False):  # v1.00
             ui.add_css(EDITOR_CSS)  # v1.00
             context.client.mll_timeline_css=True  # v1.00
@@ -309,6 +319,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
     @ui.refreshable  # v1.00
     def render(self):  # v1.00
+        self.summary_content=None  # v1.16: beim vollständigen Neuaufbau kein altes Inhaltsziel verwenden.
 #         with ui.row().classes('headerbar'):  # v1.08  # v1.08 (entfallen)
 #             with ui.row().classes('items-center gap-2'):  # v1.08  # v1.08 (entfallen)
 #                 ui.label('Timeline-Editor').classes('title')  # v1.08  # v1.08 (entfallen)
@@ -363,11 +374,18 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if self.description_renderer is not None:  # v1.13
             with ui.element('div').classes('timeline-summary-row'):  # v1.13
                 with ui.column().classes('timeline-description-slot w-full min-w-0 gap-0'):  # v1.13
-                    self.description_renderer()  # v1.13
+                    rendered_description=self.description_renderer()  # v1.16
+                    self.description_expansion,self.description_content=rendered_description if isinstance(rendered_description,tuple) else (None,None)  # v1.16
                 with ui.column().classes('timeline-result-slot w-full min-w-0 gap-0'):  # v1.13
                     self.result()  # v1.13
                 with ui.column().classes('timeline-settings-slot w-full min-w-0 gap-0'):  # v1.13
                     self.control_bar()  # v1.13
+            self.summary_content=ui.column().classes('timeline-summary-content w-full min-w-0 gap-0')  # v1.16
+            if self.description_content is not None:self.description_content.move(self.summary_content)  # v1.16
+            if getattr(self,'pattern_content',None) is not None:self.pattern_content.move(self.summary_content)  # v1.16
+            if self.description_expansion is not None:  # v1.16
+                self.description_expansion.on_value_change(lambda e:self.set_summary_open('description',bool(e.value)))  # v1.16
+                if self.description_expansion.value:self.set_summary_open('description',True)  # v1.16
         else:self.result()  # v1.13
         self.timeline()  # v1.00
 
@@ -530,6 +548,16 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                       **dict.fromkeys(('min', 'minute', 'minuten', 'minutes'), 60000)}  # v1.14
     SHEET_UNITS = ('ms', 'Ms', 'sec', 'Sec', 'sek', 'Sek', 'Min')  # Issue 510: nur diese Schreibweisen versteht Convert_TimeStr_to_ms in der Tabelle  # v1.15
 
+    @classmethod  # v1.16
+    def engine_duration(cls,raw):  # v1.16
+        """Einfache TLE-Zeiten für Originalberechnung und Firmware vereinheitlichen."""  # v1.16
+        text=str(raw if raw is not None else '').strip()  # v1.16
+        match=re.fullmatch(r'(\d+(?:[.,]\d+)?) *([a-z]*)',text,re.IGNORECASE|re.ASCII)  # v1.16
+        factor=cls.DURATION_UNITS.get(match[2].lower()) if match else None  # v1.16
+        if factor is None or not match[2]:return raw  # v1.16: Zahlen, ältere Formeln und zusammengesetzte Ausdrücke unverändert erhalten.
+        unit={1:'ms',1000:'Sec',60000:'Min'}[factor]  # v1.16
+        return f'{match[1]} {unit}'  # v1.16
+
     def normalize_duration_input(self, raw):  # v1.13
         """Manuelle Eingabe prüfen: gleiche Einheiten wie parse_duration, ohne Einheit gelten ms, höchstens 17 Minuten"""  # v1.14
         text=str(raw if raw is not None else '').strip()  # v1.13
@@ -541,10 +569,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         from decimal import Decimal  # v1.13
         value=Decimal(match.group(1).replace(',','.'))*factor  # v1.14
         if value>1020000:return text,tr('Die Dauer darf höchstens 17 Minuten betragen (1020 Sek oder 1020000 ms). Bitte einen kleineren Wert eingeben.')  # v1.13
-        # return f"{match.group(1)} {match.group(2) or 'ms'}",None  # v1.14  # v1.15 (entfallen)
-        unit=match.group(2)  # v1.15
-        if unit not in self.SHEET_UNITS:unit={1:'ms',1000:'Sec',60000:'Min'}[factor]  # v1.15
-        return f"{match.group(1)} {unit}",None  # v1.15
+        # return f"{match.group(1)} {match.group(2) or 'ms'}",None  # v1.16 (entfallen)
+        return self.engine_duration(f"{match[1]} {match[2] or 'ms'}"),None  # v1.16
 
     def set_duration_input(self,index,raw):  # v1.13
         text,error=self.normalize_duration_input(raw)  # v1.13
@@ -601,6 +627,20 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if not rhythm:  # v1.00
             return [None] * count  # v1.00
         return [rhythm[i % len(rhythm)] for i in range(count)]  # v1.00
+
+    def inherited_duration_labels(self,durations=None):  # v1.16
+        """Geerbte Zeiten mit der Einheit ihres wiederholten Rhythmusfelds anzeigen."""  # v1.16
+        durations=self.effective_durations() if durations is None else durations  # v1.16
+        rhythm=self.explicit_duration_pattern()  # v1.16
+        labels=['']*len(self.pattern.steps)  # v1.16
+        if not rhythm:return labels  # v1.16
+        for index,step in enumerate(self.pattern.steps):  # v1.16
+            if str(step.duration or '').strip() or index>=len(durations) or durations[index] is None:continue  # v1.16
+            source=self.pattern.steps[index % len(rhythm)].duration  # v1.16
+            label=str(self.engine_duration(source)).strip()  # v1.16
+            if re.fullmatch(r'\d+(?:[.,]\d+)?',label):label+=' ms'  # v1.16
+            labels[index]=label  # v1.16
+        return labels  # v1.16
 
     def used_step_count(self):  # v1.00
         last = 0  # v1.00
@@ -1325,8 +1365,16 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         # self.result.refresh()  # v1.00  # v1.13 (entfallen)
         self.refresh_result()  # v1.00  # v1.13
 
+    def set_summary_open(self,kind,opened):  # v1.16
+        if kind=='pattern':self.pattern_expanded['value']=opened  # v1.16
+        if not opened:return  # v1.16
+        other=getattr(self,'description_expansion' if kind=='pattern' else 'pattern_expansion',None)  # v1.16
+        if other is not None and not other.is_deleted and other.value:other.set_value(False)  # v1.16
+
     @ui.refreshable  # v1.00
     def result(self):  # v1.00
+        previous_content=getattr(self,'pattern_content',None)  # v1.16
+        if previous_content is not None and not previous_content.is_deleted:previous_content.delete()  # v1.16
         self.commit()  # v1.00
         with ui.column().classes('result gap-0'):  # v1.00
 #             expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('w-full')  # v1.08  # v1.08 (entfallen)
@@ -1334,20 +1382,22 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                 expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('pattern-heading').style('flex:0 1 540px;min-width:0;max-width:100%;margin-top:0')  # v1.08  # v1.08 (entfallen)
 #                 self.control_bar()  # v1.08  # v1.08 (entfallen)
             with ui.element('div').classes('pattern-heading-layout'):  # v1.08
-                expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('pattern-heading')  # v1.08
+                expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e:self.set_summary_open('pattern',bool(e.value))).classes('pattern-heading')  # v1.16
+                self.pattern_expansion=expansion  # v1.16
                 if self.description_renderer is None:self.control_bar()  # v1.13
             goto_errors=self.goto_errors()+self.activation_issues()  # v1.08
             for message in goto_errors:ui.label(message).classes('text-red-8 text-sm px-2')  # v1.08
             issues = self.duration_issues()  # v1.00
             if issues:  # v1.00
                 ui.label(tr('⚠ {count} Zeitfehler: Bitte rot markierte Felder korrigieren.',count=len(issues))).classes('text-red-8 text-sm px-2')  # v1.00
-            with expansion:  # v1.00
+            with expansion,ui.column().classes('timeline-pattern-content w-full min-w-0 gap-2') as self.pattern_content:  # v1.16
 #                 with ui.row().classes('w-full items-center no-wrap'):  # v1.08  # v1.08 (entfallen)
 #                     ui.code(self.transfer_text()[0] or '').classes('grow text-sm')  # v1.08  # v1.08 (entfallen)
 #                     ui.button(icon='content_copy', on_click=lambda: ui.run_javascript(f'navigator.clipboard.writeText({self.transfer_text()[0]!r})')).props('flat dense' + (' disable' if issues or goto_errors else '')).tooltip('Ergebnis kopieren' if not issues else 'Zeitfehler zuerst korrigieren')  # v1.08  # v1.08 (entfallen)
-                code=ui.code(self.transfer_text()[0] or '',language='cpp').classes('w-full min-w-0 text-sm')  # v1.08
+                code=ui.code(self.transfer_text()[0] or '',language='cpp').classes('timeline-pattern-code w-full min-w-0 text-sm')  # v1.16
+                code.markdown.style('overflow:visible;height:auto').classes('w-full min-w-0')  # v1.16
                 code.copy_button.set_enabled(not (issues or goto_errors))  # v1.08
-            with expansion:  # v1.08
+            with self.pattern_content:  # v1.16
                 columns=self.transfer_columns()  # v1.08
                 ui.label('LEDs: '+columns['LEDs']+' · InCnt: '+columns['InCnt']+' · Loc InCh: '+columns['LocInCh']).classes('text-caption')  # v1.08
 #             ui.label(tr('Datenbytes (vorläufig): {count}',count=self.flash())).classes('flash').style('padding-left: 10px; margin-top: 3px')  # v1.08  # v1.08 (entfallen)
@@ -1359,6 +1409,10 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                 if parts['goto']:detail+=' '+tr('(zusätzlich {goto} Goto-Bytes, in Excel nicht mitgezählt)',goto=parts['goto'])  # v1.08  # v1.08 (entfallen)
                 if parts['goto']:detail+=' '+tr('(zusätzlich {goto} Goto-Bytes)',goto=parts['goto'])  # v1.08
                 ui.label(detail).classes('text-grey-7 text-xs')  # v1.08
+
+        self.pattern_content.bind_visibility_from(expansion,'value')  # v1.16
+        content_target=getattr(self,'summary_content',None)  # v1.16
+        if content_target is not None and not content_target.is_deleted:self.pattern_content.move(content_target)  # v1.16
 
     @ui.refreshable  # v1.00
     def flags(self):  # v1.00
@@ -1527,6 +1581,59 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             with ui.menu_item(on_click=lambda i=index: self.confirm_delete_column(i)):  # v1.00
                 self.menu_row('Spalte löschen', '−')  # v1.00
 
+    def write_cell_range(self, event):  # v1.16
+        payload = event.args  # v1.16
+        if not isinstance(payload, dict):  # v1.16
+            return  # v1.16
+        operation = payload.get("op")  # v1.16
+        if operation == "undo":  # v1.16
+            self.undo_edit()  # v1.16
+            return  # v1.16
+        if operation == "redo":  # v1.16
+            self.redo_edit()  # v1.16
+            return  # v1.16
+        if operation == "too_big":  # v1.17
+            ui.notify(tr("Der Bereich ist zu groß. Höchstens 50000 Zellen auf einmal."), type="warning")  # v1.17
+            return  # v1.17
+        items = payload.get("items")  # v1.16
+        if not isinstance(items, list) or len(items) > 50000:  # v1.16
+            return  # v1.16
+        changes = {}  # v1.16
+        for item in items:  # v1.16
+            if not isinstance(item, list) or len(item) != 3:  # v1.16
+                return  # v1.16
+            row, col, value = item  # v1.16
+            if type(row) is not int or type(col) is not int or not isinstance(value, str):  # v1.16
+                return  # v1.16
+            if not (0 <= row <= self.pattern.channels and 0 <= col < len(self.pattern.steps)):  # v1.16
+                continue  # v1.16
+            step = self.pattern.steps[col]  # v1.16
+            value = value.strip()  # v1.16
+            if row == 0:  # v1.16
+                if re.fullmatch(r'\d+(?:[.,]\d+)?', value):  # v1.16
+                    value += ' ms'  # v1.16
+                value, error = self.normalize_duration_input(value)  # v1.16
+                if error:  # v1.16
+                    ui.notify(error, type='negative')  # v1.16
+                    return  # v1.16
+                previous = step.duration  # v1.16
+            else:  # v1.16
+                previous = step.values[row - 1] if row <= len(step.values) else ''  # v1.16
+            if str(previous) != value:  # v1.16
+                changes[row, col] = value  # v1.16
+        if not changes:  # v1.16
+            return  # v1.16
+        self.editor_history.checkpoint(self.editor_snapshot())  # v1.16
+        self.ensure_values()  # v1.16
+        for (row, col), value in changes.items():  # v1.16
+            step = self.pattern.steps[col]  # v1.16
+            if row:  # v1.16
+                step.values[row - 1] = value  # v1.16
+            else:  # v1.16
+                step.duration = value  # v1.16
+        self.refresh_all()  # v1.16
+        self.history_controls.refresh()  # v1.16
+
     @ui.refreshable  # v1.00
     def timeline(self):  # v1.00
         self.cell_visuals = {}  # v1.03
@@ -1537,15 +1644,17 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             with ui.element('div').classes('grid').style(f'min-width:{312 + 66 * len(self.pattern.steps)}px;grid-template-columns:82px 230px repeat({len(self.pattern.steps)},66px)'):  # v1.00
                 ui.label('Dauer (ms)').classes('cell rowlabel duration-cell').style('grid-column:span 2')  # v1.00
                 durations = self.effective_durations()  # v1.00
+                duration_labels=self.inherited_duration_labels(durations)  # v1.16
                 issues_by_col = {issue.column: issue.message for issue in self.duration_issues()}  # v1.00
                 for i, s in enumerate(self.pattern.steps):  # v1.00
                     inherited = durations[i] if i < len(durations) and (not str(s.duration or '').strip()) else None  # v1.00
-                    placeholder = str(inherited) if inherited is not None else ''  # v1.00
+                    # placeholder = str(inherited) if inherited is not None else ''  # v1.16 (entfallen)
+                    placeholder = duration_labels[i]  # v1.16
                     # field = ui.input(value=str(s.duration), placeholder=placeholder, on_change=self.changed(lambda e, j=i: (setattr(self.pattern.steps[j], 'duration', str(e.value or '').strip()), self.result.refresh()))).props('dense borderless').classes('cell duration-cell' + (' duration-invalid' if i in issues_by_col else ''))  # v1.00  # v1.13 (entfallen)
 #                     field = ui.input(value=str(s.duration), placeholder=placeholder, on_change=self.changed(lambda e, j=i: (setattr(self.pattern.steps[j], 'duration', str(e.value or '').strip()), self.refresh_result()))).props('dense borderless').classes('cell duration-cell' + (' duration-invalid' if i in issues_by_col else ''))  # v1.00  # v1.13 (entfallen)
                     displayed=str(s.duration or '')  # v1.13
                     if re.fullmatch(r'\d+(?:[.,]\d+)?',displayed.strip()):displayed=displayed.strip()+' ms'  # v1.13
-                    field=ui.input(value=displayed,placeholder=placeholder,on_change=self.changed(lambda e,j=i:self.set_duration_input(j,e.value)),validation=lambda value:self.normalize_duration_input(value)[1]).props('dense borderless').classes('cell duration-cell'+(' duration-invalid' if i in issues_by_col else ''))  # v1.13
+                    field=ui.input(value=displayed,placeholder=placeholder,on_change=self.changed(lambda e,j=i:self.set_duration_input(j,e.value)),validation=lambda value:self.normalize_duration_input(value)[1]).props(f'dense borderless data-mll-cell=0:{i}').classes('cell duration-cell'+(' duration-invalid' if i in issues_by_col else ''))  # v1.16
                     if inherited is not None:  # v1.00
                         field.style('--q-field-placeholder-color:#9aa3ab;color:#9aa3ab').props('input-class=text-grey-5')  # v1.00
 #                     field.on('blur', lambda e: self.timeline.refresh())  # v1.00 # v1.13 (entfallen)
@@ -1659,7 +1768,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                         group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08  # v1.09 (entfallen)
                         group = self.rgb_group(ch) if self.pattern.hsv else self.shared_rgb_group(ch)  # v1.09
                         group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
-                        with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')):  # v1.08
+                        with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')).props(f'data-mll-cell={ch + 1}:{i}'):  # v1.16
                             visual = self.pattern_visual_html(ch, i)  # v1.00
                             visual_element = ui.html(visual or '', sanitize=False)  # v1.03
                             self.cell_visuals[(ch,i)] = visual_element  # v1.03

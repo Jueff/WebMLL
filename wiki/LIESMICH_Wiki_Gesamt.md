@@ -1,12 +1,17 @@
-Datei-Version: 1.68 (2026-12-30) - LIESMICH_Wiki_Gesamt.md
+Datei-Version: 1.70 (2026-12-31) - LIESMICH_Wiki_Gesamt.md
 Gilt für Version 6.20
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
 
-## Neu seit Stand 6.20 (Stand 7.21): Als App einrichten
+## Neu seit Stand 7.28 (Stand 7.29)
 
+* **Mehrere Zellen (ab 7.29):** `pg_tabelle` (1.28), `patterngenerator` (1.11, dazu Bilder und Beschreibung). `seiten_update` (1.63).
+
+## Neu seit Stand 6.20 (Stand 7.28): Als App einrichten
+
+* **`app_einrichten` (1.06):** Knopf **Als App installieren** (ab 7.28, auf der Seite so gekennzeichnet), Firefox, iPad. `seiten_update` (1.62).
 * **`app_einrichten` (1.05):** Nach **Beenden** schließt sich das Fenster der App (ab 7.21). `seiten_update` (1.59).
 * **`app_einrichten` (1.04):** App an die Taskleiste anheften, Seite „MobaLedLib Studio läuft nicht“ mit dem Knopf **Starten** (ab 7.20, auf der Seite so gekennzeichnet). `seiten_update` (1.58).
 * **`app_einrichten` (1.02):** Ab 7.19 findet das Programm unter Windows, Mac und Linux die App selbst. Die Suche unter Mac und Linux ist auf keinem echten System geprüft. **Erst veröffentlichen, wenn auch diese Suche im Release ist.**

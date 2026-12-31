@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - menu.py
+# Datei-Version: 1.01 (2026-12-31) - menu.py
 # ----------------------------------------------------------------------------------------------
 # Name:           menu.py
 # Path:           _web/main/menu.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-31  Hilfe: Als App installieren. Zeilen mit '# v7.28'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Menue: Menueleiste (Datei, Tabelle, Einstellungen, Werkzeuge, Hilfe) mit den Befehlen, die nur im Menue stehen.
@@ -92,6 +93,7 @@ class Menu:
             ],
             "Hilfe": [
                 ("Hilfe öffnen", self.page.commands.run_command(self.open_help, "Hilfe")),  # v6.74
+                ("Als App installieren …", self.page.app_install.start),  # v7.28
                 ("Logfile anzeigen", self.page.update.show_logfile),  # v6.69
                 ("Update MobaLedLib Studio ...", self.page.update.update_program),  # v5.09  # v6.69
                 ("Update Testversion ...", self.page.update.update_test_program),  # v2.59  # v6.69

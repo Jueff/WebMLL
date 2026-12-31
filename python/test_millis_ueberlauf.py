@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-27) - test_millis_ueberlauf.py
+# Datei-Version: 1.01 (2026-12-31) - test_millis_ueberlauf.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_millis_ueberlauf.py
 # Path:           test_millis_ueberlauf.py
-# Version:        1.00
-# Last Update:    2026-12-27
+# Version:        1.01
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-27  Zeitvergleiche über den Überlauf von millis() nach 49,7 Tagen (Issue 373)
+#   1.01  2026-12-31  Empfang der '~'-Zeile ohne Warten (MLLAdminCommunication.h 1.10, Issue 535). Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
 """Übersetzt die echten Abschnitte der Firmware mit einem vorgebbaren millis() und lässt die Zeit über 0xFFFFFFFF laufen.
 Ohne C++-Übersetzer werden die Tests übersprungen.
@@ -141,11 +142,13 @@ ADMIN = """
 #define MLL_CFG_LINE_MAX 64
 #define F(x) x
 static void delay(unsigned ms) { now += ms; }
+struct MllAdminLine { char Line[MLL_CFG_LINE_MAX]; uint16_t n; bool Active; bool Over; uint32_t LastChar; };
 struct Stream
 {
   const char* data; size_t pos = 0; uint64_t next = 0; unsigned gap;
   Stream(const char* d, unsigned g) : data(d), gap(g) {}
   int available() { return data[pos] && now >= next; }
+  void feed(const char* d) { data = d; pos = 0; next = now; }
   char read() { next = now + gap; return data[pos++]; }
 };
 static int failed = 0, infos = 0;
@@ -154,6 +157,18 @@ static void MllCfgProcessLine(Stream&, char*) {}
 static void MllIdentProcessLine(Stream&, char*) {}
 static void MllInfoReply(Stream&) { infos++; }
 %(function)s
+static char other[64];                              // Zeichen, die zu keiner '~'-Zeile gehören
+static int others = 0;
+static MllAdminLine rx, rx2;
+// Ein Durchlauf der LED Schleife. Der Empfang darf die Zeit nicht weiterstellen (nicht warten).
+static void loopOnce(Stream& port, MllAdminLine& line)
+{
+  const uint64_t before = now;
+  char c;
+  if (MllAdminRead(port, line, c) && others < 63) other[others++] = c;
+  CHECK(now == before);
+}
+static void run(Stream& port, MllAdminLine& line, unsigned ms) { for (unsigned t = 0; t < ms; t++) { loopOnce(port, line); now++; } }
 int main()
 {
   const uint64_t starts[] = { 5000, WRAP - 1500, WRAP - 999, WRAP - 20, WRAP - 1 };
@@ -161,17 +176,39 @@ int main()
   for (uint64_t start : starts)
     {
     now = start;
-    Stream port("MLLINFO\\n", 10);                // Zeichen alle 10 ms
-    MllAdminReceive('~', port);
+    Stream port("~MLLINFO\\r\\n", 10);           // Zeichen alle 10 ms
+    run(port, rx, 200);
     n++;
     CHECK(infos == n);
     CHECK(failed == 0);
     }
-  now = WRAP - 500;
-  Stream silent("", 0);                           // Abbruch 1 s nach dem letzten Zeichen
-  MllAdminReceive('~', silent);
+  now = WRAP - 500;                               // ein einzelnes '~': Abbruch 1 s nach dem letzten Zeichen
+  Stream port("~", 0);
+  run(port, rx, 1000);
+  CHECK(failed == 0);
+  run(port, rx, 1);
   CHECK(failed == 1);
-  CHECK(now - (WRAP - 500) == 1000);
+  port.feed("@ 1\\n");                            // danach sind normale Befehle nicht verschluckt
+  run(port, rx, 20);
+  CHECK(strcmp(other, "@ 1\\n") == 0);
+  others = 0;
+  memset(other, 0, sizeof(other));
+  port.feed("~MLLIN");                            // zwei Verbindungen mischen ihre Zeichen nicht
+  Stream net("~MLLINFO\\n$x", 0);
+  run(port, rx, 2);
+  run(net, rx2, 20);
+  port.feed("FO\\n#");                            // nach der Zeile folgt ein anderes Zeichen
+  run(port, rx, 20);
+  CHECK(infos == n + 2);
+  CHECK(failed == 1);
+  CHECK(strcmp(other, "$x#") == 0);
+  static char big[200];                           // überlange Zeile
+  memset(big, 'x', sizeof(big) - 2);
+  big[0] = '~'; big[sizeof(big) - 2] = '\\n';
+  port.feed(big);
+  run(port, rx, 400);
+  CHECK(failed == 2);
+  CHECK(!rx.Active);
   return errors != 0;
 }
 """
@@ -219,6 +256,7 @@ class TestUeberlauf(unittest.TestCase):
 
     def test_empfang_admin_zeile(self):
         function = block(os.path.join(AUTOPROG, "MLLAdminCommunication.h"), r"^bool MllAdminReceive\(.*?^\}\n")
+        function += block(os.path.join(AUTOPROG, "MLLAdminCommunication.h"), r"^static bool MllAdminRead\(.*?^\}[^\n]*\n")  # v1.01
         function = re.sub(r"#if defined\(ARDUINO_RASPBERRY_PI_PICO\).*?#endif[^\n]*\n", "", function, flags=re.S)
         self.check(ADMIN % {"function": function})
 

@@ -1,4 +1,5 @@
 // ESP32DeviceConnection.h - Anmeldung ueber WLAN (TCP-Port 2323, nur ESP32 mit MLL_OTA_SAVED_WIFI und USE_OTA)
+// Version 1.04 (2026-12-31, Jürgen Winkler): Eine neue Anmeldung verwirft eine angefangene '~'-Zeile der vorigen Verbindung (Issue 535, 6.2). Zeilen mit '// v1.04'. Entfallen: nichts.
 // Version 1.03 (2026-12-30, Harold Linke): TCP-Keepalive (Issue 535, 6.3): Antwortet der PC nicht mehr (Ruhezustand, WLAN weg), trennt der ESP32 nach etwa 30 s
 //                            und nimmt wieder eine Verbindung an. Eine Verbindung ohne Datenverkehr bleibt bestehen. Zeilen mit '// v1.03'. Entfallen: nichts.
 // Version 1.02 (2026-12-18, Harold Linke): #include "MLLAdminCommunication.h" (MllReplyLine), wie ESP32WifiUsb.h 1.02 (minimale ESP32-Firmware ohne MLL_IDENTIFY). Zeilen mit '// v1.02'.
@@ -90,6 +91,7 @@ void MllDevicePoll()
                 {
                     mllDeviceAuthenticated = true;
                     mllDeviceNewSession = true;
+                    mllNetLine.Active = false;  // v1.04
                     MllReplyLine(mllDeviceClient, "OK");  // v1.01
                     return;
                 }

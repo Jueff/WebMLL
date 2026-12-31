@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - table.py
+# Datei-Version: 1.02 (2026-12-30) - table.py
 # ----------------------------------------------------------------------------------------------
 # Name:           table.py
 # Path:           _web/main/table.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02 2026-12-30 Gesammelte Zelleingaben und automatische Spaltenbreiten gemeinsam erhalten.
 #   1.01  2026-12-30  Version 7.22, Issue 560: nach neuen Spaltenbreiten auf die Fensterbreite verteilen. Zeilen mit '# v7.22'
 #   1.00  2026-12-25  Neu (Version 6.74, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -287,6 +288,10 @@ class Table:
             diff = [(i, a, b) for i, (a, b) in enumerate(zip(old_l[2], new_l[2])) if a != b][:3]
             logger.info("SCROLL: Spaltenaufbau geaendert: Blatt %r -> %r, Kopfhoehe %s -> %s, Spalten %d -> %d, Unterschiede %s",
                         old_l[0], new_l[0], old_l[1], new_l[1], len(old_l[2]), len(new_l[2]), diff)
+        range_sheet = str(id(ws))  # v1.02
+        if self.page.grid_wrap is not None and self.shown.get("range_sheet") != range_sheet:  # v1.02
+            self.page.grid_wrap.props(f'data-mll-sheet={range_sheet}')  # v1.02
+            self.shown["range_sheet"] = range_sheet  # v1.02
         self.shown["layout"] = layout
         # Jede Zuweisung an grid.options laesst NiceGUI die ganze Tabelle an den Browser schicken, AG Grid baut dann Spalten und Zeilen neu auf
         # (auf langsamen Rechnern eine lange weisse Flaeche, auch wenn sich nur eine Zeile geaendert hat). Im unveraenderten Fall werden die
