@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-31) - test_fake_geraete.py
+# Datei-Version: 1.05 (2026-12-31) - test_fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_geraete.py
 # Path:           test_fake_geraete.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-31  Issue 535, 6.7: rechter Arduino DCC 1.63. Zeilen mit '# v1.05'
 #   1.04  2026-12-31  Issue 539 (N10.1, N10.2): eigene Prüfungen der Konfiguration, Zustand ohne Konfiguration, '~' mitten in der Zeile und ohne Zeilenende
 #   1.03  2026-12-30  Farbtest, DCC, Rückmeldung, rechter Arduino, Anschlussfehler, RTS-Reset und Pico-Neustart; nach '#?' folgt '#X' wie bei webMLL, ein zweites Öffnen wird abgelehnt
 #   1.02  2026-12-29  ESP32: Partitionstabelle im Flash und Lesen mit esptool (READ_FLASH)
@@ -269,7 +270,8 @@ class MeldungAusDemUpload(LernTest):
 
     MELDUNG = b"LEDs_AutoProg Ver 3: AM328 3.6.1 27.12.26 23:48"
     LIEST_FUSE = b"\x80\x93\x57\x00\x84\x91"      # sts SPMCSR, r24; lpm r24, Z (boot_lock_fuse_bits_get)
-    DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+    # DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"  # v1.04 (entfallen)
+    DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.63\n"  # v1.05
 
     def geraet(self, stand="V0", art="nano_old", learn=True, **kwargs):
         return self.fake(art, learn, stand=stand, **kwargs)
@@ -331,9 +333,11 @@ class MeldungAusDemUpload(LernTest):
         dev = self.geraet()
         self.hochladen(dev, b"\0" * 1000 + self.lm())
         self.nach_reset(dev)
-        self.hochladen(dev, b"\0\nDCC_Rail_Decoder Serial Version 1.62\n\0" + self.DCC_INFO + b"\0")   # die alte Meldung steht noch weiter hinten im Flash
+        # self.hochladen(dev, b"\0\nDCC_Rail_Decoder Serial Version 1.62\n\0" + self.DCC_INFO + b"\0")   # die alte Meldung steht noch weiter hinten im Flash  # v1.04 (entfallen)
+        self.hochladen(dev, b"\0\nDCC_Rail_Decoder Serial Version 1.63\n\0" + self.DCC_INFO + b"\0")   # die alte Meldung steht noch weiter hinten im Flash  # v1.05
         self.assertIn(self.MELDUNG, bytes(dev.flash))
-        self.assertEqual(self.nach_reset(dev), b"\nDCC_Rail_Decoder Serial Version 1.62\n")
+        # self.assertEqual(self.nach_reset(dev), b"\nDCC_Rail_Decoder Serial Version 1.62\n")  # v1.04 (entfallen)
+        self.assertEqual(self.nach_reset(dev), b"\nDCC_Rail_Decoder Serial Version 1.63\n")  # v1.05
         self.assertEqual(self.frage(dev, b"#?"), self.DCC_INFO)
         self.assertEqual(self.frage(dev, b"~MLLINFO"), self.DCC_INFO)
 
@@ -1211,7 +1215,8 @@ class Laufzeitbefehle(unittest.TestCase):  # v1.03
         self.assertEqual(self.sende(self.geraet(), "?*\n"), b"")  # ohne Eingänge keine Antwort
 
     def test_rechter_arduino(self):
-        for stand, rechts, erwartet in (("V2", "!DCC 1.62", RA.VERSION), ("V2", None, RA.NO_ANSWER), ("V1", "!DCC 1.62", RA.LED_OLD)):
+        # for stand, rechts, erwartet in (("V2", "!DCC 1.62", RA.VERSION), ("V2", None, RA.NO_ANSWER), ("V1", "!DCC 1.62", RA.LED_OLD)):  # v1.04 (entfallen)
+        for stand, rechts, erwartet in (("V2", "!DCC 1.63", RA.VERSION), ("V2", None, RA.NO_ANSWER), ("V1", "!DCC 1.63", RA.LED_OLD)):  # v1.05
             self.bus = FG.FakeBus()
             self.geraet(stand=stand, commversion=rechts)
             port = self.bus.make_port()
