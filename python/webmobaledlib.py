@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   7.29  2026-12-31  Version 7.29: Pull Requests 569, 570, 573 bis 576 (Jueff): Aufräumen und Prüfungen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
+#   7.29  2026-12-31  Version 7.29: Pull Requests 567 bis 576, 578, 579 und 581 (moosbewohner, Jueff). Zellbereiche der Tabelle (cell_ranges.js) einbinden, VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
@@ -119,6 +119,7 @@ except Exception:                                          # noqa: BLE001  der S
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
 REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (Issue 457, test_required_files.py)
+    "_web/cell_ranges.js": "1.01",  # v7.29
     "_web/forms/confirm_license.py": "1.00",
     "_web/forms/connector.py": "1.00",
     "_web/forms/description.py": "1.00",
@@ -131,7 +132,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/options.py": "1.115",  # v7.17
     "_web/forms/pattern_params.py": "1.01",  # v7.25
     "_web/forms/pattern_select.py": "1.02",
-    "_web/forms/select_com_port.py": "1.83",  # v7.16
+    "_web/forms/select_com_port.py": "1.84",  # v7.29
     "_web/forms/select_dest.py": "1.00",
     "_web/forms/select_row.py": "1.00",
     "_web/forms/select_src.py": "1.00",
@@ -144,7 +145,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/commands.py": "1.02",
     "_web/main/connection.py": "1.09",
     "_web/main/dcc_buttons.py": "1.02",
-    "_web/main/editing.py": "1.02",  # v7.23
+    "_web/main/editing.py": "1.04",  # v7.29
     "_web/main/graphics.py": "1.03",
     "_web/main/main_page.py": "1.11",
     "_web/main/menu.py": "1.00",
@@ -157,7 +158,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/sheet_tabs.py": "1.01",
     "_web/main/startup.py": "1.02",  # v7.25
     "_web/main/tab_pages.py": "1.04",  # v7.25
-    "_web/main/table.py": "1.01",  # v7.22
+    "_web/main/table.py": "1.02",  # v7.29
     "_web/main/toolbar.py": "1.00",
     "_web/main/update.py": "1.07",  # v7.25
     "_web/main/upload.py": "1.07",
@@ -192,14 +193,14 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline2/timeline_history_v32.py": "1.00",
     "_web/timeline2/timeline_validation_v33.py": "1.00",
     "_web/timeline_activation.py": "1.00",
-    "_web/timeline_bridge.py": "1.05",  # v7.17
+    "_web/timeline_bridge.py": "1.06",  # v7.29
     "_web/timeline_cells.py": "1.03",
     "_web/timeline_color_dialog.py": "1.00",
     "_web/timeline_columns.py": "1.00",
-    "_web/timeline_editor.py": "1.15",  # v7.17
+    "_web/timeline_editor.py": "1.17",  # v7.29
     "_web/timeline_history.py": "1.00",
     "_web/timeline_modules.py": "1.00",
-    "_web/timeline_pictures.py": "1.01",
+    "_web/timeline_pictures.py": "1.02",  # v7.29
     "_web/timeline_tabs.py": "1.02",
     "_web/timeline_validation.py": "1.01",
     "_web/web_access.py": "1.16",
@@ -254,7 +255,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_startpage.py": "1.25",
     "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
-    "_web/web_timeline.py": "1.21",  # v7.20
+    "_web/web_timeline.py": "1.22",  # v7.29
     "_web/web_timeline2.py": "1.02",
     "_web/web_toolbar.py": "1.06",
     "_web/web_update.py": "1.22",  # v7.17
@@ -350,13 +351,13 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/DieseArbeitsmappe.py": "1.05",
     "proggen/F00_mainbuttons.py": "1.09",
     "proggen/M01_Gen_Release_Version.py": "1.02",  # v7.17
-    "proggen/M02_Public.py": "1.10",
+    "proggen/M02_Public.py": "1.11",  # v7.29
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.50",  # v7.29
+    "proggen/M06_Write_Header.py": "1.51",  # v7.29
     "proggen/M06_Write_Header_LED2Var.py": "1.06",  # v7.17
-    "proggen/M06_Write_Header_Sound.py": "1.02",  # v7.29
+    "proggen/M06_Write_Header_Sound.py": "1.03",  # v7.29
     "proggen/M06_Write_Header_SW.py": "1.27",  # v7.29
     "proggen/M07_COM_Port.py": "1.37",  # v7.16
     "proggen/M07_COM_Port_New.py": "1.61",  # v7.16
@@ -366,7 +367,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M09_Language.py": "1.11",
     "proggen/M09_Select_Macro.py": "1.08",  # v7.17
     "proggen/M10_Par_Description.py": "1.04",
-    "proggen/M12_Copy_Prog.py": "1.02",
+    "proggen/M12_Copy_Prog.py": "1.03",  # v7.29
     "proggen/M17_Import_old_Data.py": "1.09",
     "proggen/M18_Save_Load.py": "1.17",  # v7.17
     "proggen/M18a_Load_PicoConfig.py": "1.04",  # v7.17

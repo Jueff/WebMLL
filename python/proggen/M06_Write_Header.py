@@ -41,7 +41,6 @@
 #                     fuer ESP32 und Pico (Konfiguration getrennt). Pico: Write_Pico_Mainboard_LED_Defines schreibt #define Mainboard_LED1..3 SI_0 (Pin ist Ausgang, LED aus) nur fuer die LEDs,
 #                     die die Tabelle nicht selbst definiert (keine Warnung 'redefined', zusaetzlich #ifndef); vor jedem #define Mainboard_LEDn der Tabelle steht #undef (eine mehrfach benutzte
 #                     LED gibt keine Warnung). Zeilen mit '# v1.17'
-#   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
