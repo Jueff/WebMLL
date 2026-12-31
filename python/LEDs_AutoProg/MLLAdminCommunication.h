@@ -1,4 +1,6 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.10 (2026-12-31, Jürgen Winkler): Issue 535 (6.2): Eine '~'-Zeile wird ohne Warten gesammelt, ein einzelnes '~' hält die LED-Schleife nicht mehr an.
+//                            Seriell und WLAN haben je einen eigenen Zeilenpuffer. Neu: MllAdminLine, MllAdminRead(). Zeilen mit '// v1.10'. Entfallen: die Warteschleife.
 // Version 1.09 (2026-12-28, Harold Linke): ~MLLINFO nennt am ESP32 die MAC-Adresse als Kennung des Geräts (id=246F28ABCDEF), damit webMLL mehrere LichtMaschinen im WLAN unterscheidet (Issue 288). Zeilen mit '// v1.09'.
 // Version 1.08 (2026-12-27, Jürgen Winkler): Issue 324: ~MLLRESET schreibt vorgemerkte Zustände vor dem Neustart (persistence.h). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-27, Jürgen Winkler): Zeitgrenze beim Empfang einer '~'-Zeile überlaufsicher (Issue 373). Zeilen mit '// v6.88'.
@@ -45,8 +47,8 @@
 //
 // ---------------------------------------------------------------------------------------
 // Beide Protokolle werden ueber eine gemeinsame Empfangsroutine verarbeitet:
-//   MllAdminReceive(char c, Stream &port)  // fuer jedes empfangene Zeichen aufrufen (USB: Serial, WLAN: mllDeviceClient), Antworten gehen an port
-//   Gibt true zurueck, wenn das Zeichen zu einer '~'-Zeile gehoert und verarbeitet wurde.
+//   MllAdminRead(port, rx, c)             // in jedem Schleifendurchlauf je Verbindung aufrufen (USB: Serial, WLAN: mllDeviceClient), Antworten gehen an port  // v1.10
+//   Gibt true zurueck, wenn c ein Zeichen ist, das zu keiner '~'-Zeile gehoert.                                                                           // v1.10
 
 #ifndef __MLL_ADMIN_COMMUNICATION_H__
 #define __MLL_ADMIN_COMMUNICATION_H__
@@ -57,6 +59,18 @@
 #endif
 
 #include <stdarg.h>  // v1.02
+#include <stdint.h>  // v1.10
+
+struct MllAdminLine                   // angefangene '~'-Zeile einer Verbindung                      // v1.10
+{                                                                                                    // v1.10
+  char     Line[MLL_CFG_LINE_MAX];                                                                   // v1.10
+  uint16_t n;                                                                                        // v1.10
+  bool     Active;                                                                                   // v1.10
+  bool     Over;                                                                                     // v1.10
+  uint32_t LastChar;                                                                                 // v1.10
+};                                                                                                   // v1.10
+static MllAdminLine mllSerialLine;    // USB bzw. serielle Schnittstelle                             // v1.10
+static MllAdminLine mllNetLine;       // WLAN (TCP-Port 2323)                                        // v1.10
 
 //----------------------------------------
 // Eine Antwortzeile senden, Format und Argumente wie bei dprintf (printf-Format mit Varargs), z. B.
@@ -136,30 +150,34 @@ static void MllCfgProcessLine(Stream &port, char *Line)
 
 
 //----------------------------------------
-bool MllAdminReceive(char c, Stream &port)
+bool MllAdminReceive(char c, Stream &port, MllAdminLine &rx)                                          // v1.10
 //----------------------------------------
 // Zentrale Empfangsroutine fuer alle Admin-Kommandos (Prefix '~').
-// Wird fuer jedes empfangene Zeichen aufgerufen.
+// Wird fuer jedes empfangene Zeichen aufgerufen und wartet nicht: die Zeile wird in rx gesammelt.    // v1.10
 // Gibt true zurueck, wenn das Zeichen zu einer '~'-Zeile gehoert.
 // Verarbeitet sowohl MLLCFG als auch MLLIDENT Kommandos.
 {
-  if (c != '~') return false;
-  static char Line[MLL_CFG_LINE_MAX];
-  size_t n = 0;
-  bool Over = false, Complete = false;
-  uint32_t LastChar = millis();                                                                      // v6.88
-  while (millis() - LastChar < 1000)   // 1 s ohne Zeichen, gilt auch über den Überlauf              // v6.88
-     {
-     if (!port.available()) { delay(1); continue; }  // WLAN und Watchdog bedienen
-     char x = port.read();
-     LastChar = millis();                                                                            // v6.88
-     if (x == '\n') { Complete = true; break; }
-     if (x == '\r') continue;
-     if (n < sizeof(Line) - 1) Line[n++] = x;
-     else Over = true;
-     }
-  Line[n] = 0;
-  if (!Complete || Over)                      MllCommunicationError(port, F("line"));
+  if (!rx.Active)                                                                                    // v1.10
+     {                                                                                               // v1.10
+     if (c != '~') return false;                                                                     // v1.10
+     rx.Active = true;                                                                               // v1.10
+     rx.Over = false;                                                                                // v1.10
+     rx.n = 0;                                                                                       // v1.10
+     rx.LastChar = millis();                                                                         // v1.10
+     return true;                                                                                    // v1.10
+     }                                                                                               // v1.10
+  rx.LastChar = millis();                                                                            // v1.10
+  if (c == '\r') return true;                                                                        // v1.10
+  if (c != '\n')                                                                                     // v1.10
+     {                                                                                               // v1.10
+     if (rx.n < sizeof(rx.Line) - 1) rx.Line[rx.n++] = c;                                            // v1.10
+     else rx.Over = true;                                                                            // v1.10
+     return true;                                                                                    // v1.10
+     }                                                                                               // v1.10
+  rx.Active = false;                                                                                 // v1.10
+  rx.Line[rx.n] = 0;                                                                                 // v1.10
+  char *Line = rx.Line;                                                                              // v1.10
+  if (rx.Over)                                MllCommunicationError(port, F("line"));                // v1.10
   else if (strncmp(Line, "MLLCFG ", 7) == 0)  MllCfgProcessLine(port, Line + 7);
   else if (strncmp(Line, "MLLIDENT ", 9) == 0) MllIdentProcessLine(port, Line + 9);  // MLLIDENT wird in MllIdentProcessLine verarbeitet
   else if (strcmp(Line, "MLLINFO") == 0)      MllInfoReply(port);                   // ~MLLINFO: Typ und Version der Lichtmaschine
@@ -175,6 +193,31 @@ bool MllAdminReceive(char c, Stream &port)
   else                                        MllCommunicationError(port, F("cmd"));
   return true;
 }
+
+//----------------------------------------
+static bool MllAdminRead(Stream &port, MllAdminLine &rx, char &c)                                     // v1.10
+//----------------------------------------                                                            // v1.10
+// Liest die anstehenden Zeichen einer Verbindung, ohne zu warten.                                    // v1.10
+// Gibt true zurueck, wenn c ein Zeichen ist, das zu keiner '~'-Zeile gehoert.                        // v1.10
+// Eine angefangene Zeile verfaellt nach 1 s ohne Zeichen.                                            // v1.10
+{                                                                                                     // v1.10
+  if (!port.available())                                                                              // v1.10
+     {                                                                                                // v1.10
+     if (rx.Active && millis() - rx.LastChar >= 1000)    // gilt auch ueber den Ueberlauf             // v1.10
+        {                                                                                             // v1.10
+        rx.Active = false;                                                                            // v1.10
+        MllCommunicationError(port, F("line"));                                                       // v1.10
+        }                                                                                             // v1.10
+     return false;                                                                                    // v1.10
+     }                                                                                                // v1.10
+  for (uint16_t i = 0; i < MLL_CFG_LINE_MAX && port.available(); i++)                                 // v1.10
+     {                                                                                                // v1.10
+     c = port.read();                                                                                 // v1.10
+     if (!MllAdminReceive(c, port, rx)) return true;                                                  // v1.10
+     if (!rx.Active) break;                              // eine '~'-Zeile je Schleifendurchlauf      // v1.10
+     }                                                                                                // v1.10
+  return false;                                                                                       // v1.10
+}                                                                                                     // v1.10
 
 #endif // MLL_DYNAMIC_CONFIG || MLL_IDENTIFY
 
