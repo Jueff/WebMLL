@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.20 (2026-12-31), gilt für Version 7.32*
+*Datei-Version: 5.22 (2026-12-31), gilt für Version 7.34*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -974,3 +974,9 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 865. **Baustellenlicht 3-15x duplizieren (7.31, zu prüfen):** Die Zeile mit einer Adresse duplizieren: Adresse, Typ, LEDs und Makro stehen auch in der neuen Zeile.
 866. **Baustellenlicht 3-15x übertragen (7.31, zu prüfen):** Mit 12 einzelnen LEDs an vier WS2811 übertragen und einschalten: Alle 12 leuchten nacheinander. Mit einer Pause zwischen zwei Lichtern sind dazwischen kurz alle aus.
 867. **Zwei gleiche Zeilen hintereinander (7.32, zu prüfen):** Zwei Baustellenlichter 3-15x mit 12 LEDs untereinander anlegen und das zweite bearbeiten: Es kommt keine Frage „Überlappende Kanäle“, die LED-Nummern liegen vier auseinander.
+868. **MoLLi erkennen (7.33, zu prüfen):** Auf der Startseite „LichtMaschine MoLLi“ anfangen, „Setup übertragen“, die Auswahl des COM-Ports öffnen und die LichtMaschine anwählen: Die LED am LED-Bus 0 und die RGB-LED auf der Platine (GPIO 16) blinken gelb, weiß, blau und zeigen danach wieder den vorherigen Zustand.
+869. **Pico Zero erkennen (7.33, zu prüfen):** Dieselben Schritte mit „LichtMaschine Pico Zero“: Die Mainboard LEDs blinken wie bisher, zusätzlich die RGB-LED auf der Platine.
+870. **GPIO 16 am Pico (7.33, zu prüfen):** Eine Zeile `Mainboard_LED(GPIO16, #InCh)` eintragen und „Setup übertragen“: Es kommt keine Fehlermeldung, der Ausgang schaltet.
+871. **Goto-Muster mit zu großem Wert (7.34, zu prüfen):** Ein Goto-Muster mit zwei Startmarken über Taster ansteuern, dann einen Taster ohne Startmarke drücken: Die LEDs bleiben stehen, mit einem gültigen Taster läuft das Muster weiter.
+872. **Goto-Muster mit Enable (7.34, zu prüfen):** Ein Goto-Muster mit Enable aus- und wieder einschalten, ohne den Goto-Wert zu ändern: Die LEDs bleiben aus, bis sich der Goto-Wert ändert.
+873. **Simulator ohne g++ (7.34, zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“ mit einem Muster aus dem Timeline Editor. Der Simulator öffnet sich und zeigt das Muster.

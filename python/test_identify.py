@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-25) - test_identify.py
+# Datei-Version: 1.05 (2026-12-31) - test_identify.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_identify.py
 # Path:           test_identify.py
-# Version:        1.04
-# Last Update:    2026-12-25
+# Version:        1.05
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-31  Ersatzobjekte für Ident_LED_Offsets und Get_Ident_LEDs (M06 1.52)
 #   1.04  2026-12-25  Ersatzobjekt für M02 um SF_PRO_SOUND_LED ergänzt (M06 1.50). Zeile mit '# v1.04'
 #   1.03  2026-12-11  Ohne schnelles Update (DynMode falsch) bleiben die Mainboard_LED Defines in der Kopfdatei (M06 1.27, Remove_Mainboard_LED_Defines mit DynMode); Write_Identify_Defines schreibt MLL_IDENTIFY auch ohne Konfigurationsdatei (ESP32: MLL_STATUS_LED_OFFSET, Pico: MLL_LED_BUS_PINS); die ino bindet MLLAdminCommunication.h dafuer ein
 #   1.02  2026-11-27  Pico: keine Mainboard_LED Defines mehr in der Kopfdatei (M06 1.26): Write_Pico_Mainboard_LED_Defines entfaellt, Remove_Mainboard_LED_Defines gilt auch fuer den Pico; MLLIdentify.h 1.01 setzt die Pins als Ausgang
@@ -121,7 +122,7 @@ def test_ohne_schnelles_update():
         vb = types.SimpleNamespace(writeText=lambda fp, text, nl: out.append(text))
         ns = {"VBFiles": vb, "M02": types.SimpleNamespace(HT_PICO="PICO", HT_ESP32="ESP32", HT_NANO="NANO"),
               "M02a": types.SimpleNamespace(Get_BoardTyp=lambda: board), "WebMLL_Version": lambda: "6.22",
-              "Status_LED_Offset": offset, "STATUS_LED_CHANNEL": 7,
+              "Status_LED_Offset": offset, "STATUS_LED_CHANNEL": 7, "Ident_LED_Offsets": [], "Get_Ident_LEDs": lambda: ([], True), "Write_No_Mainboard_LEDs": lambda fp: None,  # v1.05
               "M06SW": types.SimpleNamespace(Get_LED_Controller_List=lambda: list(controllers))}
         exec(load_function("Write_Identify_Defines"), ns)
         ns["Write_Identify_Defines"](FP(), dyn)

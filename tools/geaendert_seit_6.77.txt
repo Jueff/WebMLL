@@ -431,3 +431,6 @@ wiki/webmobaledlib/pg_tabelle.txt
 python/fast_paths.py
 python/headless/headless_macro_edit.py
 python/test_baustellenlicht.py
+python/LEDs_AutoProg/MLLIdentify.h
+python/test_molli_identify.py
+python/test_analogpattern_goto.py

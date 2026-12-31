@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_mainboard_pin_alias.py
+# Datei-Version: 1.01 (2026-12-31) - test_mainboard_pin_alias.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_mainboard_pin_alias.py
 # Path:           test_mainboard_pin_alias.py
-# Version:        1.00
-# Last Update:    2026-12-28
+# Version:        1.01
+# Last Update:    2026-12-31
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-31  Pico: GPIO16 mit Mainboard_LED verdrängt den Kanal der RGB-LED für die Identifikation (M06 1.53)
 #   1.00  2026-12-28  Neu: Mainboard_LED mit Pin-Alias (zum Beispiel KEY80_P1) oder auf ESP32 und Pico GPIO17 auf Nano, ESP32, ESP32-S3 und Pico
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_mainboard_pin_alias.py   (keine Hardware nötig)
@@ -162,6 +163,20 @@ class AliasTests(unittest.TestCase):
         self.assertRegex(text, r"#define Mainboard_LED1\s+SI_1")
         self.assertRegex(text, r"#define Mainboard_LED0\s+SI_1")
         self.assertNotIn("MLL_MB_PINS", text)
+
+    def test_pico_gpio16_geht_vor(self):
+        ok, text, _out = self.generate("PICO", ["Mainboard_LED(1, SI_1)"])
+        self.assertTrue(ok, self.messages)
+        self.assertIn("addLeds<NEOPIXEL, 16>", text)
+        self.assertIn("#define MLL_IDENT_LED_OFFSETS", text)
+        self.assertRegex(text, r"#define MLL_LED_BUS_PINS 0, 16\b")
+        ok, text, _out = self.generate("PICO", ["Mainboard_LED(GPIO16, SI_1)"])
+        self.assertTrue(ok, self.messages)
+        self.assertEqual(self.messages, [])
+        self.assertIn("X(16, Mainboard_LED_GPIO16)", text)
+        self.assertNotIn("addLeds<NEOPIXEL, 16>", text)
+        self.assertNotIn("MLL_IDENT_LED_OFFSETS", text)
+        self.assertRegex(text, r"#define MLL_LED_BUS_PINS 0\b(?!,)")
 
     @unittest.skipUnless(DC.find_avr_tools([], []), "keine AVR-Werkzeuge gefunden")
     def test_schnelles_update_konfigurationsdatei(self):
