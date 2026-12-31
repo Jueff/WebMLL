@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-31) - test_main_page.py
+# Datei-Version: 1.11 (2026-12-31) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.10
+# Version:        1.11
 # Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-31  Startseite: die Tabellen der Attrappe haben esp32_options, die gewählte LichtMaschine steht im Blatt (startup 1.03). Zeilen mit '# v1.11'
 #   1.10  2026-12-31  Bereich app_install
 #   1.09  2026-12-28  Version 7.05 (Issues 426 und 428): jeder Vorgang gibt seinen eigenen Bezug für Dialoge frei. Zeilen mit '# v1.09'
 #   1.08  2026-12-28  Unter pytest startet der Testserver wieder: er erbt PYTEST_CURRENT_TEST nicht mehr (NiceGUI hielt ihn sonst fuer einen Screen-Test). Zeilen mit '# v1.08'
@@ -714,7 +715,7 @@ class StartupTests(unittest.TestCase):  # v1.06
         from proggen import M02_Public as M02
         sheets = []
         for name in ("DCC", "Selectrix", "CAN"):
-            sheet = mock.Mock(Visible=True, user_hidden=False)
+            sheet = mock.Mock(Visible=True, user_hidden=False, esp32_options={})  # v1.11
             sheet.Name = name
             sheet.Cells.return_value = name
             sheets.append(sheet)
@@ -728,6 +729,7 @@ class StartupTests(unittest.TestCase):  # v1.06
         sheets[0].Cells.assert_called_with(M02.SH_VARS_ROW, M02.PAGE_ID_COL)
         self.page.table.activate.assert_called_once_with(sheets[1])
         done.assert_awaited_once_with()
+        self.assertEqual(sheets[1].esp32_options, {"device": "Nano"})  # v1.11
 
 
 class TwoWindowsTest(unittest.TestCase):

@@ -1,12 +1,13 @@
-# Datei-Version: 1.25 (2026-12-29) - web_startpage.py
+# Datei-Version: 1.26 (2026-12-31) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.25
-# Last Update:    2026-12-29
+# Version:        1.26
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-31  devices.identLedChannels und mainboardLeds: RGB-LEDs auf der Platine von Pico Zero und MoLLi für die Identifikation (ident_leds). Zeilen mit '# v1.26'
 #   1.25  2026-12-28  identity eines Geräts darf mehrere Namen enthalten (identity_names): der rechte Arduino meldet seinen type je Protokoll. Zeilen mit '# v1.25'
 #   1.24  2026-12-28  Issue 65, Schritt 6: transports der Geräte (wlan_allowed). Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -128,11 +129,20 @@ def load_devices(base_dir) -> list:  # v1.21
                 result.append({"key": str(m["key"]), "name": str(m["name"]), "type": str(m.get("type", "") or "lichtmaschine").strip().lower(),
                                "identity": str(m.get("identity", "") or "").strip(), "platform": platform_group(str(m.get("platform", "") or "").strip(), base_dir),  # v1.22: Hardware (Uno -> AM328)
                                "transports": [str(t).upper() for t in m.get("transports") or ["USB"]],  # v1.24
-                               "text": str(m.get("text", "")), "image": str(m.get("image", "")), "sortPriority": sort_priority(m.get("sortPriority"))})
+                               "text": str(m.get("text", "")), "image": str(m.get("image", "")), "sortPriority": sort_priority(m.get("sortPriority")),  # v1.26
+                               "identLedChannels": [int(c) for c in m.get("identLedChannels") or []],  # v1.26
+                               "mainboardLeds": bool(m.get("mainboardLeds", True))})  # v1.26
     except Exception:                                  # noqa: BLE001
         logger.warning("%s nicht gelesen (devices)", MACHINES_FILE, exc_info=True)
         result = []
     return result
+
+
+def ident_leds(key, base_dir=None) -> tuple:  # v1.26
+    """(LED-Kanäle der RGB-LEDs, Mainboard LEDs vorhanden) der Pico LichtMaschine key. Ohne passenden Pico Eintrag gilt die Vorgabe der Plattform."""  # v1.26
+    devs = {d["key"]: d for d in load_devices(base_dir or _own_base_dir()) if d["platform"].upper() == "PICO"}  # v1.26
+    dev = devs.get(key) or devs.get(machine_for_port_type("Pico"))  # v1.26
+    return (dev["identLedChannels"], dev["mainboardLeds"]) if dev else ([], True)  # v1.26
 
 
 def identity_names(dev) -> set:  # v1.25

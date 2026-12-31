@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - startup.py
+# Datei-Version: 1.03 (2026-12-31) - startup.py
 # ----------------------------------------------------------------------------------------------
 # Name:           startup.py
 # Path:           _web/main/startup.py
-# Version:        1.02
-# Last Update:    2026-12-30
+# Version:        1.03
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-31  Startseite: die gewählte LichtMaschine wird im Blatt gespeichert (vorher galt eine MoLLi als Pico Zero). Zeilen mit '# v1.03'
 #   1.02  2026-12-30  Issue 530: Kachel Uno stellt den Uno ein. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Solange die Frage „Wiederherstellen“ offen ist, warten Verbinden, Prüfungen, Startseite und Erweiterungen: sie liefen bisher mit dem
 #                     alten Stand, bevor der Anwender gewählt hatte; das Zwischenspeichern überschrieb dabei die angebotene Sicherung. Zeilen mit '# v1.01'
@@ -190,6 +191,8 @@ class Startup:
             if board:  # v5.23
                 _M28.Change_Board_Typ(True, board)  # v5.23
         await self.page.commands.run_command(work, tr("Startseite: Tabelle vorbereiten"), live=False)()  # v5.23  # v6.74
+        from _web.forms.options import store_sheet_device  # v1.03
+        store_sheet_device(target_ws, machine)  # v1.03: nach dem Laden des Startprogramms, sonst überschreibt es die Wahl
         self.page.table.show(self.page.state["ws"])  # v5.23  # v6.74
 
     async def startup_startpage(self):  # v5.23

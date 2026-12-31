@@ -1,4 +1,7 @@
 // MLLIdentify.h - Erkennung der gewaehlten Zentrale in der Auswahl des COM Ports (nur ESP32 und Pico) und Status LEDs des ESP32
+// Version 1.02 (2026-12-31): Pico mit RGB-LED auf der Platine (LED Kanal 6 = GPIO 16, MoLLi zusaetzlich LED Bus 0): diese LEDs blinken wie beim Servo Modul gelb, weiss, blau
+//                            (MLL_IDENT_LED_CHANNELS bzw. MLL_IDENT_LED_OFFSETS vom Programm Generator), zusaetzlich zu den Mainboard LEDs. MoLLi hat keine
+//                            Mainboard LEDs (MLL_IDENT_NO_MAINBOARD_LEDS). Zeilen mit '// v1.02'. Entfallen: nichts.
 // Version 1.01 (2026-11-27): Pico: die Pins der Mainboard LEDs werden beim Start des Blinkens Ausgang (die Kopfdatei definiert Mainboard_LED1..3 nicht mehr)
 // Version 1.00 (2026-11-23): Neu
 // Author: Jürgen Winkler
@@ -27,6 +30,7 @@
 // ESP32: Die 3 Status LEDs (gelb, weiss, blau) sind die ersten 3 Bytes eines WS2811 auf LED Kanal 7 (kein Pin).
 // Pico: Die 3 Status LEDs haengen an den Pins LED1_PIN, LED2_PIN, LED3_PIN (Mainboard_LED1..3).
 // Pins, die als LED Bus benutzt werden, werden nicht angesteuert.
+// Pico mit RGB-LED auf der Platine: die erste LED je Kanal aus MLL_IDENT_LED_CHANNELS zeigt nacheinander gelb, weiss, blau (wie das Servo Modul).  // v1.02
 // Die Busse kommen aus der Konfigurationsdatei (MLL_DYNAMIC_CONFIG, mllControllerConfig[])
 // oder aus MLL_LED_BUS_PINS (vom Programm Generator in LEDs_AutoProg.h geschrieben).
 // Die ATmega Varianten benutzen diese Datei nicht (MLL_IDENTIFY ist dort nicht gesetzt).
@@ -38,6 +42,25 @@
 
 #define MLL_IDENT_TIMEOUT   3000   // ms ohne Zeile vom PC, danach endet das Blinken
 #define MLL_IDENT_PERIOD     500   // ms je Halbperiode (1 Hz)
+
+#if !defined(ESP32) && (defined(MLL_IDENT_LED_CHANNELS) || defined(MLL_IDENT_LED_OFFSETS))  // v1.02
+  #define MLL_IDENT_RGB                                                                     // v1.02
+#endif                                                                                      // v1.02
+#define MLL_IDENT_LED_NONE   0xFFFF   // kein Pixel                                         // v1.02
+#define MLL_IDENT_RGB_BRIGHT     20   // Helligkeit der RGB-LEDs wie beim Servo Modul       // v1.02
+
+#if defined(MLL_DYNAMIC_CONFIG)                                                             // v1.02
+//-----------------------------------------
+static uint16_t MllChannelFirstLed(uint8_t Channel)                                         // v1.02
+//-----------------------------------------
+// Index der ersten LED des LED Kanals in leds[] laut Konfigurationsdatei, MLL_IDENT_LED_NONE wenn der Kanal fehlt
+{
+  for (uint8_t i = 0; i < mllControllerCount; ++i)
+      if (mllControllerConfig[i].LEDChannel == Channel && mllControllerConfig[i].LEDCount > 0 && mllControllerConfig[i].LEDOffset < mllNumLeds)
+         return mllControllerConfig[i].LEDOffset;
+  return MLL_IDENT_LED_NONE;
+}
+#endif                                                                                      // v1.02
 
 // ESP32: Die drei Status LEDs der Hauptplatine (gelb, weiss, blau) haengen an einem WS2811 am Anfang von LED Kanal 7: das erste Pixel des Kanals
 // ist leds[First] (First = MllStatusLedFirst()): LED1 (gelb) = leds[First].r, LED2 (weiss) = leds[First].g, LED3 (blau) = leds[First].b. Die Farbreihenfolge
@@ -69,13 +92,7 @@ static uint16_t MllStatusLedFirst()
   static uint16_t First = 0xFFFE;     // 0xFFFE: noch nicht gesucht (beim ersten Aufruf in loop() ist die Konfiguration schon geladen)
   if (First == 0xFFFE)
      {
-     First = MLL_STATUS_LED_NONE;
-     for (uint8_t i = 0; i < mllControllerCount; ++i)
-         if (mllControllerConfig[i].LEDChannel == MLL_STATUS_LED_CHANNEL && mllControllerConfig[i].LEDCount > 0 && mllControllerConfig[i].LEDOffset < mllNumLeds)
-            {
-            First = mllControllerConfig[i].LEDOffset;
-            break;
-            }
+     First = MllChannelFirstLed(MLL_STATUS_LED_CHANNEL);                                     // v1.02
      }
   return First;
 #else
@@ -102,6 +119,9 @@ static void MllStatusLedSet(uint8_t Nr, bool On)
 #if defined(ESP32)
   #define MLL_IDENT_FIRST_PIN_LED  0  // keine Pin-LEDs (Status LEDs sind WS2811-Bytes auf Kanal 7)
   static const uint8_t mllIdentPins[] = { };
+#elif defined(MLL_IDENT_NO_MAINBOARD_LEDS)                                                  // v1.02
+  #define MLL_IDENT_FIRST_PIN_LED  0  // keine Pin-LEDs (MoLLi)                             // v1.02
+  static const uint8_t mllIdentPins[] = { };                                                // v1.02
 #else
   #define MLL_IDENT_FIRST_PIN_LED  0
   static const uint8_t mllIdentPins[] = { LED1_PIN, LED2_PIN, LED3_PIN };
@@ -118,6 +138,19 @@ static unsigned long mllIdentLastCmd = 0;
   // Ausgangspegel jedes Pins beim Start von Ident; die Pins werden dabei Ausgang
   static bool mllIdentSavedLevel[3] = { false, false, false };
 #endif
+
+#if defined(MLL_IDENT_RGB)                                                                  // v1.02
+  #if defined(MLL_DYNAMIC_CONFIG)                                                           // v1.02
+    static const uint8_t mllIdentRgbChannels[] = { MLL_IDENT_LED_CHANNELS };                // v1.02
+    #define MLL_IDENT_RGB_COUNT  sizeof(mllIdentRgbChannels)                                // v1.02
+    #define MllIdentRgbLed(i)    MllChannelFirstLed(mllIdentRgbChannels[i])                 // v1.02
+  #else                                                                                     // v1.02
+    static const uint16_t mllIdentRgbOffsets[] = { MLL_IDENT_LED_OFFSETS };                 // v1.02
+    #define MLL_IDENT_RGB_COUNT  (sizeof(mllIdentRgbOffsets) / sizeof(mllIdentRgbOffsets[0])) // v1.02
+    #define MllIdentRgbLed(i)    mllIdentRgbOffsets[i]                                      // v1.02
+  #endif                                                                                    // v1.02
+  static CRGB mllIdentSavedRgb[MLL_IDENT_RGB_COUNT];                                        // v1.02
+#endif                                                                                      // v1.02
 
 //-----------------------------------------
 static bool MllIdentPinUsed(uint8_t Pin)
@@ -151,6 +184,8 @@ static bool MllIdentLedAvailable(uint8_t i)
   #else
     return false;
   #endif
+#elif defined(MLL_IDENT_NO_MAINBOARD_LEDS)                                                  // v1.02
+  return false;                                                                             // v1.02: mllIdentPins ist leer
 #else
   return !MllIdentPinUsed(mllIdentPins[i]);
 #endif
@@ -167,6 +202,22 @@ static void MllIdentSetPins(bool On)
   for (uint8_t i = MLL_IDENT_FIRST_PIN_LED; i < sizeof(mllIdentPins); ++i)
       if (mllIdentMask & (1 << i)) digitalWrite(mllIdentPins[i], (On ^(i==1)) ? HIGH : LOW);
 }
+
+#if defined(MLL_IDENT_RGB)                                                                  // v1.02
+//-----------------------------------------
+static void MllIdentSetRgb(uint8_t Phase)                                                   // v1.02
+//-----------------------------------------
+// Wie beim Servo Modul: Phase 0 = gelb, 1 = weiss, 2 = blau. Rot und Gruen sind je Farbe gleich, die Farbreihenfolge der LED (RGB oder GRB) spielt keine Rolle
+{
+  const uint8_t B = MLL_IDENT_RGB_BRIGHT;
+  const CRGB Color = Phase == 0 ? CRGB(B, B, 0) : Phase == 1 ? CRGB(B, B, B) : CRGB(0, 0, B);
+  for (uint8_t i = 0; i < MLL_IDENT_RGB_COUNT; ++i)
+      {
+      uint16_t Led = MllIdentRgbLed(i);
+      if (Led != MLL_IDENT_LED_NONE) leds[Led] = Color;
+      }
+}
+#endif                                                                                      // v1.02
 
 //-----------------------------------------
 static void MllIdentStart()
@@ -193,6 +244,10 @@ static void MllIdentStart()
     for (uint8_t i = 0; i < sizeof(mllIdentPins); ++i)
       mllIdentSavedLevel[i] = digitalRead(mllIdentPins[i]);  // gelesen wird der aktuelle Pegel
   #endif
+  #if defined(MLL_IDENT_RGB)                                                                // v1.02
+    for (uint8_t i = 0; i < MLL_IDENT_RGB_COUNT; ++i)                                       // v1.02
+      if (MllIdentRgbLed(i) != MLL_IDENT_LED_NONE) mllIdentSavedRgb[i] = leds[MllIdentRgbLed(i)];  // v1.02
+  #endif                                                                                    // v1.02
 
   mllIdentActive = true;
 }
@@ -215,6 +270,10 @@ static void MllIdentStop()
     for (uint8_t i = 0; i < sizeof(mllIdentPins); ++i)
       if (mllIdentMask & (1 << i)) digitalWrite(mllIdentPins[i], mllIdentSavedLevel[i] ? HIGH : LOW);  // nur Pins, die geblinkt haben
   #endif
+  #if defined(MLL_IDENT_RGB)                                                                // v1.02
+    for (uint8_t i = 0; i < MLL_IDENT_RGB_COUNT; ++i)                                       // v1.02
+      if (MllIdentRgbLed(i) != MLL_IDENT_LED_NONE) leds[MllIdentRgbLed(i)] = mllIdentSavedRgb[i];  // v1.02
+  #endif                                                                                    // v1.02
 
   mllIdentMask = 0;
   mllIdentActive = false;
@@ -229,6 +288,9 @@ static void MllIdentUpdate()
   unsigned long Now = millis();
   if (Now - mllIdentLastCmd > MLL_IDENT_TIMEOUT) { MllIdentStop(); return; }
   MllIdentSetPins((Now / MLL_IDENT_PERIOD) & 1);
+#if defined(MLL_IDENT_RGB)                                                                  // v1.02
+  MllIdentSetRgb((Now / MLL_IDENT_PERIOD) % 3);                                             // v1.02
+#endif                                                                                      // v1.02
 }
 
 //-----------------------------------------
