@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-28) - test_timeline_description.py
+# Datei-Version: 1.02 (2026-12-30) - test_timeline_description.py
 # Name: test_timeline_description.py
 # Path: test_timeline_description.py
-# Version: 1.01
-# Last Update: 2026-12-28
+# Version: 1.02
+# Last Update: 2026-12-30
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-30 Eigene Beschreibungen ebenfalls formatiert statt als Textfeld anzeigen.
 #   1.01  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.01'
 #   1.00 2026-12-26 Mehrsprachige Standardhilfe anzeigen, eigene Notizen schützen und Anzeige ohne Speicherung prüfen.
 import csv  # v1.00
@@ -68,8 +69,8 @@ class DescriptionViewTests(unittest.IsolatedAsyncioTestCase):  # v1.00
             self.assertEqual(view.desc_help.content,default_timeline_description())  # v1.00
             view.page.description.return_value='Eigene Notizen bleiben unverändert.'  # v1.00
             view.update_description()  # v1.00
-            self.assertFalse(view.desc_help.visible)  # v1.00
-            self.assertTrue(view.desc_input.visible)  # v1.00
+            self.assertTrue(view.desc_help.visible)  # v1.02
+            self.assertFalse(view.desc_input.visible)  # v1.02
             self.assertEqual(view.desc_input.value,'Eigene Notizen bleiben unverändert.')  # v1.00
             view.page.set_description.assert_not_called()  # v1.00
         finally:client.delete()  # v1.00

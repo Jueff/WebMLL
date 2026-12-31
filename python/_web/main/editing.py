@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-30) - editing.py
+# Datei-Version: 1.03 (2026-12-30) - editing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           editing.py
 # Path:           _web/main/editing.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-30
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03 2026-12-30 Zellbereiche mit den Rückgängig-Korrekturen aus main zusammenführen.
 #   1.02  2026-12-30  Issue 532 (3.8): Rückgängig eines Zeilenbefehls nimmt spätere Änderungen ohne eigenen Schritt zuerst einzeln zurück. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.73, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -58,6 +59,7 @@ class Editing:
     def build(self):
         """Kontextmenue der Tabelle anlegen und die Ereignisse der Tabelle anmelden"""
         self.page.grid.on("cellValueChanged", self.on_cell_changed)
+        self.page.grid_wrap.on("mll-range-write", self.on_range_write, js_handler="event => emit(event.detail)")  # v1.03
 
         COPY_JS = ("() => { const c = window.mllCtx; window.mllClipSet(c ? c.text : ''); emit({text: c ? c.text : '', meta: c ? c.meta : null}); }")  # v4.55: auch die Feldfarben merken
         CUT_JS = ("async () => { const c = window.mllCtx; try { window.mllClipSet(c ? c.text : ''); } "  # v4.55
@@ -768,6 +770,47 @@ class Editing:
             logger.exception("Symbole nach dem Einfuegen nicht aktualisiert")
             ui.notify(tr('Symbole: {ex}', ex=ex), type="warning")  # v2.16
         self.page.table.show(ws)  # v1.01
+
+    async def on_range_write(self, event):  # v1.03
+        import proggen.M09_Language as M09  # v1.03
+
+        payload = event.args  # v1.03
+        ws = self.page.state["ws"]  # v1.03
+        if not isinstance(payload, dict) or payload.get("sheet") != str(id(ws)):  # v1.03
+            return  # v1.03
+        operation = payload.get("op")  # v1.03
+        if operation in ("undo", "redo"):  # v1.03
+            await self.op_undo_redo(operation == "redo")  # v1.03
+            return  # v1.03
+        if not isinstance(payload.get("items"), list) or len(payload["items"]) > 50000:  # v1.03
+            return  # v1.03
+
+        floor = self.first_data_row0()  # v1.03
+        options = self.page.grid.options  # v1.03
+        rows = {row["_r"] for row in options["rowData"] if not row.get("_ro")}  # v1.03
+        protected = self.page.columns.readonly_columns(ws)  # v1.03
+        columns = {  # v1.03
+            int(col["field"][1:]) for col in options["columnDefs"]  # v1.03
+            if col.get("field", "").startswith("c") and not col.get("hide")  # v1.03
+            and col.get("editable") is not False  # v1.03
+        } - protected  # v1.03
+        type_column = self.page.columns.typ_column(ws) if M09.CANONICAL_TOKENS else None  # v1.03
+        values = {}  # v1.03
+        for item in payload["items"]:  # v1.03
+            if not isinstance(item, list) or len(item) != 3:  # v1.03
+                return  # v1.03
+            row, col, value = item  # v1.03
+            if type(row) is not int or type(col) is not int or not isinstance(value, str):  # v1.03
+                return  # v1.03
+            if row >= floor and row in rows and col in columns:  # v1.03
+                values[row, col] = M09.Token_Canonical(value) if col == type_column else value  # v1.03
+        items = [(pos, value) for pos, value in values.items() if self.undo_cell(ws, *pos) != value]  # v1.03
+        if not items:  # v1.03
+            return  # v1.03
+        labels = {"fill": tr("Ausfüllen"), "cut": tr("Ausschneiden"), "delete": tr("Löschen")}  # v1.03
+        label = labels.get(str(payload.get("op")), tr("Einfügen"))  # v1.03
+        if await self.write_cells(items, label=label) and self.page.state["ws"] is ws:  # v1.03
+            await self.refresh_icons_after_paste(items)  # v1.03
 
     async def op_paste_insert(self, e):                    # Paste (Zeilen einfuegen): neue Zeilen statt Ueberschreiben
         await self.op_paste(e, insert=True)

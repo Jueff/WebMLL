@@ -1090,6 +1090,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(JS_COLUMN_FIT)  # v7.22
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
+    from _web.web_i18n import tr as range_tr  # v7.28
+    import json as range_json  # v7.28
+    with open(os.path.join(here, "_web", "cell_ranges.js"), encoding="utf-8") as script:  # v7.28
+        range_script = script.read().replace("'__MLL_RANGE_FILL_LABEL__'", range_json.dumps(range_tr('Zellen ausfüllen')).replace('<', '\\u003c'))  # v7.28
+        ui.add_body_html("<script>" + range_script + "</script>")  # v7.28
     from _web import web_sim_ui  # v6.28
     web_sim_ui.attach_card()                           # LED-Simulator im Browser (Linux)  # v3.55, v6.28: nach _web/web_sim_ui.py verlegt
     ui.on("mll_jserror", lambda e: logger.warning("Browser-Fehler: %s", e.args))

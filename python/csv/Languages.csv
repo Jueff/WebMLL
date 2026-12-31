@@ -7336,3 +7336,15 @@ Web;;Diese Datei ist beschädigt oder nicht lesbar: {datei};This file is damaged
 Web;;Es gibt keine lesbare Sicherung (.bak) dazu.;There is no readable backup (.bak) for it.;Er is geen leesbare back-up (.bak) van.;Il n'existe pas de sauvegarde lisible (.bak).;Non esiste una copia di sicurezza leggibile (.bak).;No existe ninguna copia de seguridad legible (.bak).;Der findes ingen læsbar sikkerhedskopi (.bak).
 Web;;Letzte Sicherung verwenden;Use last backup;Laatste back-up gebruiken;Utiliser la dernière sauvegarde;Usa l'ultima copia di sicurezza;Usar la última copia de seguridad;Brug seneste sikkerhedskopi
 Web;;Noch einmal versuchen;Try again;Opnieuw proberen;Réessayer;Riprova;Intentar de nuevo;Prøv igen
+Web;;Zellen ausfüllen;Fill cells;Cellen vullen;Remplir les cellules;Riempi celle;Rellenar celdas;Udfyld celler
+Web;;Ausfüllen;Fill;Vullen;Remplir;Riempi;Rellenar;Udfyld
+Web;;Fett;Bold;Vet;Gras;Grassetto;Negrita;Fed
+Web;;Kursiv;Italic;Cursief;Italique;Corsivo;Cursiva;Kursiv
+Web;;Unterstrichen;Underline;Onderstrepen;Souligné;Sottolineato;Subrayado;Understreget
+Web;;Durchgestrichen;Strikethrough;Doorhalen;Barré;Barrato;Tachado;Gennemstreget
+Web;;Aufzählung;Bulleted list;Opsomming;Liste à puces;Elenco puntato;Lista con viñetas;Punktopstilling
+Web;;Nummerierte Liste;Numbered list;Genummerde lijst;Liste numérotée;Elenco numerato;Lista numerada;Nummereret liste
+Web;;Formatierung entfernen;Clear formatting;Opmaak wissen;Effacer la mise en forme;Rimuovi formattazione;Quitar formato;Fjern formatering
+Web;;Bild hier einfügen und nachfolgende verschieben;Insert image here and shift following images;Afbeelding hier invoegen en volgende verschuiven;Insérer une image ici et décaler les suivantes;Inserisci immagine qui e sposta le successive;Insertar imagen aquí y desplazar las siguientes;Indsæt billede her og flyt efterfølgende billeder
+Web;;Dieses und alle nachfolgenden Bilder nach rechts;Move this and all following images right;Deze en alle volgende afbeeldingen naar rechts;Déplacer cette image et toutes les suivantes vers la droite;Sposta questa immagine e tutte le successive a destra;Mover esta imagen y todas las siguientes a la derecha;Flyt dette og alle efterfølgende billeder mod højre
+Web;;Die gewählte Bildposition ist nicht mehr verfügbar. Bitte erneut versuchen.;The selected image position is no longer available. Please try again.;De gekozen afbeeldingspositie is niet meer beschikbaar. Probeer het opnieuw.;La position choisie pour l’image n’est plus disponible. Veuillez réessayer.;La posizione selezionata non è più disponibile. Riprova.;La posición seleccionada ya no está disponible. Inténtalo de nuevo.;Den valgte billedposition er ikke længere tilgængelig. Prøv igen.
