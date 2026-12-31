@@ -30,3 +30,4 @@ python/LEDs_AutoConfig/include_dir/Macros.h
 python/LEDs_AutoConfig/include_dir/Macros_2.h
 python/LEDs_AutoConfig/include_dir/MobaLedLib.h
 python/LEDs_AutoConfig/include_dir/example_preprocessed.c
+python/LEDs_AutoProg/SoundProcessorPro.h
