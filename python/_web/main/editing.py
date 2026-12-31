@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-30) - editing.py
+# Datei-Version: 1.04 (2026-12-31) - editing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           editing.py
 # Path:           _web/main/editing.py
-# Version:        1.03
-# Last Update:    2026-12-30
+# Version:        1.04
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-31  Meldung, wenn ein Zellbereich zu groß ist. Zeilen mit '# v1.04'
 #   1.03 2026-12-30 Zellbereiche mit den Rückgängig-Korrekturen aus main zusammenführen.
 #   1.02  2026-12-30  Issue 532 (3.8): Rückgängig eines Zeilenbefehls nimmt spätere Änderungen ohne eigenen Schritt zuerst einzeln zurück. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
@@ -782,6 +783,9 @@ class Editing:
         if operation in ("undo", "redo"):  # v1.03
             await self.op_undo_redo(operation == "redo")  # v1.03
             return  # v1.03
+        if operation == "too_big":  # v1.04
+            ui.notify(tr("Der Bereich ist zu groß. Höchstens 50000 Zellen auf einmal."), type="warning")  # v1.04
+            return  # v1.04
         if not isinstance(payload.get("items"), list) or len(payload["items"]) > 50000:  # v1.03
             return  # v1.03
 

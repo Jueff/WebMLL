@@ -1,7 +1,10 @@
-// Datei-Version: 1.00 (2026-12-28) - cell_ranges.js
+// Datei-Version: 1.01 (2026-12-31) - cell_ranges.js
 // Path: _web/cell_ranges.js
 // Author: moosbewohner; Licence: LGPL V2.1
-// History: 1.00 Zellbereiche, Zwischenablage und Ausfüllreihen; Texteingaben bleiben bearbeitbar.
+// History: 1.01 (2026-12-31, Harold Linke) Programm Generator: eine einzelne Zelle läuft weiter über die Befehle der Tabelle (Feldfarben, Strg+Umschalt+V,
+//               markierte Zeilen); zu große Bereiche werden gemeldet statt in ein einzelnes Feld eingefügt; Ziehen in einem Feld markiert weiter Text.
+//               Zeilen mit '// v1.01'
+//          1.00 Zellbereiche, Zwischenablage und Ausfüllreihen; Texteingaben bleiben bearbeitbar.
 (() => {
   if (window.mllCellRanges) return;
   window.mllCellRanges = true;
@@ -58,6 +61,11 @@
     left: Math.min(...ranges.map(box => box.left)), right: Math.max(...ranges.map(box => box.right)),
   });
   const area = box => (box.bottom - box.top + 1) * (box.right - box.left + 1);
+  // Eine einzelne Zelle im Programm Generator: dafür sind die Befehle der Tabelle zuständig (cell_keydown.js). // v1.01
+  const single = current => current.sheet !== null && area(bounds(current.ranges)) === 1; // v1.01
+  const tooBig = current => current.root.dispatchEvent(new CustomEvent('mll-range-write', { // v1.01
+    detail: {sheet: current.sheet, op: 'too_big'}, // v1.01
+  })); // v1.01
 
   function table(root, includeCells = true) {
     if (!root?.isConnected || !root.getClientRects().length) return null;
@@ -179,7 +187,8 @@
         left: Math.min(src.left, hit.point.c), right: Math.max(src.right, hit.point.c),
       };
     } else {
-      if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) > 4) {
+      const start = selection.anchor; // v1.01
+      if (!drag.moved && (hit.point.r !== start.r || hit.point.c !== start.c)) { // v1.01: im selben Feld bleibt es beim Markieren von Text
         drag.moved = true;
         window.getSelection()?.removeAllRanges();
       }
@@ -247,7 +256,8 @@
   function fill(current, preview, extendSeries) {
     const view = table(current.root);
     const source = current.ranges[0];
-    if (!view || !preview || area(preview) > limit) return;
+    if (!view || !preview) return; // v1.01
+    if (area(preview) > limit) { tooBig(current); return; } // v1.01
     const rows = source.bottom - source.top + 1;
     const cols = source.right - source.left + 1;
     const vertical = preview.top < source.top || preview.bottom > source.bottom;
@@ -393,7 +403,7 @@
 
   function clearSelection(current, view, op) {
     const box = bounds(current.ranges);
-    if (area(box) > limit) return;
+    if (area(box) > limit) { tooBig(current); return; } // v1.01
     const items = [];
     for (let r = box.top; r <= box.bottom; r++) {
       for (let c = box.left; c <= box.right; c++) {
@@ -419,9 +429,10 @@
       const current = clipboardSelection(event.target);
       const view = current && table(current.root);
       const editingText = event.target.matches('input, textarea');
-      const single = current && area(bounds(current.ranges)) === 1;
+      if (current && single(current)) return; // v1.01
+      const oneCell = current && area(bounds(current.ranges)) === 1; // v1.01
       // Einzelne Eingabefelder behalten Entf/Backspace am Cursor. // v1.00
-      if (!view || (editingText && single)) return;
+      if (!view || (editingText && oneCell)) return; // v1.01
       event.preventDefault();
       event.stopPropagation();
       if (!event.repeat) clearSelection(current, view, 'delete');
@@ -429,6 +440,8 @@
     }
     if (!(event.metaKey || event.ctrlKey) || !['c', 'x', 'v'].includes(event.key.toLowerCase())) return;
     const current = clipboardSelection(event.target);
+    if (current && single(current) && // v1.01: Einfügen eines kopierten Bereichs beginnt an einer einzelnen Zelle
+        !(event.key.toLowerCase() === 'v' && !event.shiftKey && copied && window.mllClipText === copied.text)) return; // v1.01
     if (current) event.stopPropagation(); // The native copy/paste events work on HTTP as well.
   }, true);
 
@@ -467,10 +480,11 @@
     const current = clipboardSelection(event.target);
     const view = current && table(current.root);
     if (!view || !event.clipboardData) return;
+    if (single(current)) { copied = null; schedulePaint(); return; } // v1.01: kopiert hat cell_keydown.js
     const box = bounds(current.ranges);
     const input = event.target;
     if (area(box) === 1 && input.selectionStart < input.selectionEnd) return;
-    if (area(box) > limit) return;
+    if (area(box) > limit) { event.preventDefault(); tooBig(current); return; } // v1.01
     const matrix = [];
     for (let r = box.top; r <= box.bottom; r++) {
       const row = [];
@@ -502,7 +516,8 @@
     if (area(bounds(current.ranges)) === 1 && event.target.matches('input, textarea') &&
         event.target.selectionStart < event.target.selectionEnd) return;
     const payload = event.clipboardData.getData(mime);
-    if (text.length > 2000000 || payload.length > 2000000) return;
+    const refuse = () => { event.preventDefault(); event.stopPropagation(); tooBig(current); }; // v1.01
+    if (text.length > 2000000 || payload.length > 2000000) { refuse(); return; } // v1.01
     let rows;
     try { rows = payload && JSON.parse(payload); } catch {}
     if (!Array.isArray(rows) || !rows.every(row =>
@@ -514,12 +529,13 @@
     const multi = area(box) > 1;
     const start = multi ? {r: box.top, c: box.left} : current.anchor;
     const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
-    if (!rows.length || !width || rows.length * width > limit) return;
+    if (!rows.length || !width) return; // v1.01
+    if (rows.length * width > limit) { refuse(); return; } // v1.01
     const repeat = multi && (box.bottom - box.top + 1) % rows.length === 0 &&
       (box.right - box.left + 1) % width === 0;
     const height = repeat ? box.bottom - box.top + 1 : rows.length;
     const columns = repeat ? box.right - box.left + 1 : width;
-    if (height * columns > limit) return;
+    if (height * columns > limit) { refuse(); return; } // v1.01
     const items = [];
     for (let r = 0; r < height; r++) {
       for (let c = 0; c < columns; c++) {

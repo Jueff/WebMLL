@@ -1,11 +1,12 @@
-# Datei-Version: 1.16 (2026-12-30) - timeline_editor.py
+# Datei-Version: 1.17 (2026-12-31) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.16
-# Last Update: 2026-12-30
+# Version: 1.17
+# Last Update: 2026-12-31
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.17  2026-12-31  Meldung, wenn ein Zellbereich zu groß ist. Zeilen mit '# v1.17'
 #   1.16 2026-12-30 Eigene Inhalts-, Zeit- und Tabellenfunktionen mit den Zeit- und Goto-Korrekturen aus main zusammenführen.
 #   1.16 2026-12-30 Pattern-Code vollständig mit Zeilenumbruch und automatisch wachsender Höhe anzeigen.
 #   1.16 2026-12-29 Akzeptierte Zeiteinheiten in ms, Sec und Min überführen; geerbte Folgezeiten mit der Einheit des Rhythmusfelds anzeigen.
@@ -35,7 +36,6 @@
 #   1.08 2026-12-10 moosbewohner: Rote Syntaxrahmen um gültige #-Platzhalter nur in der Codeanzeige entfernen. Enter schließt die Eingabe des Makronamens ab. Excel-Hinweis aus der sichtbaren Goto-Byte-Angabe entfernen. Michael (raily74), moosbewohner: Flash-Bedarf aus Beitrag 1.29 integrieren; Excel-Summe, Einzelanteile, separate Goto-Bytes, Warnung ab 2000 Bytes. 10 px Abstand zwischen Startpunkt-Checkboxen und Abschaltzeit; mehrzeilige Beschriftungen berücksichtigen. Einstellkarten und Eingabefelder kompakt begrenzen, einschließlich Goto. Nur Ergebniskopf kurz, aufgeklappter Code volle Breite und ein Kopierknopf. Zusätzliches Rohtextfeld Zähler-Flags ausblenden; Checkboxen und importierte Flags erhalten. Editor-Titel entfernen, kompakte Ergebniszeile mit Einstellungsumschalter daneben. Unterzeilen bündig zu 25-px-Datenzeilen, fortlaufende Kanalnummern neben LED-Nummer. Gemeinsame Sprungziele mit einer Pfeilspitze, kurze Rückläufe innen. Rote Sprunglinien mit Startpunkt, gerundeten Ecken und getrennten Höhen/Anschlüssen. v38-Aktivierungsbedienung, Zeitangaben und Übergabevorschau integriert; Studio-Anbindung erhalten. Goto-Sprünge als gebogene SVG-Verbindungen zu ihren P-Zielen. Originale Goto-Dialoge und Spezialmodule über den Host erreichbar. LED-Nummer mit Unterkanälen 1/2/3 und gemeinsamem Farbmenü. Fortlaufende Zeilennummern ohne Farbkanalzusätze, LED Nr. und Trennlinien bleiben. Separate RGB-Vorschau mit Standardfarben und geordneter Ansichtsumschaltung. Gemeinsame RGB-Grafik innerhalb angezeigter LED-Dreiergruppen ausrichten. Goto-Flags/Timeout, kombinierte Markierungen und Fehlerprüfung. Goto-Nummerierung überschreibt nicht mehr die Ergebnis-Aktualisierung. Gruppierte RGB-Nummern als LED Nr. beschriften. Nummerierungsgruppen immer ab erster Zeile, Startkanal dreht nur R/G/B. LED-Nummer einmal je RGB-Gruppe, Farbkanäle und Gruppentrenner. Vorgegebene Menüfarben und schwarze Rahmen nur um Farbfelder. Vier direkte Bezeichnungsfarben mit Speicherung und Rückgängig.
 #   1.07 2026-12-06 moosbewohner: RGB/HSV-Umschaltung speichert und aktualisiert die Tabelle nacheinander.
 #   1.06 2026-12-06 moosbewohner: Nullwerte im HSV-Modus leer anzeigen.
-#   1.05 2026-12-06 moosbewohner: Gemeinsame HSV-Dreiecke und Farbverläufe über drei Kanalzeilen, zunächst lokal.
 STEP_HEADER_COLORS = ('#FFE054', '#EF8733', '#EA3323', '#EA337F', '#EA33F7', '#7626F5', '#0000F5', '#377EF7', '#75FBFD', '#75FB8E', '#64D940', '#A1FC4E')  # v1.11
 
 from dataclasses import dataclass, field  # v1.00
@@ -1592,6 +1592,9 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if operation == "redo":  # v1.16
             self.redo_edit()  # v1.16
             return  # v1.16
+        if operation == "too_big":  # v1.17
+            ui.notify(tr("Der Bereich ist zu groß. Höchstens 50000 Zellen auf einmal."), type="warning")  # v1.17
+            return  # v1.17
         items = payload.get("items")  # v1.16
         if not isinstance(items, list) or len(items) > 50000:  # v1.16
             return  # v1.16
