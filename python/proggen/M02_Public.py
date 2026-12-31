@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-27) - M02_Public.py
+# Datei-Version: 1.11 (2026-12-28) - M02_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02_Public.py
 # Path:           proggen/M02_Public.py
-# Version:        1.10
-# Last Update:    2026-12-27
+# Version:        1.11
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-28  SMT_NONE: nicht bestückter Anschluss im Makro SOUND_PRO_DEFINITON
 #   1.10  2026-12-27  Issue 332: BOARD_PICO_WL (WLAN-Pico) entfernt
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Version K des Excel-Programms: Test_Suffix K; neue Konstanten (DEFAULT_TX_PAUSE, FirmwareDir, MLLFORUM_*, MLLSHOP_LINK, SF_PRO_SOUND_LED, SF_NAME_LED_NUMBER, SF_NAME_LED_OFFSET, SCT_*, SMT_*, PAT_ExtensionName, PAT_LEDVariableName, VT_LEDOrName, VT_LEDName)
@@ -151,6 +152,7 @@ SCT_SERIAL = 'serial'  # v1.01
 SCT_PRO = 'pro'  # v1.01
 
 # Sound module types
+SMT_NONE = 0  # v1.11
 SMT_JQ6500 = 1  # v1.01
 SMT_JQ6500_AA = 2  # v1.01
 SMT_MP3_TF_16P = 3  # v1.01

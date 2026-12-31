@@ -1,12 +1,13 @@
-# Datei-Version: 1.50 (2026-12-30) - M06_Write_Header.py
+# Datei-Version: 1.51 (2026-12-31) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.50
-# Last Update:    2026-12-30
+# Version:        1.51
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.51  2026-12-31  Makro SOUND_PRO_DEFINITON (Soundmodul Pro am LED-Bus). Zeilen mit '# v1.51'
 #   1.50  2026-12-30  Create_HeaderFile liefert False, wenn das Hochladen scheitert oder abgebrochen wird (bisher immer True). Zeilen mit '# v1.50'
 #   1.49  2026-12-30  Issues 534 (5.3), 535 (6.5): Fehlermeldungen stürzen nicht mehr ab, CAN-Adressen nur bis 16383. Zeilen mit '# v1.49'
 #   1.48  2026-12-30  Zeitstempel der Startmeldung festhalten: bei unveränderter Konfiguration bleibt die Kopfdatei gleich (_Stable_Start_Stamp). Zeilen mit '# v1.48'
@@ -631,6 +632,10 @@ def Proc_Special_Functions(Row, Cmd, LEDNr, ChannelBaseOffset, Channel):  # v1.0
         fret, Cmd = M06Sound.Add_SoundPin_Entry(Row, Cmd, LEDNr)
         if not fret:
             return _fn_return_value, Cmd
+    if InStr(Cmd, M02.SF_PRO_SOUND_LED) > 0:  # v1.51
+        fret, Cmd = M06Sound.Add_ProSound_Entry(Row, Cmd, LEDNr)  # v1.51
+        if not fret:  # v1.51
+            return _fn_return_value, Cmd  # v1.51
     _fn_return_value = True
     return _fn_return_value, Cmd
 

@@ -179,6 +179,16 @@ MP3SerialType;4;List;1;1;JQ6500;"w=100;Values: JQ6500,MP3-TF-16P,MP3-TF-16P-NO-C
 JQ6500
 MP3-TF-16P 
 MP3-TF-16P-NO-CRC  ";;;;;;;;;;;;;;;
+SoundProChannel;1;;0;7;0;;Erster Sound Kanal;Sound Kanal des ersten Anschlusses (0-7), die weiteren Anschlüsse belegen die folgenden Kanäle;;First sound channel;Sound channel of the first connector (0-7), the other connectors use the following channels;;;;;;;;;;;;
+SoundProType1;1;List;1;1;MP3-TF-16P;"w=100;Values: JQ6500,MP3-TF-16P,MP3-TF-16P-NO-CRC,NONE";Soundmodul 1;"Typ des Soundmoduls am Anschluss 1
+NONE: nicht verwendet";;Sound module 1;"Type of the sound module at connector 1
+NONE: not used";;;;;;;;;;;;
+SoundProType2;1;List;1;1;NONE;"w=100;Values: JQ6500,MP3-TF-16P,MP3-TF-16P-NO-CRC,NONE";Soundmodul 2;"Typ des Soundmoduls am Anschluss 2
+NONE: nicht verwendet";;Sound module 2;"Type of the sound module at connector 2
+NONE: not used";;;;;;;;;;;;
+SoundProType3;1;List;1;1;NONE;"w=100;Values: JQ6500,MP3-TF-16P,MP3-TF-16P-NO-CRC,NONE";Soundmodul 3;"Typ des Soundmoduls am Anschluss 3
+NONE: nicht verwendet";;Sound module 3;"Type of the sound module at connector 3
+NONE: not used";;;;;;;;;;;;
 BitField;;;0;255;1;;Debug Bits;;;Debug bits;;Debug bits;;Bits de débogage;;Bit di debug;;Bits de depuración;;Debug bits;;;
 VolumePercent;;;0;100;100;;Lautstärke in Prozent;Prozentwert 0% bis 100%;;Volume in percent;Percentage value + 0% + to + 100%;Volume in procent;Percentage+waarde+++0%+++tot+++100%;Volume en pourcentage;Pourcentage+valeur+++0%+++à+++100%;Volume in percentuale;Percentuale+valore+++0%+++a+++100%;Volumen en porcentaje;Porcentaje + valor +++ 0% +++ a +++ 100%;Volumen i procent;Procentdel+værdi+++0 %+++til+++100 %;;
 SOUND_CHANNEL_LOOP_MODE;;List;;;LOOP_OFF;"w=100;Values: LOOP_ALL,LOOP_RND,LOOP_ONE,LOOP_OFF";Wiederholmodus;"LOOP_ALL: spielt alle Titel wiederholt ab

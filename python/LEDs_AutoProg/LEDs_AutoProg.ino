@@ -1,3 +1,5 @@
+// Datei-Version: SoundPro 1.00 (2026-12-31, Jürgen Winkler): MLLMainLoop() ruft vor FastLED.show() SoundModulePro::beforeShow() auf (Makro SOUND_PRO_DEFINITON, nur ESP32 und Pico).
+//                Zeilen mit '// v7.29'. Entfallen: nichts.
 // Datei-Version: TagNacht 1.00 (2026-12-30, Harold Linke): Nach einer Pause (zum Beispiel Farbtest) läuft die Tag/Nacht-Uhr normal weiter, statt die Pause im Zeitraffer
 //                nachzuholen (Issue 535, 6.9). Zeilen mit '// v7.27'. Entfallen: nichts.
 // Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v7.12'.
@@ -2511,6 +2513,9 @@ void MLLMainLoop(){
 #if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03  // v1.07
   MllIdentUpdate();                     // ~MLLIDENT: blink the mainboard/status LEDs (overrides Set_Mainboard_LEDs() while active, before FastLED.show())  // v1.03
 #endif  // v1.03
+#ifdef USE_SOUND_PRO                                                                                          // v7.29
+  SoundModulePro::beforeShow();         // SOUND_PRO_DEFINITON: next command for the sound modules Pro         // v7.29
+#endif                                                                                                        // v7.29
   FastLED.show();                       // Show the LEDs (send the leds[] array to the LED stripe)
 
 #if defined(USE_DMX_PIN)                                                                                      // 19.01.21: Juergen
