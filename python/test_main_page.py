@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-28) - test_main_page.py
+# Datei-Version: 1.10 (2026-12-31) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.09
-# Last Update:    2026-12-28
+# Version:        1.10
+# Last Update:    2026-12-31
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-31  Bereich app_install
 #   1.09  2026-12-28  Version 7.05 (Issues 426 und 428): jeder Vorgang gibt seinen eigenen Bezug für Dialoge frei. Zeilen mit '# v1.09'
 #   1.08  2026-12-28  Unter pytest startet der Testserver wieder: er erbt PYTEST_CURRENT_TEST nicht mehr (NiceGUI hielt ihn sonst fuer einen Screen-Test). Zeilen mit '# v1.08'
 #   1.07  2026-12-27  Zweites Fenster bei offener Frage „Wiederherstellen“: ein Zeitgeber mehr, der die Frage übernehmen kann. Zeilen mit '# v1.07'
@@ -44,7 +45,7 @@ from unittest import mock  # v1.01
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
-AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons",
+AREAS = ("app_install", "saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons",
          "columns", "table", "selection", "commands", "toolbar", "tab_pages", "settings", "menu", "startup")  # v1.06  # v1.05  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
 SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url",

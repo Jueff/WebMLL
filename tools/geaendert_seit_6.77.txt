@@ -394,6 +394,13 @@ python/test_update_sicherheit.py
 python/LEDs_AutoProg/ESP32DeviceConnection.h
 python/LEDs_AutoProg/SoftwareSerialTX.cpp
 wiki/webmobaledlib/start.txt
+python/_web/main/menu.py
+python/install/make_icons.py
+python/_web/main/app_install.py
+python/_web/mll_js/app_install.js
+python/_web/web_app_install.py
+python/install/mobaledlib_192.png
+python/test_app_install.py
 python/libraries/MobaLedLib/src/PicoFastLED.cpp
 python/libraries/MobaLedLib/src/PicoFastLED.h
 python/simulator_linux/Arduino-stub/FastLEDStub.cpp

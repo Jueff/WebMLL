@@ -1,9 +1,16 @@
-Datei-Version: 1.326 (2026-12-30) - HOC_Anwender.md
-Stand: Version 7.27
+Datei-Version: 1.327 (2026-12-31) - HOC_Anwender.md
+Stand: Version 7.28
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.28 (2026-12-31): Als App installieren
+
+Neue Funktionen:
+- Knopf „Als App installieren“ oben rechts neben „Vollbild“, dazu ein Eintrag im Menü „Hilfe“. In Chrome und Edge öffnet er das Installationsfenster des Browsers, dort genügt ein Klick.
+- Bietet der Browser das nicht an (zum Beispiel Firefox, Safari oder ein iPad), zeigt das Programm eine kurze Anleitung für diesen Browser.
+- Der Knopf verschwindet, sobald die App installiert ist. Er lässt sich auch ausblenden.
 
 ## Version 7.27 (2026-12-30): Firmware
 

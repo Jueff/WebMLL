@@ -8,6 +8,7 @@
 # Licence:        LGPL V2.1
 # History of Change:
 #   7.29  2026-12-31  Version 7.29: Pull Requests 567 bis 576, 578, 579 und 581 (moosbewohner, Jueff). Zellbereiche der Tabelle (cell_ranges.js) einbinden, VERSION und REQUIRED_FILES. Zeilen mit '# v7.29'
+#   7.28  2026-12-31  Version 7.28: Knopf „Als App installieren“ in der Kopfzeile und im Menü Hilfe. Zeilen mit '# v7.28'
 #   7.27  2026-12-30  Version 7.27: Firmware für ESP32, Pico und Tag/Nacht-Uhr (Issue 535). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.27'
 #   7.26  2026-12-30  Version 7.26: Tests für das Update, feste Versionen von PlatformIO und Plattformen (Issues 527, 538). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.26'
 #   7.25  2026-12-30  Version 7.25: Bedienung und Meldungen (Issues 498, 530, 534, 537). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.25'
@@ -36,7 +37,6 @@
 #   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
 #   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
 #   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
-#   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -141,14 +141,15 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/forms/servo_anim.py": "1.10",
     "_web/forms/status_msg.py": "1.00",
     "_web/main/__init__.py": "1.00",
+    "_web/main/app_install.py": "1.00",  # v7.28
     "_web/main/columns.py": "1.00",
     "_web/main/commands.py": "1.02",
     "_web/main/connection.py": "1.09",
     "_web/main/dcc_buttons.py": "1.02",
     "_web/main/editing.py": "1.04",  # v7.29
     "_web/main/graphics.py": "1.03",
-    "_web/main/main_page.py": "1.11",
-    "_web/main/menu.py": "1.00",
+    "_web/main/main_page.py": "1.12",  # v7.28
+    "_web/main/menu.py": "1.01",  # v7.28
     "_web/main/printing.py": "1.01",
     "_web/main/quit.py": "1.07",  # v7.23
     "_web/main/saving.py": "1.09",  # v7.23
@@ -163,6 +164,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/update.py": "1.07",  # v7.25
     "_web/main/upload.py": "1.07",
     "_web/mll_graph.js": "1.18",
+    "_web/mll_js/app_install.js": "1.00",  # v7.28
     "_web/mll_js/app_offline.js": "1.00",  # v7.20
     "_web/mll_js/cell_context.js": "1.00",
     "_web/mll_js/cell_keydown.js": "1.00",
@@ -206,6 +208,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_access.py": "1.16",
     "_web/web_active_window.py": "1.00",
     "_web/web_ansi.py": "1.02",  # v7.17
+    "_web/web_app_install.py": "1.00",  # v7.28
     "_web/web_app_offline.py": "1.00",  # v7.20
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
@@ -226,7 +229,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
     "_web/web_instance.py": "1.01",
-    "_web/web_js.py": "1.03",  # v7.22
+    "_web/web_js.py": "1.04",  # v7.28
     "_web/web_layout.py": "1.24",
     "_web/web_log.py": "1.30",  # v7.17
     "_web/web_logging.py": "1.09",
@@ -1010,7 +1013,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.24 (2026-12-30)"  # v7.24  # v7.25 (entfallen)
 # VERSION = "7.25 (2026-12-30)"  # v7.25  # v7.26 (entfallen)
 # VERSION = "7.26 (2026-12-30)"  # v7.26  # v7.27 (entfallen)
-# VERSION = "7.27 (2026-12-30)"  # v7.27  # v7.29 (entfallen)
+# VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
+# VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
 VERSION = "7.29 (2026-12-31)"  # v7.29
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
@@ -1066,6 +1070,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     _wt.apply_param_overrides(ctrl)                    # Text der Option "DM Servo Einstellungen anzeigen" (vorher: Programmgenerator anzeigen), bevor die Einstellungsseiten entstehen  # v1.96
     from _web.web_app_offline import REGISTER_JS  # v7.20
     ui.add_head_html(REGISTER_JS)  # v7.20: Seite fuer die installierte App, wenn das Programm nicht laeuft
+    from _web import web_app_install  # v7.28
+    ui.add_head_html(web_app_install.head_html())  # v7.28: Als App installieren
     ui.add_head_html(JS_DIALOG_KEYS)
     ui.add_head_html(JS_DBLCLICK)
     ui.add_head_html(JS_SPACE_KEY)  # v2.93
@@ -1257,6 +1263,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ui.menu_item(tr("Alle LED aus"), on_click=lambda: main_page.commands.run_command(lambda: ctrl.led_off(), "Alle LED aus")())  # v4.51 (vorher Menue Lichtmaschine)  # v6.74
             connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Gerät wechseln oder alle LED aus"))  # v4.52  # v5.26: wie der Menuepunkt
         connect_btn.tooltip(tr("Ohne Verbindung: mit der LichtMaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42  # v5.74
+        main_page.app_install.button()  # v7.28
         web_fullscreen.button()                                       # Vollbild ein und aus: neben Beenden, in jedem Reiter erreichbar und auch im Vollbild sichtbar  # v1.81
         with ui.column().classes("items-end gap-0 mll-quitcol"):  # v3.78: unter dem Knopf Beenden die Version der MobaLedLib (nur mit der ARDUINO IDE)
             ui.button("Beenden", on_click=main_page.quit.quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78  # v6.68
@@ -1623,6 +1630,8 @@ def main():
         return PlainTextResponse(f"webmobaledlib {VERSION}\n{os.getpid()}\n")
     from _web import web_app_offline  # v7.20
     web_app_offline.install(nicegui_app, args.port)  # v7.20: Seite "MobaLedLib Studio laeuft nicht" fuer die installierte App
+    from _web import web_app_install  # v7.28
+    web_app_install.install(nicegui_app, args.port)  # v7.28: Manifest und Symbole fuer Als App installieren
     from _web import web_access                                    # Adresse und Port fuer die Seite Programm Einstellungen (Firewall)  # v1.67
     web_access.SERVER.update(host=args.host, port=args.port)  # v1.67
     if not web_password.auth_required() and args.host not in ("127.0.0.1", "localhost", "::1"):
