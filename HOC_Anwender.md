@@ -1,9 +1,20 @@
-Datei-Version: 1.335 (2027-01-01) - HOC_Anwender.md
-Stand: Version 7.36
+Datei-Version: 1.337 (2027-01-01) - HOC_Anwender.md
+Stand: Version 7.38
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.38 (2027-01-01): Hinweis auf den CH340-Treiber
+
+Korrekturen:
+- Windows: Lässt sich ein Nano mit dem USB-Chip CH340 wegen eines zu neuen Treibers nicht ansprechen, sagt das Programm das jetzt und nennt die Abhilfe. Bisher hieß es beim Übertragen, ein anderes Programm benutze den Anschluss.
+
+## Version 7.37 (2027-01-01): Sicherheit bei Bildern in Mappen
+
+Korrekturen:
+- Über eine präparierte Mappe konnten angemeldete Benutzer fremde Dateien des Rechners lesen. Jetzt werden nur noch Bilder angezeigt.
+- Kleine Korrekturen im Simulator und im Testcode der Bibliothek. „Setup übertragen“ ist dafür nicht nötig.
 
 ## Version 7.36 (2027-01-01): Farben von Feuer und Kamin, Simulator mit PlatformIO
 

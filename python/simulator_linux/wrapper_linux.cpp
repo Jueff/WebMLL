@@ -1,5 +1,6 @@
 // MobaLedLibWrapper fuer Linux (ohne Fenster)
-// Datei-Version: 1.03 (2026-12-31) - wrapper_linux.cpp
+// Datei-Version: 1.04 (2027-01-01) - wrapper_linux.cpp
+// 1.04: Zaehler in Update_LED2Var so breit wie die Grenze (CodeQL 2). Zeilen mit // v1.04
 // 1.03: Issue 535: Die Kopie der Konfiguration aus CreateEx wird freigegeben; Update_LED2Var liest nicht mehr hinter dem
 //       LED-Feld, solche Einträge werden übergangen. Entfallen: lokale Variable myConfig in CreateEx. Zeilen mit // v1.03
 // 1.02: Issue 442: Zaehler in Update_LED2Var mit 16 Bit (Pull Request 481, Jueff)
@@ -52,7 +53,8 @@ MobaLedLib_Configuration()
 static void Update_LED2Var()
 {
     if (l2vConfig == NULL) return;
-    for (uint16_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)
+    // for (uint16_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)  // v1.04 (entfallen)
+    for (size_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)       // v1.04
     {
         const LED2Var_Tab_T* p = (LED2Var_Tab_T*)(l2vConfig + i * sizeof(LED2Var_Tab_T));
         uint8_t Var_Nr = p->Var_Nr;

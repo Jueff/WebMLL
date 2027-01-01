@@ -1,5 +1,5 @@
-Datei-Version: 1.348 (2027-01-01) - HOC_intern.md
-Stand: Version 7.36
+Datei-Version: 1.349 (2027-01-01) - HOC_intern.md
+Stand: Version 7.38
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,58 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.38 (2027-01-01): Hinweis auf den CH340-Treiber
+
+**Anlass.** Bernd (Stand 6.61, Windows 11): Zwei Nanos melden beim Übertragen, ein anderes Programm benutze den Anschluss. Laut Protokoll lehnt Windows das Öffnen 48-mal mit Fehler 31 ab („Ein an das System angeschlossenes Gerät funktioniert nicht“), dazwischen klappt es. Ursache ist sehr wahrscheinlich der CH340-Treiber: Ab Version 3.8 funktionieren manche Nachbauten damit nicht, Arduino empfiehlt 3.7.2022.01 (support.arduino.cc, Artikel 13148652511260).
+
+**Schon vorhanden.** Seit 7.16 (Issue 500) melden das Verbinden und die Geräteauswahl einen Gerätefehler statt eines anderen Programms, aber ohne den Treiber zu nennen. Beim Übertragen stand noch die alte Meldung.
+
+**Treiber.** `driver_hint` in `headless_ports.py` ergänzt `device_error_text` bei Windows-Fehler 31, wenn die USB-Kennung zu CH340 oder CH341 gehört (1A86:7523, 7522, 5523). Das wirkt beim Verbinden, in der Geräteauswahl und beim Übertragen. Andere Chips und Fehlernummern behalten den bisherigen Text.
+
+**Übertragen.** `DetectArduino` merkt sich den Fehler (`Get_Last_Open_Error`), M08 zeigt dazu `open_failure_text`. Ein wirklich belegter Anschluss (Fehler 5, 32, 33, 170) behält die bisherige Meldung. Nebenbei nennt das Übertragen unter Linux und macOS jetzt auch fehlende Rechte, wie das Verbinden seit 7.13.
+
+**Prüfung.** Im Container (Linux) mit nachgestellten Windows-Fehlern: alle 241 Testdateien außer `test_dyn_config_ext.py` bestanden. Dieser Test scheitert in diesem Container genauso auf main (7.36), also nicht durch diese Version. **Nicht geprüft:** ein echter CH340 mit Treiber 3.8 unter Windows, die Anzeige im Browser, `test_firmware_build.py` (läuft beim Release). Die Übersetzungen sind Vorschläge von Claude.
+
+**Neue Punkte für die Checkliste:** 882 und 883, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_ports.py` | 1.06 | `driver_hint`, `open_failure_text` |
+| `proggen/M07_COM_Port.py` | 1.38 | Fehler beim Öffnen merken |
+| `proggen/M08_ARDUINO.py` | 1.95 | Meldung vor dem Hochladen |
+| `_web/forms/select_com_port.py` | 1.85 | USB-Kennung aus der Liste übergeben |
+| `csv/Languages.csv` | – | ein neuer Text |
+| `test_geraetefehler.py` | 1.02 | Treiberhinweis, Hochladen |
+| `install/BETATEST_Checkliste.md` | 5.27 | Punkte 882 und 883 |
+| `webmobaledlib.py` | 7.38 | VERSION, REQUIRED_FILES |
+| Wiki `fehlersuche`, `windows`, `seiten_update` | | CH340-Treiber |
+
+## 7.37 (2027-01-01): Bildpfade in Mappen, CodeQL-Meldungen 1 und 2
+
+**Anlass.** Harold hat CodeQL eingeschaltet (zehn Meldungen). Keine davon ist ausnutzbar, Nr. 1 und 2 sind echte Schleifenfehler. Beim Durchsehen fiel zusätzlich auf, dass Bildpfade in Mappen ungeprüft sind (nicht von CodeQL gemeldet).
+
+**Bildpfade.** `picture_url` in `web_pattgen.py` lieferte jede vorhandene Datei aus, deren Pfad in einer Mappe als Bild eingetragen ist. Wer angemeldet ist oder ohne Passwort zugreifen darf, konnte mit einer eigenen Mappe jede Datei lesen, die das Programm lesen kann. Jetzt gelten nur die Endungen png, jpg, jpeg, gif, bmp und webp, bei Verknüpfungen zählt das Ziel. Andere Einträge werden übergangen.
+
+**CodeQL 1.** `Set_Test_Outp` in `Test_Buttons.cpp` zählte mit 8 Bit, mit mehr als 256 LEDs endete „alle LEDs“ nie. Der Code ist abgeschaltet (`_TEST_BUTTONS` in `Lib_Config.h`), die normale Firmware ändert sich dadurch nicht.
+
+**CodeQL 2.** Der Zähler in `Update_LED2Var` (`wrapper_linux.cpp`) ist so breit wie die Grenze. Wirkt erst ab 65536 Einträgen, also praktisch nie. Die Simulator-DLL für Windows (x64) ist neu gebaut (MinGW 13, statisch).
+
+**Übrige Meldungen.** Nr. 5, 7, 8, 9 betreffen nur Tests, Nr. 3 prüft nur, ob ein Port frei ist, Nr. 4 (Tabellen-Abgleich), 6 (Z21-Simulator) und 10 (OTA-Passwort im Sketch) sind gewollt. Harold verwirft sie auf GitHub.
+
+**Prüfung.** Im Container (Linux): alle 241 Testdateien bestanden. Der neue Test schlägt mit dem alten Code fehl (Textdatei wird ausgeliefert, LED-Test läuft endlos). Die neue DLL hat dieselben Exporte wie die bisherige. **Nicht geprüft:** die neue DLL unter Windows, Bilder im Browser von Hand, `test_firmware_build.py` (läuft beim Release).
+
+**Neue Punkte für die Checkliste:** 880 und 881, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_pattgen.py` | 1.35 | `picture_url`: nur Bilddateien |
+| `libraries/MobaLedLib/src/Test_Buttons.cpp`, `MobaLedLib.h` | `// v7.37` | Zähler mit 16 Bit |
+| `simulator_linux/wrapper_linux.cpp` | 1.04 | Zähler in `Update_LED2Var` |
+| `Configuration/default/x64/MobaLedLibWrapper.dll` | – | neu gebaut |
+| `test_codeql_737.py` | 1.00 | neu |
+| `install/BETATEST_Checkliste.md` | 5.26 | Punkte 880 und 881 |
+| `webmobaledlib.py` | 7.37 | VERSION, REQUIRED_FILES |
 
 ## 7.36 (2027-01-01): Farben von Feuer und Kamin, Simulator mit PlatformIO ohne Arduino IDE
 

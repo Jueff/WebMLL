@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-29) - headless_ports.py
+# Datei-Version: 1.06 (2027-01-01) - headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ports.py
 # Path:           headless/headless_ports.py
-# Version:        1.05
-# Last Update:    2026-12-29
+# Version:        1.06
+# Last Update:    2027-01-01
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2027-01-01  Windows-Fehler 31 an einem CH340: Hinweis auf den zu neuen Treiber (driver_hint). open_failure_text: Meldung zu einem Fehler beim Öffnen für das Hochladen. Zeilen mit '# v1.06'
 #   1.05  2026-12-29  Issue 500: device_error_text (Meldung, wenn das Gerät am Anschluss unter Windows einen Fehler meldet). Zeilen mit '# v1.05'
 #   1.04  2026-12-29  Issue 330: rights_text (Meldung bei fehlendem Recht auf den Anschluss, mit dem passenden Befehl). Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 65, Schritt 1: laufende Uploads meldet headless_process.busy(). Zeilen mit '# v1.03'
@@ -129,10 +130,43 @@ def rights_text(device) -> str:  # v1.04
     return text
 
 
-def device_error_text(device, number) -> str:  # v1.05
-    """Meldung, wenn sich der Anschluss unter Windows wegen eines Fehlers am Gerät nicht öffnen lässt; number: Windows-Fehlernummer"""
+CH340_USB_IDS = ("1A86:7523", "1A86:7522", "1A86:5523")  # v1.06: CH340 und CH341, gemeinsamer Windows-Treiber CH341SER (CH9102 und CH343 haben einen anderen)
+WINDOWS_NOT_FUNCTIONING = 31  # v1.06: "Ein an das System angeschlossenes Gerät funktioniert nicht"
+
+
+def driver_hint(device, number, usb=None) -> str:  # v1.06
+    """Hinweis auf den CH340-Treiber, sonst ''. Ab Treiber 3.8 lassen sich Anschlüsse mit manchen Nachbauten des CH340 oft nicht öffnen (Windows-Fehler 31), 3.7 geht.
+    usb: USB-Kennung wie "1A86:7523", wenn der Aufrufer sie schon hat; sonst wird die Anschlussliste gelesen."""
+    if number != WINDOWS_NOT_FUNCTIONING:
+        return ""
+    if usb is None:
+        port = find_port(device)
+        vid, pid = getattr(port, "vid", None), getattr(port, "pid", None)
+        usb = "%04X:%04X" % (vid, pid) if vid is not None and pid is not None else ""
+    if usb not in CH340_USB_IDS:
+        return ""
     from _web.web_i18n import tr
-    return tr("Das Gerät an {port} reagiert nicht richtig (Windows-Fehler {nr}). Bitte abstecken und wieder anstecken. Hilft das nicht, Kabel, USB-Hub und Gerät prüfen.", port=device, nr=number)
+    return tr("Wahrscheinlich ist der Windows-Treiber für den USB-Chip CH340 zu neu: Ab Version 3.8 funktionieren manche Nachbauten damit nicht. Abhilfe: Im Geräte-Manager unter „Anschlüsse (COM & LPT)“ den „USB-SERIAL CH340“ doppelt anklicken und im Reiter „Treiber“ die Version ansehen. Ab 3.8 „Vorheriger Treiber“ wählen. Ist der Knopf grau, den CH340-Treiber 3.7 installieren.")
+
+
+# def device_error_text(device, number) -> str:  # v1.05  # v1.06 (entfallen)
+def device_error_text(device, number, usb=None) -> str:  # v1.06
+    """Meldung, wenn sich der Anschluss unter Windows wegen eines Fehlers am Gerät nicht öffnen lässt; number: Windows-Fehlernummer, usb: siehe driver_hint"""  # v1.06
+    from _web.web_i18n import tr
+    # return tr("Das Gerät an {port} reagiert nicht richtig (Windows-Fehler {nr}). Bitte abstecken und wieder anstecken. Hilft das nicht, Kabel, USB-Hub und Gerät prüfen.", port=device, nr=number)  # v1.06 (entfallen)
+    text = tr("Das Gerät an {port} reagiert nicht richtig (Windows-Fehler {nr}). Bitte abstecken und wieder anstecken. Hilft das nicht, Kabel, USB-Hub und Gerät prüfen.", port=device, nr=number)  # v1.06
+    hint = driver_hint(device, number, usb)  # v1.06
+    return text + "\n\n" + hint if hint else text  # v1.06
+
+
+def open_failure_text(device, error) -> str:  # v1.06
+    """Meldung zu einem gemerkten Fehler beim Öffnen: Gerät oder Treiber meldet einen Fehler, oder das Recht fehlt. Sonst '' (belegt, kein Fehler gemerkt): dann gilt die Meldung des Aufrufers"""
+    if error is None:
+        return ""
+    kind = ST.open_error_kind(error, device)
+    if kind == "device":
+        return device_error_text(device, ST.windows_error_number(error))
+    return rights_text(device) if kind == "rights" else ""
 
 
 def other_device(device) -> str:
