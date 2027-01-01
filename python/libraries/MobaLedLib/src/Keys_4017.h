@@ -1,5 +1,6 @@
 #ifndef _KEYS_4017_H_
 #define _KEYS_4017_H_
+// Datei-Version: Pico-Timer 1.00 (2027-01-01, Jürgen Winkler): Pico: Timerperiode mindestens 1 ms, auch bei mehr als 100 Kanälen. Zeilen mit '// v7.41'.
 /*
  MobaLedLib: LED library for model railways
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -256,7 +257,9 @@ void Keys_4017_Setup()
   timerAlarmWrite(timer, 100000/(_MAX_CTR_CHANNELS), true);
   timerAlarmEnable(timer);
 #elif defined(ARDUINO_RASPBERRY_PI_PICO)         // Add Pico Support, 21.04.2021 Juergen 
-  add_repeating_timer_ms(100/(_MAX_CTR_CHANNELS), TimerInt1, NULL, &timer);
+  // Minimum 1 ms: above 100 channels 100/(_MAX_CTR_CHANNELS) is 0 and the SDK would use a period of 1 us         // v7.41
+  // add_repeating_timer_ms(100/(_MAX_CTR_CHANNELS), TimerInt1, NULL, &timer);                                   // v7.41 (entfallen)
+  add_repeating_timer_ms((_MAX_CTR_CHANNELS) > 100 ? 1 : 100/(_MAX_CTR_CHANNELS), TimerInt1, NULL, &timer);      // v7.41
 #else																							
   Timer1.initialize(100000/(_MAX_CTR_CHANNELS)); // [us]   Kann aus irgend einem Grund nicht im Konstruktor aufgerufen werden. Dann stimmt Periode gar nicht ;-(
   Timer1.attachInterrupt(TimerInt1);             //        Darum ist es jetzt eine Normale Funktion und keine Klasse.
