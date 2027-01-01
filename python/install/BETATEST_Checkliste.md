@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.23 (2026-12-31), gilt für Version 7.34*
+*Datei-Version: 5.24 (2027-01-01), gilt für Version 7.35*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -981,3 +981,4 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 872. **Goto-Muster mit Enable (7.34, zu prüfen):** Ein Goto-Muster mit Enable aus- und wieder einschalten, ohne den Goto-Wert zu ändern: Die LEDs bleiben aus, bis sich der Goto-Wert ändert.
 873. **Simulator ohne g++ (7.34, von Harold am 2026-12-31 geprüft, sonst zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“ mit einem Muster aus dem Timeline Editor. Der Simulator öffnet sich und zeigt das Muster.
 874. **Update auf das achte Test-Release (7.34, zu prüfen):** Raspberry Pi, Windows, Linux und Mac: Hilfe → Update Testversion, `test_V4.1.0-7.34` auswählen, danach das Programm neu starten. Die eigenen Tabellen und Einstellungen sind noch da, oben steht keine rote Meldung.
+875. **Simulator mit PlatformIO ohne Arduino IDE (7.35, zu prüfen):** Entwicklungsumgebung PlatformIO, „Setup simulieren“: Es kommt keine Meldung zu `arduino_debug.exe`. Fehlen die AVR-Werkzeuge, werden sie einmalig installiert, danach zeigt der Simulator das Setup.

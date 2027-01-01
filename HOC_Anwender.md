@@ -1,9 +1,14 @@
-Datei-Version: 1.333 (2026-12-31) - HOC_Anwender.md
-Stand: Version 7.34
+Datei-Version: 1.334 (2027-01-01) - HOC_Anwender.md
+Stand: Version 7.35
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.35 (2027-01-01): Simulator mit PlatformIO
+
+Korrekturen:
+- „Setup simulieren“ verlangt mit PlatformIO nicht mehr nach der Arduino IDE.
 
 ## Version 7.34 (2026-12-31): Goto-Muster und PingPong
 

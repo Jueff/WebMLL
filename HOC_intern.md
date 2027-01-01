@@ -1,5 +1,5 @@
-Datei-Version: 1.345 (2026-12-31) - HOC_intern.md
-Stand: Version 7.34
+Datei-Version: 1.346 (2027-01-01) - HOC_intern.md
+Stand: Version 7.35
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,24 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.35 (2027-01-01): Simulator mit PlatformIO ohne Arduino IDE
+
+**Anlass.** Jueff: Bei eingestelltem PlatformIO meldet „Setup simulieren“, dass `arduino_debug.exe` nicht gefunden wurde.
+
+**Ursache.** Das Übersetzungsskript des Simulators rief unter Windows immer `Find_ArduinoExe()` auf und nahm `avr-g++` aus der IDE. Linux suchte zuerst bei PlatformIO, fragte aber auch nach der IDE.
+
+**Umsetzung.** Windows und Linux benutzen `_avr_tools()` in `M39_Simulator.py`. Die IDE wird nur ohne PlatformIO gesucht. Mit PlatformIO werden fehlende Pakete (`toolchain-atmelavr`, `framework-arduino-avr`) einmalig installiert.
+
+**Prüfung.** Neuer Test `test_simulator_avr_werkzeuge.py`. **Nicht geprüft:** Lauf auf einem PC ohne Arduino IDE.
+
+**Neuer Punkt für die Checkliste:** 875, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M39_Simulator.py` | 1.22 | AVR-Werkzeuge auch bei PlatformIO finden |
+| `webmobaledlib.py` | 7.35 | VERSION, REQUIRED_FILES |
+| `test_simulator_avr_werkzeuge.py` | 1.00 | neu |
 
 ## 7.34 (2026-12-31): Goto-Muster und PingPong
 
