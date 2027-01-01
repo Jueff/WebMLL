@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.25 (2027-01-01), gilt für Version 7.36*
+*Datei-Version: 5.26 (2027-01-01), gilt für Version 7.37*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -985,3 +985,5 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
  876. **Pico: Farben von Feuer und Kamin (7.36, zu prüfen):** Auf einem Pico ein Feuer (`Fire`) und ein Haus mit Kamin anlegen und übertragen: Die LEDs flackern in Rot, Orange und Gelb, nicht in Grün oder Blau.
  877. **Simulator: Farben von Feuer und Kamin (7.36, zu prüfen):** Dasselbe Setup mit „Setup simulieren“, einmal mit und einmal ohne g++: Auch hier Rot, Orange und Gelb.
  878. **Simulator mit PlatformIO ohne Arduino IDE (7.36, zu prüfen):** Entwicklungsumgebung PlatformIO, „Setup simulieren“: Es kommt keine Meldung zu `arduino_debug.exe`. Fehlen die AVR-Werkzeuge, werden sie einmalig installiert, danach zeigt der Simulator das Setup.
+880. **Bilder im Timeline Editor und Patterngenerator (7.37, zu prüfen):** Ein mitgeliefertes Beispiel mit Bildern laden (zum Beispiel aus „Traffic_Lights“) und ein eigenes PNG- oder JPG-Bild einfügen: Alle Bilder erscheinen wie bisher, auch nach Speichern und Neustart.
+881. **Simulator ohne g++ (7.37, zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“. Der Simulator öffnet sich und zeigt das Setup.

@@ -436,3 +436,5 @@ python/test_molli_identify.py
 python/test_analogpattern_goto.py
 python/test_simulator_avr_werkzeuge.py
 python/test_farbpalette_fastled.py
+python/libraries/MobaLedLib/src/Test_Buttons.cpp
+python/test_codeql_737.py

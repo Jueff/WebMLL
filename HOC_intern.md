@@ -1,5 +1,5 @@
-Datei-Version: 1.347 (2027-01-01) - HOC_intern.md
-Stand: Version 7.36
+Datei-Version: 1.348 (2027-01-01) - HOC_intern.md
+Stand: Version 7.37
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,32 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.37 (2027-01-01): Bildpfade in Mappen, CodeQL-Meldungen 1 und 2
+
+**Anlass.** Harold hat CodeQL eingeschaltet (zehn Meldungen). Keine davon ist ausnutzbar, Nr. 1 und 2 sind echte Schleifenfehler. Beim Durchsehen fiel zusätzlich auf, dass Bildpfade in Mappen ungeprüft sind (nicht von CodeQL gemeldet).
+
+**Bildpfade.** `picture_url` in `web_pattgen.py` lieferte jede vorhandene Datei aus, deren Pfad in einer Mappe als Bild eingetragen ist. Wer angemeldet ist oder ohne Passwort zugreifen darf, konnte mit einer eigenen Mappe jede Datei lesen, die das Programm lesen kann. Jetzt gelten nur die Endungen png, jpg, jpeg, gif, bmp und webp, bei Verknüpfungen zählt das Ziel. Andere Einträge werden übergangen.
+
+**CodeQL 1.** `Set_Test_Outp` in `Test_Buttons.cpp` zählte mit 8 Bit, mit mehr als 256 LEDs endete „alle LEDs“ nie. Der Code ist abgeschaltet (`_TEST_BUTTONS` in `Lib_Config.h`), die normale Firmware ändert sich dadurch nicht.
+
+**CodeQL 2.** Der Zähler in `Update_LED2Var` (`wrapper_linux.cpp`) ist so breit wie die Grenze. Wirkt erst ab 65536 Einträgen, also praktisch nie. Die Simulator-DLL für Windows (x64) ist neu gebaut (MinGW 13, statisch).
+
+**Übrige Meldungen.** Nr. 5, 7, 8, 9 betreffen nur Tests, Nr. 3 prüft nur, ob ein Port frei ist, Nr. 4 (Tabellen-Abgleich), 6 (Z21-Simulator) und 10 (OTA-Passwort im Sketch) sind gewollt. Harold verwirft sie auf GitHub.
+
+**Prüfung.** Im Container (Linux): alle 241 Testdateien bestanden. Der neue Test schlägt mit dem alten Code fehl (Textdatei wird ausgeliefert, LED-Test läuft endlos). Die neue DLL hat dieselben Exporte wie die bisherige. **Nicht geprüft:** die neue DLL unter Windows, Bilder im Browser von Hand, `test_firmware_build.py` (läuft beim Release).
+
+**Neue Punkte für die Checkliste:** 880 und 881, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_pattgen.py` | 1.35 | `picture_url`: nur Bilddateien |
+| `libraries/MobaLedLib/src/Test_Buttons.cpp`, `MobaLedLib.h` | `// v7.37` | Zähler mit 16 Bit |
+| `simulator_linux/wrapper_linux.cpp` | 1.04 | Zähler in `Update_LED2Var` |
+| `Configuration/default/x64/MobaLedLibWrapper.dll` | – | neu gebaut |
+| `test_codeql_737.py` | 1.00 | neu |
+| `install/BETATEST_Checkliste.md` | 5.26 | Punkte 880 und 881 |
+| `webmobaledlib.py` | 7.37 | VERSION, REQUIRED_FILES |
 
 ## 7.36 (2027-01-01): Farben von Feuer und Kamin, Simulator mit PlatformIO ohne Arduino IDE
 

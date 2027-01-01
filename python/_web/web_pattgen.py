@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-30) - web_pattgen.py
+# Datei-Version: 1.35 (2027-01-01) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.34
-# Last Update:    2026-12-30
+# Version:        1.35
+# Last Update:    2027-01-01
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2027-01-01  picture_url liefert nur Bilddateien aus: Der Pfad steht in der geladenen Mappe und konnte jede Datei des Rechners nennen. Zeilen mit '# v1.35'
 #   1.34  2026-12-30  Issue 519: Hinweis zur Kanalzahl nach dem Speichern. Zeilen mit '# v1.34'
 #   1.33  2026-12-28  Issue 428: Bezug für Dialoge je Vorgang. Zeilen mit '# v1.33'
 #   1.32  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus forms/pattern_select.py werden in pattgen/D00_Forms.py angelegt, kein install mehr
@@ -16,7 +17,6 @@
 #   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
-#   1.04  2026-10-17  Aktualisierung ohne Neuaufbau (applyTransaction, setGridOption): Bildlauf und Markierung bleiben bei einer Aenderung erhalten
 #   1.05  2026-10-17  Optionen im unveraenderten Fall still nachfuehren (Zuweisung an grid.options baute die Zeilen im Browser neu auf), Wiederherstellung von Bildlauf und Markierung (mllPRestore)
 #   1.06  2026-10-17  Knoepfe Export zu ProgGen und Import von ProgGen
 #   1.07  2026-10-18  Knopf Optionen: Beispiele laden, eigene Datei laden (Upload), Seiten speichern (Download), Seiten loeschen
@@ -936,7 +936,10 @@ class PatternView:
                 if not os.path.isfile(name) or width <= 0 or height <= 0:  # v1.12
                     continue  # v1.12
                 y1, y2 = mapped(top), mapped(top + height)  # v1.12
-                item = {"kind": "pic", "url": picture_url(name), "x": round(left, 1), "y": y1, "w": round(width, 1), "h": round(max(y2 - y1, 1), 1)}  # v1.12
+                url = picture_url(name)  # v1.35
+                if url is None:                                                  # kein Bild: nicht ausliefern  # v1.35
+                    continue  # v1.35
+                item = {"kind": "pic", "url": url, "x": round(left, 1), "y": y1, "w": round(width, 1), "h": round(max(y2 - y1, 1), 1)}  # v1.12
                 target = pictures  # v1.12
             elif stype == "5" and name.startswith("Goto_Graph_CurvedArrow") and len(nodes) >= 4:     # gekruemmter Goto-Pfeil: Kurve mit Pfeilspitze  # v1.12
                 # Goto-Pfeile sind Zeichnungen fester Groesse am Ankerpunkt (hier der erste Punkt): nur der Anker wird auf das Zeilenraster umgerechnet, die Abstaende
@@ -1325,8 +1328,15 @@ def scaled_height(height, factor) -> int:  # v1.14
     return max(10, int(round(height * factor)))  # v1.15
 
 
-def picture_url(path: str) -> str:  # v1.12
-    """URL, unter der der Browser die Bilddatei einer Form holt. Ausgeliefert werden nur Dateien, die als Bild in einem Blatt stehen."""  # v1.12
+PICTURE_TYPES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")  # v1.35: ohne .svg (kann Skripte enthalten)
+
+
+# def picture_url(path: str) -> str:  # v1.12  # v1.35 (entfallen)
+def picture_url(path: str):  # v1.35
+    """URL, unter der der Browser die Bilddatei einer Form holt. Ausgeliefert werden nur Bilddateien, die in einem Blatt stehen. Der Pfad kommt aus der Mappe, die jeder
+    Angemeldete laden kann: Ohne die Prüfung der Endung wäre damit jede Datei des Rechners lesbar. None, wenn es kein Bild ist."""  # v1.35
+    if os.path.splitext(os.path.realpath(path))[1].lower() not in PICTURE_TYPES:  # v1.35: realpath: das Ziel zählt, nicht der Name einer Verknüpfung
+        return None  # v1.35
     url = PICTURE_URLS.get(path)  # v1.12
     if url is None:  # v1.12
         url = "/mll_pcf_pic/" + hashlib.md5(path.encode("utf-8")).hexdigest()[:16] + os.path.splitext(path)[1].lower()  # v1.12

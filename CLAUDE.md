@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.60 (2027-01-01), gilt für Version 7.36*
+*Datei-Version: 1.61 (2027-01-01), gilt für Version 7.37*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -36,7 +36,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Gesammelte Wünsche erst bauen, wenn Harold **„umsetzen“** schreibt (vorher nach Aufwand sortiert antworten). Blockierende Fehler von Testern gern sofort einzeln.
 - Einen vollständigen **Release** (ZIP, PDFs, Versionsliste) nur, wenn Harold **„Release“** oder „Release-Stand“ schreibt.
 - **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (nur Änderungen seit dem letzten offiziellen Release), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
-- Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 878), Datei-Versionen anheben.
+- Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 881), Datei-Versionen anheben.
 
 ## Technik, die man kennen sollte
 - Update-Reihenfolge: `web_update.version_key` nimmt das letzte alleinstehende Zahlenpaar aus Tag oder Name (6.00 ist größer als 5.99).
@@ -84,6 +84,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Identifikation am Pico (seit 7.33, Pull Request 586): RGB-LEDs und Mainboard LEDs einer Platine stehen je Gerät in `csv/Lichtmaschinen_prop.json` (`identLedChannels`, `mainboardLeds`). Der Programm Generator ergänzt dafür LED-Kanal 6 (GPIO 16), außer eine Zeile benutzt den Pin mit `Mainboard_LED` (`Ident_Pin_Conflict` in M06). `test_molli_identify.py` und `test_mainboard_pin_alias.py` prüfen das.
 - Adressen (Routen) des Programms (seit 7.35): Jeder Parameter einer Routenfunktion ist von außen setzbar, auch ein Vorgabewert (`lambda path=…`). Dateipfade deshalb fest einbinden wie in `web_app_install._icon_route`, nie als Parameter. `test_app_install.py` prüft das für die App-Symbole.
 - AVR-Werkzeuge für den Simulator (seit 7.36, Pull Request 593): nur über `_avr_tools` in `M39_Simulator.py`. Mit PlatformIO nie `Find_ArduinoExe` aufrufen, sonst kommt die Frage nach der Arduino IDE. `test_simulator_avr_werkzeuge.py` prüft das.
+- Bilder aus Mappen (seit 7.37): Der Pfad steht in der Mappe, die jeder Angemeldete laden kann. Ausliefern nur über `web_pattgen.picture_url`, das nur Bilddateien zulässt und sonst `None` liefert. `test_codeql_737.py` prüft das.
 - Testlauf (seit 7.29, Pull Request 570): `run_tests.py` baut die Firmware nur mit `--firmware`.
 - Testwerkzeug Fake-Geräte (seit 6.95, Pull Request 407): `python/fake_start.py` spielt unter Windows an einem com0com-Paar ein Gerät vor, Anleitung in `python/fakedevice.md`. Ohne com0com und ohne gestartetes Fake ändert es nichts. Ändert sich eine Meldung der Firmware (`#?`, `~MLLINFO`, Startmeldung) oder kommt ein Gerät in `Lichtmaschinen_prop.json` dazu, `fake_firmware.py` und `test_fake_firmware.py` anpassen.
 - Tabellen des Programm Generators (seit 6.92): Alle zwölf Blätter kommen nur aus `python/csv/<Name>.csv` (seit 6.93 ohne `Lib_Macros_ext.csv`), die frühere Excel-Datei `Prog_Generator_MobaLedLib.xlsm` ist entfernt (letzter Stand mit VBA-Code: Git-Historie, Version 6.91). In `Config.csv` nie Zeilen einfügen oder verschieben: `Named_Ranges.csv` und die gespeicherten Einstellungen der Anwender hängen an den Zeilennummern. `Languages.csv` enthält seit 6.93 auch die Texte der Web-Oberfläche (früher `Web_Languages.csv`): Zeilen mit dem Typ `Web` stehen hinter der Tabelle, kommen nicht in das Blatt und werden von `_web/web_i18n.py` gelesen (`catalog_rows`). `openpyxl` braucht nur noch „Importieren v. altem Programm“. Makros und Parameter von Extensions (`EX.…`) gehören nicht in diese Dateien, das Programm trägt sie beim Start ein. `test_tabellen_csv.py` prüft das.

@@ -1426,7 +1426,7 @@ private: // Variables
 
  // Test_buttons
  void               Setup_Test_Buttons();
- void               Set_one_Test_Outp(uint8_t Nr, CRGB* &p);
+ void               Set_one_Test_Outp(uint16_t Nr, CRGB* &p); // v7.37 (vorher uint8_t)
  void               Set_Test_Outp(uint8_t &Ch);
  void               Speed_Test();
  void               Proc_Key_Test(uint8_t key);

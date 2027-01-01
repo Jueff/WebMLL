@@ -71,7 +71,7 @@ static bool PushButton_Mode_Inp = false;
 static uint32_t ButtonPushed = 0;
 
 //--------------------------------------------------------
-void MobaLedLib_C::Set_one_Test_Outp(uint8_t Nr, CRGB* &p)
+void MobaLedLib_C::Set_one_Test_Outp(uint16_t Nr, CRGB* &p)                                                    // v7.37 (vorher uint8_t)
 //--------------------------------------------------------
 {
   switch (TestMode)
@@ -114,7 +114,8 @@ void MobaLedLib_C::Set_Test_Outp(uint8_t &Ch)
 
   if (Ch == 254) // All channels
         {
-        for (uint8_t Nr = 0; Nr < MaxChannel; Nr++)                                                           // 25.08.18:  Old: < NUM_LEDS
+        // for (uint8_t Nr = 0; Nr < MaxChannel; Nr++)                                                        // 25.08.18:  Old: < NUM_LEDS  // v7.37 (entfallen)
+        for (uint16_t Nr = 0; Nr < MaxChannel; Nr++)                                                          // v7.37: endete ab 257 LEDs nie (CodeQL 1)
            Set_one_Test_Outp(Nr, p);
         }
    else Set_one_Test_Outp(Ch, p);
