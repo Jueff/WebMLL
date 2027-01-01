@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.25 (2027-01-01), gilt für Version 7.36*
+*Datei-Version: 5.26 (2027-01-01), gilt für Version 7.36*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -980,8 +980,8 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 871. **Goto-Muster mit zu großem Wert (7.34, von Harold am 2026-12-31 geprüft, sonst zu prüfen):** Ein Goto-Muster mit zwei Startmarken über Taster ansteuern, dann einen Taster ohne Startmarke drücken: Die LEDs bleiben stehen, mit einem gültigen Taster läuft das Muster weiter.
 872. **Goto-Muster mit Enable (7.34, zu prüfen):** Ein Goto-Muster mit Enable aus- und wieder einschalten, ohne den Goto-Wert zu ändern: Die LEDs bleiben aus, bis sich der Goto-Wert ändert.
 873. **Simulator ohne g++ (7.34, von Harold am 2026-12-31 geprüft, sonst zu prüfen):** Windows (64 Bit) ohne g++: „Setup simulieren“ mit einem Muster aus dem Timeline Editor. Der Simulator öffnet sich und zeigt das Muster.
-874. **Update auf das achte Test-Release (7.34, zu prüfen):** Raspberry Pi, Windows, Linux und Mac: Hilfe → Update Testversion, `test_V4.1.0-7.34` auswählen, danach das Programm neu starten. Die eigenen Tabellen und Einstellungen sind noch da, oben steht keine rote Meldung.
+874. **Update auf das achte Test-Release (7.36, zu prüfen):** Raspberry Pi, Windows, Linux und Mac: Hilfe → Update Testversion, `test_V4.1.0-7.36` auswählen, danach das Programm neu starten. Die eigenen Tabellen und Einstellungen sind noch da, oben steht keine rote Meldung.
 875. **Adresse der App-Symbole (7.35, zu prüfen):** Im Browser `http://localhost:8080/mll-app-icon-192.png?path=webmobaledlib.py` öffnen: Es erscheint das Symbol von MobaLedLib Studio, kein Programmtext.
- 876. **Pico: Farben von Feuer und Kamin (7.36, zu prüfen):** Auf einem Pico ein Feuer (`Fire`) und ein Haus mit Kamin anlegen und übertragen: Die LEDs flackern in Rot, Orange und Gelb, nicht in Grün oder Blau.
- 877. **Simulator: Farben von Feuer und Kamin (7.36, zu prüfen):** Dasselbe Setup mit „Setup simulieren“, einmal mit und einmal ohne g++: Auch hier Rot, Orange und Gelb.
- 878. **Simulator mit PlatformIO ohne Arduino IDE (7.36, zu prüfen):** Entwicklungsumgebung PlatformIO, „Setup simulieren“: Es kommt keine Meldung zu `arduino_debug.exe`. Fehlen die AVR-Werkzeuge, werden sie einmalig installiert, danach zeigt der Simulator das Setup.
+876. **Pico: Farben von Feuer und Kamin (7.36, zu prüfen):** Auf einem Pico ein Feuer (`Fire`) und ein Haus mit Kamin anlegen und übertragen: Die LEDs flackern in Rot, Orange und Gelb, nicht in Grün oder Blau.
+877. **Simulator: Farben von Feuer und Kamin (7.36, zu prüfen):** Dasselbe Setup mit „Setup simulieren“, einmal mit und einmal ohne g++: Auch hier Rot, Orange und Gelb.
+878. **Simulator mit PlatformIO ohne Arduino IDE (7.36, zu prüfen):** Entwicklungsumgebung PlatformIO, „Setup simulieren“: Es kommt keine Meldung zu `arduino_debug.exe`. Fehlen die AVR-Werkzeuge, werden sie einmalig installiert, danach zeigt der Simulator das Setup.
