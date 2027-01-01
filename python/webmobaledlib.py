@@ -1,12 +1,13 @@
-# Datei-Version: 7.35 (2027-01-01) - webmobaledlib.py
+# Datei-Version: 7.36 (2027-01-01) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.35
+# Version:        7.36
 # Last Update:    2027-01-01
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.36  2027-01-01  Version 7.36: Pull Requests 592 und 593 (Jueff): Farben von Feuer und Kamin am Pico und im Simulator, Setup simulieren mit PlatformIO ohne Arduino IDE. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.36'
 #   7.35  2027-01-01  Version 7.35: Sicherheitslücke an der Adresse der App-Symbole (seit 7.28). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.35'
 #   7.34  2026-12-31  Version 7.34: Pull Request 584 (Jueff): Goto-Muster ohne passende Startmarke, PingPong mit mehr als 128 Zuständen (Issue 535). Nur VERSION. Zeilen mit '# v7.34'
 #   7.33  2026-12-31  Version 7.33: Pull Request 586 (Jueff): Pico Zero und MoLLi zeigen sich mit den RGB-LEDs der Platine. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.33'
@@ -36,7 +37,6 @@
 #   7.09  2026-12-29  Version 7.09: Bibliotheken für PlatformIO mit festem Stand (Issue 454) Zeilen mit '# v7.09'
 #   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
-#   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -384,7 +384,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.11",  # v7.16
     "proggen/M38_Extensions.py": "1.14",  # v7.17
-    "proggen/M39_Simulator.py": "1.21",  # v7.16
+    "proggen/M39_Simulator.py": "1.22",  # v7.36
     "proggen/M42_Dyn_Config.py": "1.25",  # v7.16
     "proggen/M43_ESP32_OTA.py": "1.03",
     "proggen/M50_Exchange.py": "1.03",
@@ -1016,7 +1016,7 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
 # VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
 # VERSION = "7.29 (2026-12-31)"  # v7.29  # v7.30 (entfallen)
-VERSION = "7.35 (2027-01-01)"  # v7.35
+VERSION = "7.36 (2027-01-01)"  # v7.36
 # VERSION = "7.34 (2026-12-31)"  # v7.34
 # VERSION = "7.33 (2026-12-31)"  # v7.33
 # VERSION = "7.32 (2026-12-31)"  # v7.32

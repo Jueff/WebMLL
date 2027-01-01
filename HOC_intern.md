@@ -1,5 +1,5 @@
-Datei-Version: 1.346 (2027-01-01) - HOC_intern.md
-Stand: Version 7.35
+Datei-Version: 1.347 (2027-01-01) - HOC_intern.md
+Stand: Version 7.36
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,31 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.36 (2027-01-01): Farben von Feuer und Kamin, Simulator mit PlatformIO ohne Arduino IDE
+
+**Anlass.** Harold: Pull Requests 592 (Issue 589) und 593 von Jueff übernehmen.
+
+**592, Farbpalette.** `ColorFromPalette` in `PicoFastLED.cpp` und im Simulator-Stub `FastLEDStub.cpp` las die Palette mit 3 Byte je Eintrag (`CRGB`). `TProgmemRGBPalette16` ist aber `uint32_t[16]`. Dadurch zeigten `Fire()` und der Kamin auf dem Pico und im Simulator falsche Farben (Eintrag 7: Soll 255,102,0, gelesen 0,255,0). Jetzt wird jeder Eintrag wie in FastLED als 0xRRGGBB gelesen, auch beim Überblenden. Nano und ESP32 benutzen FastLED selbst und sind nicht betroffen.
+
+**593, AVR-Werkzeuge.** Das Übersetzungsskript des Simulators rief unter Windows immer `Find_ArduinoExe()` auf, mit PlatformIO kam die Meldung, dass `arduino_debug.exe` fehlt. Windows und Linux benutzen jetzt `_avr_tools()` in `M39_Simulator.py`. Die IDE wird nur ohne PlatformIO gesucht. Mit PlatformIO werden fehlende Pakete (`toolchain-atmelavr`, `framework-arduino-avr`) einmalig installiert.
+
+**Abweichungen von den Pull Requests.** Die Zeilen in den C++-Dateien sind mit `// v7.36` markiert (im Pull Request `v7.35`, die Nummer war schon vergeben). Fehlen die Werkzeuge, nennt die Meldung die durchsuchten Ordner (im Pull Request stand dort „None / None“). Die Simulator-DLL für Windows (x64) ist mit 592 neu gebaut (MinGW 13, statisch), sonst blieben die Farben ohne g++ falsch.
+
+**Prüfung.** Im Container (Linux): alle 240 Testdateien bestanden, darunter der Vergleich aller 256 Farbwerte mit FastLED für Pico und Simulator. Die fehlenden AVR-Pakete ließen sich mit PlatformIO installieren, das erzeugte `build_linux.sh` lief damit durch (`LEDConfig.bin`, `AddressConfig.bin`, `L2VConfig.bin`), ohne Suche nach der IDE. Die neue DLL hat dieselben Exporte wie die bisherige. Jueff hat `build.cmd` unter Windows mit den PlatformIO-Werkzeugen geprüft und die geänderten C++-Dateien für den Pico übersetzt. **Nicht geprüft:** LEDs am Pico, die neue DLL unter Windows, ein Windows-PC ohne Arduino IDE, `test_firmware_build.py` (läuft beim Release).
+
+**Neue Punkte für die Checkliste:** 876 bis 878, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/PicoFastLED.cpp` | `// v7.36` | Palette mit 4 Byte je Eintrag |
+| `simulator_linux/Arduino-stub/FastLEDStub.cpp` | `// v7.36` | wie oben |
+| `Configuration/default/x64/MobaLedLibWrapper.dll` | – | neu gebaut |
+| `proggen/M39_Simulator.py` | 1.22 | AVR-Werkzeuge auch bei PlatformIO finden |
+| `test_farbpalette_fastled.py` | 1.00 | neu |
+| `test_simulator_avr_werkzeuge.py` | 1.00 | neu |
+| `install/BETATEST_Checkliste.md` | 5.25 | Punkte 876 bis 878 |
+| `webmobaledlib.py` | 7.36 | VERSION, REQUIRED_FILES |
 
 ## 7.35 (2027-01-01): Sicherheitslücke an der Adresse der App-Symbole
 

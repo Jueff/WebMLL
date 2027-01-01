@@ -4,7 +4,7 @@
 # Path:           test_simulator_avr_werkzeuge.py
 # Version:        1.00
 # Last Update:    2027-01-01
-# Author:         Harold Linke
+# Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2027-01-01  Neu: Suche der AVR-Werkzeuge fuer den Simulator (M39_Simulator 1.22)
@@ -48,6 +48,8 @@ class AvrToolsTests(unittest.TestCase):
         result, _, _, box = self.run_tools(True, [None], installed=False)
         self.assertIsNone(result)
         box.assert_called_once()
+        self.assertIn("toolchain-atmelavr", box.call_args[0][0])
+        self.assertNotIn("None", box.call_args[0][0])
 
     def test_arduino_ide_wird_ohne_platformio_gesucht(self):
         result, ide, install, _ = self.run_tools(False, [TOOLS])

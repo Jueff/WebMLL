@@ -74,7 +74,7 @@ import os  # v1.04
 import atexit  # v1.05
 import platform  # v1.06
 import subprocess  # v1.06
-import shutil  # v1.06
+# import shutil  # v1.22 (entfallen)
 import userdata  # v1.13: Logfile von webMLL (Serial des Simulators)
 import simulator_linux.build_simulator as BS  # v1.13: Simulator aus den Quellen bauen (Hash-Cache)
 import logging  # v1.14
@@ -1011,10 +1011,29 @@ def _avr_tools():  # v1.22: avr-g++ und Arduino-Kern, {'bin': ..., 'plat': ...} 
         except BaseException as e:  # v1.22
             _sim_log.warning("AVR-Werkzeuge konnten nicht installiert werden: %s", e)  # v1.22
     if tools is None:  # v1.22
-        P01.MsgBox(M09.Get_Language_Str('Fuer den Simulator werden die AVR-Werkzeuge gebraucht (PlatformIO: Paket toolchain-atmelavr und framework-arduino-avr, oder Arduino IDE). Ordner mit avr-g++:') + ' ' + str(None) + ' / ' + str(None), vbCritical, M09.Get_Language_Str('Simulator'))  # v1.22
+        P01.MsgBox(M09.Get_Language_Str('Fuer den Simulator werden die AVR-Werkzeuge gebraucht (PlatformIO: Paket toolchain-atmelavr und framework-arduino-avr, oder Arduino IDE). Ordner mit avr-g++:') + ' ' + ' / '.join(extra_bin), vbCritical, M09.Get_Language_Str('Simulator'))  # v1.22
     return tools  # v1.22
 
 def __Create_Compile_Script_Linux():  # v1.06
+    # Werkzeuge suchen: eigene Angabe MLL_AVR_BIN, PlatformIO (toolchain-atmelavr), Arduino IDE, Suchpfad
+    # core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(os.path.expanduser("~"), ".platformio")  # v1.20 (entfallen)
+    # packages = os.path.join(core, "packages")  # v1.20 (entfallen)
+    # from headless import headless_pio  # v1.20  # v1.22 (entfallen)
+    # packages = str(headless_pio.packages_dir())  # v1.20  # v1.22 (entfallen)
+    # tooldirs = [os.environ.get("MLL_AVR_BIN", ""), os.path.join(packages, "toolchain-atmelavr", "bin")]  # v1.22 (entfallen)
+    # platdirs = [os.environ.get("MLL_AVR_PLATFORM", ""), os.path.join(packages, "framework-arduino-avr")]  # v1.22 (entfallen)
+    # try:  # v1.22 (entfallen)
+    #     ide = M30.FilePath(M08.Find_ArduinoExe())  # v1.22 (entfallen)
+    #     if ide:  # v1.22 (entfallen)
+    #         tooldirs.append(os.path.join(ide, "hardware", "tools", "avr", "bin"))  # v1.22 (entfallen)
+    #         platdirs.append(os.path.join(ide, "hardware", "arduino", "avr"))  # v1.22 (entfallen)
+    # except BaseException:  # v1.22 (entfallen)
+    #     pass  # v1.22 (entfallen)
+    # found = shutil.which("avr-g++")  # v1.22 (entfallen)
+    # if found:  # v1.22 (entfallen)
+    #     tooldirs.append(os.path.dirname(found))  # v1.22 (entfallen)
+    # tool = next((d for d in tooldirs if d and os.path.isfile(os.path.join(d, "avr-g++"))), None)  # v1.22 (entfallen)
+    # plat = next((d for d in platdirs if d and os.path.isdir(os.path.join(d, "cores", "arduino"))), None)  # v1.22 (entfallen)
     tools = _avr_tools()  # v1.22
     if tools is None:  # v1.22
         return None  # v1.22
@@ -1022,6 +1041,9 @@ def __Create_Compile_Script_Linux():  # v1.06
     lib = PG.ThisWorkbook.Path + '/libraries/MobaLedLib/src'
     if not os.path.isfile(lib + '/MobaLedLib.h'):
         lib = M30.DelLast(M02a.Get_Ardu_LibDir()) + '/MobaLedLib/src'
+    # if tool is None or plat is None:  # v1.22 (entfallen)
+    #     P01.MsgBox(M09.Get_Language_Str('Fuer den Simulator werden die AVR-Werkzeuge gebraucht (PlatformIO: Paket toolchain-atmelavr und framework-arduino-avr, oder Arduino IDE). Ordner mit avr-g++:') + ' ' + str(tool) + ' / ' + str(plat), vbCritical, M09.Get_Language_Str('Simulator'))  # v1.22 (entfallen)
+    #     return None  # v1.22 (entfallen)
     name = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'build_linux.sh'
     Debug.Print("Create_Compile_Script_Linux:" + name)
     # v1.10: Die mitgelieferte Configuration.cpp bindet die Header mit Windows-Pfaden ein (..\\LEDs_AutoProg\\...): unter Linux unbrauchbar (dann bleibt FastLED.h uebrig und die Meldung
@@ -1152,7 +1174,9 @@ def __Create_Compile_Script():
     VBFiles.writeText(fp, '%~d0', '\n')
     VBFiles.writeText(fp, 'cd "%~p0"', '\n')
     VBFiles.writeText(fp, 'set packagePath=%USERPROFILE%\\' + M02.AppLoc_Ardu, '\n')
+    # VBFiles.writeText(fp, 'set toolPath=' + M30.FilePath(M08.Find_ArduinoExe()) + 'hardware\\tools\\avr\\bin', '\n')  # v1.22 (entfallen)
     VBFiles.writeText(fp, 'set toolPath=' + M08.GetShortPath(os.path.normpath(tools['bin'])), '\n')  # v1.22
+    # VBFiles.writeText(fp, 'set platformPath=' + M30.FilePath(M08.Find_ArduinoExe()) + 'hardware\\arduino\\avr', '\n')  # v1.22 (entfallen)
     VBFiles.writeText(fp, 'set platformPath=' + M08.GetShortPath(os.path.normpath(tools['plat'])), '\n')  # v1.22
     VBFiles.writeText(fp, 'set libraryPath=' + M08.GetShortPath(M30.DelLast(M02a.Get_Ardu_LibDir())), '\n')  # v1.02
     VBFiles.writeText(fp, '"%toolPath%/avr-g++" -c -g -Os -Wall -std=gnu++11 -fpermissive -fno-exceptions -ffunction-sections -fdata-sections -fno-threadsafe-statics -Wno-error=narrowing -MMD -flto -mmcu=atmega328p -DF_CPU=16000000L -DARDUINO=10813 -DARDUINO_AVR_NANO -DARDUINO_ARCH_AVR "-I%platformPath%\\cores\\\\arduino" "-I%platformPath%\\variants\\\\eightanaloginputs"  "-I%libraryPath%\\MobaLedLib\\src"  "%scriptDir%Configuration.cpp" -o "%scriptDir%Configuration.cpp.o"', '\n')
