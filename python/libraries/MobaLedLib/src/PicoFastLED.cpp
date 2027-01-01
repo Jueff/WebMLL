@@ -27,6 +27,7 @@
  a minimum implementation for Raspberry Pico being compatible to FastLED library
  only implementing FastLED functions needed for MobaLedLib to work
 Changes:
+2027-01-01: ColorFromPalette reads the palette as uint32_t (4 bytes per entry) like FastLED, removed: read as CRGB with 3 bytes per entry (wrong colors for Fire and chimney), version 7.35
 2026-12-30: random8/random16 calculate like FastLED (8/16 bit limits, range wraps if low > lim), version 7.29
 2025-09-15: increase reset time because newer WS2812B need at least 280us reset time, older one just needed 50us
  
@@ -367,25 +368,22 @@ CRGB ColorFromPalette( const TProgmemRGBPalette16& pal, uint8_t index, uint8_t b
     uint8_t hi4 = lsrX4(index);
     uint8_t lo4 = index & 0x0F;
 
-    // const CRGB* entry = &(pal[0]) + hi4;
-    // since hi4 is always 0..15, hi4 * sizeof(CRGB) can be a single-byte value,
-    // instead of the two byte 'int' that avr-gcc defaults to.
-    // So, we multiply hi4 X sizeof(CRGB), giving hi4XsizeofCRGB;
-    uint8_t hi4XsizeofCRGB = hi4 * sizeof(CRGB);
-    // We then add that to a base array pointer.
-     CRGB* entry = (CRGB*)((uint8_t*)(&(pal[0])) + hi4XsizeofCRGB);
+    // v7.35: TProgmemRGBPalette16 is uint32_t[16] (0xRRGGBB), read it like FastLED does for this type.
+    // Before, the entries were read as CRGB with a step of 3 bytes and gave wrong colors (Fire, chimney).
+    const uint32_t* entry = &(pal[0]) + hi4;       // v7.35
 
     uint8_t blend = lo4 && (blendType != NOBLEND);
 
-    uint8_t red1 = entry->red;
-    uint8_t green1 = entry->green;
-    uint8_t blue1 = entry->blue;
+    uint32_t rgb1 = *entry;                        // v7.35
+    uint8_t red1   = (rgb1 >> 16) & 0xFF;          // v7.35
+    uint8_t green1 = (rgb1 >>  8) & 0xFF;          // v7.35
+    uint8_t blue1  =  rgb1        & 0xFF;          // v7.35
 
 
     if (blend) {
 
         if (hi4 == 15) {
-            entry = (CRGB*)&(pal[0]);
+            entry = &(pal[0]);                     // v7.35
         }
         else {
             ++entry;
@@ -393,19 +391,20 @@ CRGB ColorFromPalette( const TProgmemRGBPalette16& pal, uint8_t index, uint8_t b
 
         uint8_t f2 = lo4 << 4;
         uint8_t f1 = 255 - f2;
+        uint32_t rgb2 = *entry;                    // v7.35
 
         //    rgb1.nscale8(f1);
-        uint8_t red2 = entry->red;
+        uint8_t red2 = (rgb2 >> 16) & 0xFF;       // v7.35
         red1 = scale8_LEAVING_R1_DIRTY(red1, f1);
         red2 = scale8_LEAVING_R1_DIRTY(red2, f2);
         red1 += red2;
 
-        uint8_t green2 = entry->green;
+        uint8_t green2 = (rgb2 >> 8) & 0xFF;      // v7.35
         green1 = scale8_LEAVING_R1_DIRTY(green1, f1);
         green2 = scale8_LEAVING_R1_DIRTY(green2, f2);
         green1 += green2;
 
-        uint8_t blue2 = entry->blue;
+        uint8_t blue2 = rgb2 & 0xFF;              // v7.35
         blue1 = scale8_LEAVING_R1_DIRTY(blue1, f1);
         blue2 = scale8_LEAVING_R1_DIRTY(blue2, f2);
         blue1 += blue2;
