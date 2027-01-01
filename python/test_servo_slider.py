@@ -127,8 +127,8 @@ class SliderTests(unittest.TestCase):
         self.assertEqual(len(self.ctrl.servo), 3)                  # v1.10: 0, Auswahl, 240
         self.assertEqual(self.ctrl.normal, [])
 
-    def test_select_is_a_jump_from_0(self):  # v1.10
-        """Issue 600: die Firmware nimmt die Auswahl nur als Sprung an; vorher 0 mit Pause, auch wenn der Regler am Ende steht"""  # v1.10
+    def test_select_follows_0(self):  # v1.10
+        """Issue 600: die Firmware nimmt die Auswahl nur direkt nach dem Wert 0 an; 0 mit Pause, auch wenn der Regler am Ende steht"""  # v1.10
         for module, value in S1.SRV_SEL_LED.items():  # v1.10
             self.ctrl.servo.clear()  # v1.10
             self.ctrl.servo_pauses.clear()  # v1.10

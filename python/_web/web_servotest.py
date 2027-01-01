@@ -31,7 +31,7 @@
 #   2.20  2026-11-30  Version 5.85: Pfeiltasten beim Einstellen der Geschwindigkeit: Hilfetexte stark verlangsamen (<<), verlangsamen (<), beschleunigen (>), stark beschleunigen (>>), bei Minimal- und Maximalposition Position stark verringern, verringern, erhoehen, stark erhoehen (statt Wert und Schrittweite), jeweils mit der Information zum Halten; die Texte wechseln mit dem Schritt (arrow_tip, SPEED_TIPS); Uebersetzungen in Web_Languages.csv
 #   2.21  2026-12-15  Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer aus dem Plattform-Parameter ServoLedChangePauseMs (Platform_Parameters.csv, serial_transport 1.01), Rückfall SRV_WAIT_TIME_CMD. Zeilen mit '# v2.21'
 #   2.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
-#   2.23  2027-01-01  Issue 600 (Heartbeat startet das Einrichten der Servo-Module): vor jeder Servo-Auswahl zuerst Wert 0 mit Pause (ServoLedChangePauseMs), damit die Auswahl immer ein deutlicher Sprung ist (0 -> 225); MLLServoConfigurator ab 1.4.0 nimmt die Auswahl nur als Sprung an. Zeilen mit '# v2.23'
+#   2.23  2027-01-01  Issue 600 (Heartbeat startet das Einrichten der Servo-Module): vor jeder Servo-Auswahl zuerst Wert 0 mit Pause (ServoLedChangePauseMs), MLLServoConfigurator ab 1.4.0 nimmt die Auswahl nur direkt nach dem Wert 0 an. Zeilen mit '# v2.23'
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -357,8 +357,8 @@ class ServoModel:
         return self.send_value(self.get_current_address(), self.module, value)
 
     def send_select_current_module(self):
-        """Servo waehlen (225, 230, 235). Vorher Wert 0 mit Pause: die Firmware (MLLServoConfigurator ab 1.4.0) nimmt die Auswahl nur als Sprung von einem Wert
-        unter 223 an, damit eine Heartbeat-Rampe das Einrichten nicht startet (Issue 600). Vom Regler (bis 210) waere der Sprung zu klein."""  # v2.23
+        """Servo waehlen (225, 230, 235). Vorher Wert 0 mit Pause: die Firmware (MLLServoConfigurator ab 1.4.0) nimmt die Auswahl nur direkt nach
+        dem Wert 0 an, damit eine Heartbeat-Rampe (sie erreicht 0 nie) das Einrichten nicht startet (Issue 600)."""  # v2.23
         self.send_value(self.get_current_address(), self.module, 0, pause_after=srv_wait_time_cmd())  # v2.23
         return self.send_value_to_current(SRV_SEL_LED.get(self.module, SRV_SEL_LED[0]))
 
