@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-31) - test_app_install.py
+# Datei-Version: 1.01 (2027-01-01) - test_app_install.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_app_install.py
 # Path:           test_app_install.py
-# Version:        1.00
-# Last Update:    2026-12-31
+# Version:        1.01
+# Last Update:    2027-01-01
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2027-01-01  Version 7.35: Die Adressen der Symbole liefern nur die Symbole. Zeilen mit '# v1.01'
 #   1.00  2026-12-31  Neu (Version 7.28): Als App installieren
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_app_install.py
@@ -79,6 +80,19 @@ class ServerTests(unittest.TestCase):
         for icon in data["icons"]:
             image = client.get(icon["src"]).content
             self.assertEqual("%dx%d" % struct.unpack(">II", image[16:24]), icon["sizes"])
+
+    def test_icon_address_serves_only_the_icon(self):  # v1.01
+        app = FastAPI()  # v1.01
+        A.install(app, 8080)  # v1.01
+        client = TestClient(app)  # v1.01
+        routes = {route.path: route for route in app.routes}  # v1.01
+        for size, name in A.ICONS.items():  # v1.01
+            url = f"/mll-app-icon-{size}.png"  # v1.01
+            self.assertEqual(routes[url].dependant.query_params, [])  # v1.01
+            with open(os.path.join(A.INSTALL_DIR, name), "rb") as fh:  # v1.01
+                icon = fh.read()  # v1.01
+            answer = client.get(url, params={"path": os.path.abspath(__file__)})  # v1.01
+            self.assertEqual((answer.status_code, answer.content), (200, icon))  # v1.01
 
     def test_other_port_has_a_name_the_start_does_not_find(self):
         name = A.manifest(8090)["name"]

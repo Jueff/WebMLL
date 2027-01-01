@@ -1,5 +1,5 @@
-Datei-Version: 1.345 (2026-12-31) - HOC_intern.md
-Stand: Version 7.34
+Datei-Version: 1.346 (2027-01-01) - HOC_intern.md
+Stand: Version 7.35
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,27 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.35 (2027-01-01): Sicherheitslücke an der Adresse der App-Symbole
+
+**Anlass.** Harold: `GET /mll-app-icon-192.png?path=<Datei>` (ebenso 512) lieferte jede Datei, die das Programm lesen kann. Betroffen sind die Versionen 7.28 bis 7.34, auch ihre Änderungs-ZIPs. Ein Release auf GitHub enthält die Lücke nicht, das neueste dort ist 7.27.
+
+**Ursache.** Die Route bekam den Pfad als Vorgabewert eines `lambda`. FastAPI macht aus jedem Parameter einer Routenfunktion einen Abfrageparameter, auch aus Vorgabewerten, `path` ließ sich also von außen setzen. Mit 7.34 nachgestellt: Beide Adressen lieferten `/etc/hostname`.
+
+**Umsetzung.** `_icon_route` bindet den Pfad fest ein, die Routenfunktion hat keine Parameter mehr. Ein `?path=` wird ignoriert.
+
+**Durchgesehen.** Alle anderen Adressen des Programms (`webmobaledlib.py`, `web_app_offline.py`, `web_graph.py`, `web_colorcheck.py`, `web_pattgen.py`, `web_timeline2.py`, `main_page.py`): Das Muster kommt dort nicht vor, kein Parameter wird als Dateiname benutzt.
+
+**Prüfung.** Der neue Test schlägt mit dem alten Code fehl und besteht mit dem neuen. Im laufenden Programm unter Linux liefern beide Adressen mit `?path=/etc/hostname` das Symbol. Gesamtlauf: 236 von 238 Testdateien bestanden, `test_dyn_config_ext` scheitert im Container auch mit 7.34, `test_sprachcode` nur an der dort fehlenden deutschen Locale (ohne `LC_ALL` bestanden). Nicht geprüft: Windows, Raspberry Pi, Installation als App.
+
+**Neuer Punkt für die Checkliste:** 875, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_app_install.py` | 1.01 | `_icon_route`: Pfad kein Parameter der Route |
+| `test_app_install.py` | 1.01 | keine Abfrageparameter, `?path=` liefert das Symbol |
+| `install/BETATEST_Checkliste.md` | 5.24 | Punkt 875 |
+| `webmobaledlib.py` | 7.35 | VERSION, REQUIRED_FILES |
 
 ## 7.34 (2026-12-31): Goto-Muster und PingPong
 
