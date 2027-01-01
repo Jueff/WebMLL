@@ -1,5 +1,5 @@
-Datei-Version: 1.348 (2027-01-01) - HOC_intern.md
-Stand: Version 7.37
+Datei-Version: 1.349 (2027-01-01) - HOC_intern.md
+Stand: Version 7.38
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,32 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.38 (2027-01-01): Hinweis auf den CH340-Treiber
+
+**Anlass.** Bernd (Stand 6.61, Windows 11): Zwei Nanos melden beim Übertragen, ein anderes Programm benutze den Anschluss. Laut Protokoll lehnt Windows das Öffnen 48-mal mit Fehler 31 ab („Ein an das System angeschlossenes Gerät funktioniert nicht“), dazwischen klappt es. Ursache ist sehr wahrscheinlich der CH340-Treiber: Ab Version 3.8 funktionieren manche Nachbauten damit nicht, Arduino empfiehlt 3.7.2022.01 (support.arduino.cc, Artikel 13148652511260).
+
+**Schon vorhanden.** Seit 7.16 (Issue 500) melden das Verbinden und die Geräteauswahl einen Gerätefehler statt eines anderen Programms, aber ohne den Treiber zu nennen. Beim Übertragen stand noch die alte Meldung.
+
+**Treiber.** `driver_hint` in `headless_ports.py` ergänzt `device_error_text` bei Windows-Fehler 31, wenn die USB-Kennung zu CH340 oder CH341 gehört (1A86:7523, 7522, 5523). Das wirkt beim Verbinden, in der Geräteauswahl und beim Übertragen. Andere Chips und Fehlernummern behalten den bisherigen Text.
+
+**Übertragen.** `DetectArduino` merkt sich den Fehler (`Get_Last_Open_Error`), M08 zeigt dazu `open_failure_text`. Ein wirklich belegter Anschluss (Fehler 5, 32, 33, 170) behält die bisherige Meldung. Nebenbei nennt das Übertragen unter Linux und macOS jetzt auch fehlende Rechte, wie das Verbinden seit 7.13.
+
+**Prüfung.** Im Container (Linux) mit nachgestellten Windows-Fehlern: alle 241 Testdateien außer `test_dyn_config_ext.py` bestanden. Dieser Test scheitert in diesem Container genauso auf main (7.36), also nicht durch diese Version. **Nicht geprüft:** ein echter CH340 mit Treiber 3.8 unter Windows, die Anzeige im Browser, `test_firmware_build.py` (läuft beim Release). Die Übersetzungen sind Vorschläge von Claude.
+
+**Neue Punkte für die Checkliste:** 882 und 883, schon eingetragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_ports.py` | 1.06 | `driver_hint`, `open_failure_text` |
+| `proggen/M07_COM_Port.py` | 1.38 | Fehler beim Öffnen merken |
+| `proggen/M08_ARDUINO.py` | 1.95 | Meldung vor dem Hochladen |
+| `_web/forms/select_com_port.py` | 1.85 | USB-Kennung aus der Liste übergeben |
+| `csv/Languages.csv` | – | ein neuer Text |
+| `test_geraetefehler.py` | 1.02 | Treiberhinweis, Hochladen |
+| `install/BETATEST_Checkliste.md` | 5.27 | Punkte 882 und 883 |
+| `webmobaledlib.py` | 7.38 | VERSION, REQUIRED_FILES |
+| Wiki `fehlersuche`, `windows`, `seiten_update` | | CH340-Treiber |
 
 ## 7.37 (2027-01-01): Bildpfade in Mappen, CodeQL-Meldungen 1 und 2
 
@@ -60,6 +86,16 @@ Pfade beziehen sich auf den Ordner `python`.
 | `install/BETATEST_Checkliste.md` | 5.25 | Punkte 876 bis 878 |
 | `webmobaledlib.py` | 7.36 | VERSION, REQUIRED_FILES |
 
+**Test-Release V4.1.0-7.36 (2027-01-01, „Die beiden neuen PRs 592 und 593 noch übernehmen und dann testrelease“ von Harold).** Achtes Test-Release, enthält 7.28 bis 7.36 und ersetzt das gebaute, aber nicht veröffentlichte Test-Release 7.34 (Lücke, siehe 7.35). Kein neuer Programmcode. Prüfungen von Harold und Testern: siehe 7.34.
+
+**Prüfung des Pakets.** Gesamtlauf: alle 240 Testdateien bestanden. Firmware-Build-Test im Container: 17 von 17 Varianten übersetzt (Nano, Pico, ESP32, ESP32-S3). Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.27 geprüft. Eingespielt auf 7.27, 7.19 und V4.0.1, dazu beide Änderungs-ZIPs, jeweils danach die Prüfliste ohne Abweichung. Im aktualisierten Programm liefern die Adressen der App-Symbole auch mit `?path=` nur das Symbol.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `install/BETATEST_Checkliste.md` | 5.26 | Punkt 874 auf 7.36 |
+| `install/ANLEITUNG_Installation.md` | 7.36 | nur Stand |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.65 | Stand 7.36, Test-Release |
+
 ## 7.35 (2027-01-01): Sicherheitslücke an der Adresse der App-Symbole
 
 **Anlass.** Harold: `GET /mll-app-icon-192.png?path=<Datei>` (ebenso 512) lieferte jede Datei, die das Programm lesen kann. Betroffen sind die Versionen 7.28 bis 7.34, auch ihre Änderungs-ZIPs. Ein Release auf GitHub enthält die Lücke nicht, das neueste dort ist 7.27.
@@ -103,7 +139,7 @@ Pfade beziehen sich auf den Ordner `python`.
 | `install/BETATEST_Checkliste.md` | 5.22 | Punkte 871 bis 873 |
 | `webmobaledlib.py` | 7.34 | VERSION |
 
-**Test-Release V4.1.0-7.34 (2026-12-31, „ja,testrelease“ von Harold).** Achtes Test-Release, enthält 7.28 bis 7.34, kein neuer Programmcode. Harold hat geprüft: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico; mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico samt schnellem Update und das Markieren von Zellen; das Baustellenlicht 3-15x mit 7.32; mit 7.34 Pico Zero, Goto-Muster ohne Startmarke und den Simulator mit der neuen DLL unter Windows. Ein Tester hat mit 7.27 den ESP32 nach zwei Minuten Funkpause, Sound am Pico und die Spaltenbreiten am iPad geprüft. Offen: „Als App installieren“ unter Windows, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC Arduino 1.63, Proxy, Safari, Arch und Manjaro.
+**Test-Release V4.1.0-7.34 (2026-12-31, „ja,testrelease“ von Harold, nicht veröffentlicht, ersetzt durch 7.36).** Achtes Test-Release, enthält 7.28 bis 7.34, kein neuer Programmcode. Harold hat geprüft: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico; mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico samt schnellem Update und das Markieren von Zellen; das Baustellenlicht 3-15x mit 7.32; mit 7.34 Pico Zero, Goto-Muster ohne Startmarke und den Simulator mit der neuen DLL unter Windows. Ein Tester hat mit 7.27 den ESP32 nach zwei Minuten Funkpause, Sound am Pico und die Spaltenbreiten am iPad geprüft. Offen: „Als App installieren“ unter Windows, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC Arduino 1.63, Proxy, Safari, Arch und Manjaro.
 
 **Prüfung des Pakets.** Gesamtlauf: alle 238 Testdateien bestanden. Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.27 geprüft. Eingespielt mit dem Update-Code der alten Version: auf 7.27 (15 Löschungen, ohne Rückfrage), 7.19 und V4.0.1 (259 Löschungen, mit Rückfrage), jeweils danach die Prüfliste ohne Abweichung. Die Warnung „15 Dateien des vorherigen Releases fehlen“ in `zip_erstellen.bat` ist richtig: Es sind `LEDs_AutoConfig/` und `SoundProcessorPro.h` (7.29).
 

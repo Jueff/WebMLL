@@ -2,9 +2,12 @@
 
 Hallo zusammen,
 
-das achte Test-Release für V4.1.0 (Programmversion 7.34) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+das achte Test-Release für V4.1.0 (Programmversion 7.36) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
 
 Diesmal geht es um das Markieren mehrerer Zellen wie in Excel, einen Knopf zum Installieren als App, den Timeline Editor und das Baustellenlicht.
+
+[b]Wichtig für alle, die einen Zwischenstand von 7.28 bis 7.34 benutzen[/b]
+Wer das Programm direkt aus GitHub (main) geladen oder eine Änderungs-ZIP dieser Versionen eingespielt hat, aktualisiert bitte auf 7.36. Dort ließen sich über das Netz fremde Dateien des Rechners lesen. In den veröffentlichten Releases ist die Lücke nicht enthalten, auch nicht im siebten Test-Release (7.27).
 
 [b]Wichtig: Firmware einmal neu übertragen[/b]
 Bitte nach dem Update einmal "Setup übertragen" drücken. ESP32 und Pico übertragen dabei einmal das ganze Programm. Wer von 7.19 oder früher kommt: Beim ersten Übertragen auf Nano oder Pico lädt das Programm die Software zum Übersetzen einmal neu. Das braucht Internet und dauert einige Minuten. Wer von 7.02 oder früher kommt, überträgt auf alle Geräte neu. Wer von V4.0.1, 6.77 oder 6.81 kommt, überträgt auch auf den Sicherungsverteiler PRO neu.
@@ -23,17 +26,19 @@ Für den DCC-Arduino gibt es eine neue Version (1.63). Bitte einmal in den Hardw
 [list][*]Baustellenlicht 3-15x: Beim Öffnen stehen wieder die Werte der Zeile da, und kopierte oder duplizierte Zeilen behalten ihre Adresse. Fehlen in einer alten Zeile Adresse oder LEDs, die Zeile einmal öffnen, mit OK bestätigen und die Adresse eintragen.
 [*]Die Frage "Überlappende Kanäle entdeckt" kommt nur noch, wenn sie nötig ist.
 [*]Goto-Muster zeigen bei einem Wert ohne passende Startmarke keine zufälligen Farben mehr. PingPong-Muster mit mehr als 128 Zuständen zeigen alle Zustände.
+[*]Raspberry Pico und Simulator: Feuer und Kamin leuchten in Rot, Orange und Gelb statt in Grün und Blau.
+[*]"Setup simulieren" verlangt mit PlatformIO nicht mehr nach der Arduino IDE.
 [*]Servo mit 5 Positionen: Die eingestellte Zeit für die Bewegung wirkt jetzt.
 [*]DCC-Arduino: Kommen sehr viele Schaltbefehle auf einmal, gehen nicht mehr alle wartenden Befehle verloren.
 [*]Timeline Editor: Zeiten wie "500 s" werden richtig übernommen.
 [*]Raspberry Pico und Simulator: Zufällige Effekte rechnen wie auf Nano und ESP32.[/list]
 
 [b]Umfang[/b]
-Gegenüber dem siebten Test-Release (7.27) sind im Programmordner 21 Dateien neu und 76 geändert, 15 nicht mehr benötigte Dateien entfallen. Wer von V4.0.1 kommt, bekommt den Umbau der früheren Test-Releases dazu: Dabei werden über 200 Dateien des alten Programms gelöscht.
+Gegenüber dem siebten Test-Release (7.27) sind im Programmordner 23 Dateien neu und 77 geändert, 15 nicht mehr benötigte Dateien entfallen. Wer von V4.0.1 kommt, bekommt den Umbau der früheren Test-Releases dazu: Dabei werden über 200 Dateien des alten Programms gelöscht.
 
 [b]So installiert ihr die Testversion[/b]
 [list=1][*]Die eigene Konfiguration speichern.
-[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.34 auswählen.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.36 auswählen.
 [*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es über 200 Dateien löschen darf (unter Linux rund 260). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
 [*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit mehrere hundert Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
 [*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
@@ -43,6 +48,8 @@ Gegenüber dem siebten Test-Release (7.27) sind im Programmordner 21 Dateien neu
 [list][*][b]"Als App installieren"[/b] unter Windows mit Chrome und Edge, wenn die App noch nicht installiert ist. Das habe ich selbst noch nicht geprüft.
 [*][b]MoLLi:[/b] "Setup übertragen", dann die Auswahl des COM-Ports öffnen und die LichtMaschine anwählen. Die RGB-LED auf der Platine und die LED am LED-Bus 0 sollen blinken. Ich habe selbst keine MoLLi.
 [*]Raspberry Pico: ein Ausgang an GPIO 16 mit dem Makro Mainboard_LED.
+[*]Raspberry Pico: Feuer und Haus mit Kamin, die Farben sollen Rot, Orange und Gelb sein.
+[*]"Setup simulieren" mit PlatformIO auf einem PC ohne Arduino IDE.
 [*]Goto-Muster mit Enable aus- und wieder einschalten: Die LEDs bleiben aus, bis sich der Goto-Wert ändert. Passt das für eure Muster?
 [*]DCC-Arduino mit der neuen Version: eine lange Fahrstraße schalten.
 [*]Soundmodul Pro mit ESP32 oder Pico, Servo mit 5 Positionen, Baustellenlicht 3-15x an echten LEDs.
@@ -51,9 +58,9 @@ Gegenüber dem siebten Test-Release (7.27) sind im Programmordner 21 Dateien neu
 
 Selbst geprüft habe ich das Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico. Mit den Versionen danach habe ich "Setup übertragen" mit Nano, ESP32 (USB und WLAN) und Pico, das Markieren von Zellen, das Baustellenlicht 3-15x, den Pico Zero, ein Goto-Muster ohne Startmarke und den Simulator unter Windows geprüft. Die übrigen Änderungen sind bisher nur mit automatischen Tests geprüft.
 
-Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 7.28 bis 7.34).
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 7.28 bis 7.36).
 
-Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-7.34]Achtes Test-Release V4.1.0 auf GitHub[/url]
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-7.36]Achtes Test-Release V4.1.0 auf GitHub[/url]
 
 Danke an Jürgen (Jueff) und moosbewohner für ihre Beiträge und an alle, die mittesten!
 

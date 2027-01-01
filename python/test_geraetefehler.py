@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-30) - test_geraetefehler.py
+# Datei-Version: 1.02 (2027-01-01) - test_geraetefehler.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetefehler.py
 # Path:           test_geraetefehler.py
-# Version:        1.01
-# Last Update:    2026-12-30
+# Version:        1.02
+# Last Update:    2027-01-01
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2027-01-01  Hinweis auf den CH340-Treiber, Meldung beim Hochladen, gemerkter Fehler von DetectArduino. Zeilen mit '# v1.02'
 #   1.01  2026-12-30  Läuft auch unter Linux (Module vor dem Umstellen von os.name laden)
 #   1.00  2026-12-29  Neu (Issue 500): Meldet ein Gerät unter Windows einen Fehler, gilt der Anschluss nicht als von einem anderen Programm benutzt
 # ----------------------------------------------------------------------------------------------
@@ -177,7 +178,68 @@ class ConnectTests(unittest.TestCase):
         text = self.message(OSError(LOG))
         self.assertIn("Windows-Fehler 31", text)
         self.assertNotIn("anderes Programm", text)
+        self.assertIn("Vorheriger Treiber", text)  # v1.02: NANO ist ein CH340
         self.assertIn("anderes Programm", self.message(pyserial_error(5)))
+
+
+class DriverTests(unittest.TestCase):  # v1.02
+    """CH340 und Windows-Fehler 31: Treiber nennen; belegt (5) bleibt bei der bisherigen Meldung"""
+    setUpClass = DialogTests.__dict__["setUpClass"]
+    patch = DialogTests.patch
+
+    def setUp(self):
+        import proggen.M02a_Public as M02a
+        import proggen.M07_COM_Port_New  # noqa: F401
+        import proggen.M08_ARDUINO as M08
+        from headless import headless_ports
+        self.M08, self.HP = M08, headless_ports
+        self.patch(ST.os, "name", "nt")
+        self.patch(self.M07.portlist, "comports", lambda include_links=False: [NANO])
+        self.patch(self.M07, "DETECT_RETRY_PAUSE", 0)
+        self.patch(self.M07, "REOPEN_PAUSE_WIN", 0)
+        self.patch(self.M07New, "Bootloader_From_Startmessage", lambda _port: None)
+        self.patch(M02a, "Get_BoardTyp", lambda: "AM328")
+
+    def test_hinweis_nur_bei_ch340_und_31(self):
+        text = self.HP.device_error_text
+        self.assertIn("Vorheriger Treiber", text("COM7", 31))
+        self.assertIn("Vorheriger Treiber", text("COM7", 31, "1A86:7523"))
+        for number, usb in ((22, "1A86:7523"), (31, "10C4:EA60"), (31, "1A86:55D4"), (31, "")):
+            with self.subTest(number=number, usb=usb):
+                self.assertNotIn("CH340", text("COM7", number, usb))
+        self.assertNotIn("CH340", text("COM9", 31))               # Anschluss nicht in der Liste
+
+    def upload_message(self, *errors):
+        """Prüfung vor dem Hochladen, das Öffnen scheitert der Reihe nach mit errors (der letzte bleibt); liefert die Meldung"""
+        queue = list(errors)
+
+        def fail(*_a, **_k):
+            raise queue.pop(0) if len(queue) > 1 else queue[0]
+        row, column = self.M02.SH_VARS_ROW, self.M25.COMPort_COL
+        for col, value in ((column, "COM7"), (self.M25.BUILDOP_COL, self.M02.BOARD_NANO_NEW)):
+            self.addCleanup(self.P01.CellDict.__setitem__, (row, col), str(self.P01.Cells(row, col).Value or ""))
+            self.P01.CellDict[row, col] = value
+        with mock.patch.object(ST, "open_prepared", fail), mock.patch.object(self.P01, "MsgBoxLabelled", create=True, return_value=2) as box, \
+                mock.patch.object(self.M08.PG.global_controller, "execute_upload", True, create=True):
+            self.assertFalse(self.M08.Check_If_Arduino_could_be_programmed_and_set_Board_type(column, self.M25.BUILDOP_COL, "", 0)[0])
+        box.assert_called_once()
+        return box.call_args.args[0]
+
+    def test_hochladen(self):
+        text = self.upload_message(OSError(LOG))
+        self.assertIn("Windows-Fehler 31", text)
+        self.assertIn("Vorheriger Treiber", text)
+        self.assertNotIn("anderen Programm", text)
+        text = self.upload_message(pyserial_error(5))
+        self.assertIn("anderen Programm", text)
+        self.assertNotIn("CH340", text)
+
+    def test_der_letzte_fehler_gilt(self):
+        self.assertIn("anderen Programm", self.upload_message(OSError(LOG), pyserial_error(5)))
+        self.assertIsNotNone(self.M07.Get_Last_Open_Error())
+        with mock.patch.object(self.M07, "DetectArduino", return_value=(1, 0)):
+            self.M07.Get_Arduino_Baudrate("COM7", 115200, 0, "")
+        self.assertIsNone(self.M07.Get_Last_Open_Error())
 
 
 class PicoTests(unittest.TestCase):
@@ -200,6 +262,9 @@ class TranslationTests(unittest.TestCase):
                 text = headless_ports.device_error_text("COM7", 31)
                 self.assertNotEqual(text, german)
                 self.assertIn("COM7", text)
+                hint = headless_ports.driver_hint("COM7", 31, "1A86:7523")  # v1.02
+                self.assertIn("3.7", hint)  # v1.02
+                self.assertNotIn("Wahrscheinlich", hint)  # v1.02
                 self.assertNotEqual(web_i18n.tr("Gerätefehler"), "Gerätefehler")
 
 

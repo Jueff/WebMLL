@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation unter Windows ======
-//Seitenstand 1.11 (2026-12-30), gilt für Version 7.16//
+//Seitenstand 1.12 (2027-01-01), gilt für Version 7.38//
 
 Diese Seite gilt für **Windows 10 und Windows 11**. Du brauchst keine Eingabeaufforderung: Die Installation startest du mit einem Doppelklick.
 
@@ -81,7 +81,7 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 | Der Browser öffnet sich nicht | Tippe in die Adresszeile eines Browsers ''localhost:8080'' ein. |
 | „Port 8080 ist belegt“ | Das Programm läuft schon. Mache einen Doppelklick auf das Symbol: Es öffnet nur den Browser. |
 | Das Programm startet nicht, der Browser öffnet sich nicht | Lies das Meldungsfenster. Die Ausgaben stehen in der Datei ''webmobaledlib-console.log'' im Datenordner. Zur Fehlersuche kannst du das schwarze Fenster wieder einschalten: //Programm Einstellungen// → //Spezialeinstellungen// → **Konsolenfenster anzeigen (Windows)**, dann neu starten. |
-| Windows erkennt die LichtMaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). Bei Nachbauten mit dem Chip **CH340** hilft der [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]]. Den Treiber für ESP32-Platinen mit dem Chip **CP2102** installiert //install_windows.bat// seit 7.16 mit; Windows fragt dabei um Erlaubnis. |
+| Windows erkennt die LichtMaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). Bei Nachbauten mit dem Chip **CH340** hilft der [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]]. Erkennt Windows den Anschluss, lässt er sich aber nicht öffnen, ist der Treiber vielleicht zu neu: siehe [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]. Den Treiber für ESP32-Platinen mit dem Chip **CP2102** installiert //install_windows.bat// seit 7.16 mit; Windows fragt dabei um Erlaubnis. |
 | Bei der Installation erscheint ein Fehler mit //pip// | Prüfe die Internetverbindung und starte **install_windows.bat** noch einmal. |
 
 Mehr zu Problemen allgemein: [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]].

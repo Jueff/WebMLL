@@ -1,12 +1,13 @@
-# Datei-Version: 1.94 (2026-12-30) - M08_ARDUINO.py
+# Datei-Version: 1.95 (2027-01-01) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.94
-# Last Update:    2026-12-30
+# Version:        1.95
+# Last Update:    2027-01-01
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.95  2027-01-01  Scheitert die Prüfung vor dem Hochladen an einem Fehler des Geräts oder seines Treibers oder an fehlenden Rechten, nennt die Meldung das statt eines anderen Programms. Zeilen mit '# v1.95'
 #   1.94  2026-12-30  Compile_and_Upload_Prog_to_Arduino in Teilfunktionen je Ablaufschritt aufgeteilt, Verhalten unverändert; nicht benutzte Variable TextColor entfallen. Zeilen mit '# v1.94'
 #   1.93  2026-12-30  Issue 538: Plattformen für Nano und Pico und EspSoftwareSerial mit fester Version. Zeilen mit '# v1.93'
 #   1.92  2026-12-30  Issue 498: eigene Meldung, wenn PlatformIO nichts herunterladen kann. Zeilen mit '# v1.92'
@@ -38,11 +39,6 @@
 #   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
 #   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
 #   1.67  2026-12-25  Pico: der USB-Treiber (WinUSB) wird nur noch beim Hochladen für einen Pico geprüft, nicht mehr beim Schreiben der platformio.ini für Nano oder ESP32. Zeilen mit '# v1.67'
-#   1.66  2026-12-25  ESP32 oder ESP32-S3 vor dem Hochladen: die Firmware wird nach ihrem Chip gefragt (~MLLINFO, ohne Reset), nicht nur die USB-Kennung ausgewertet
-#                     (Adapt_ESP32_Chip_To_Port mit AskFirmware). Ein ESP32-S3 mit CP210x galt sonst nach dem Programmstart als ESP32. Zeilen mit '# v1.66'
-#   1.65  2026-12-25  Antwortet der Bootloader beim Hochladen nicht, wird er danach wieder über den Reset abgefragt statt aus der Startmeldung abgeleitet (Distrust_Startmessage), auch beim Sicherungsverteiler PRO. Zeilen mit '# v1.65'
-#   1.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
-#   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -2123,10 +2119,14 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                     Retry = True  # v1.04
                     continue  # v1.04
         if BaudRate <= 0:  # v1.70
+            from headless import headless_ports as HPorts  # v1.95
+            Reason = HPorts.open_failure_text(ComPort, M07.Get_Last_Open_Error()) if BaudRate < 0 else ''  # v1.95: '' = belegt oder unbekannt
             if M07.Check_If_Port_is_Available(ComPort, M02a.Get_BoardTyp()) == False:  # v1.15
                 Msg = M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.')
             elif BaudRate == 0:
                 Msg = M09.Get_Language_Str('Fehler: Das Gerät am COM Port #1# wurde nicht als #2# erkannt.' + vbCr + 'Evtl. ist es ein defekter Arduino oder der Bootloader ist falsch.')
+            elif Reason != '':  # v1.95
+                Msg = Reason  # v1.95
             elif BaudRate in (-2, -3):  # v1.14: Anschluss nicht zuweisbar oder Arduino nicht zurücksetzbar (nicht: von einem anderen Programm benutzt)
                 Msg = M09.Get_Language_Str('Fehler: Der #2# am COM Port #1# lässt sich nicht ansprechen (Fehlercode #3#: Anschluss nicht zuweisbar oder Arduino nicht zurücksetzbar).\n\nDas Programm hat es mehrfach versucht. Bitte das USB-Kabel abziehen, wieder anstecken und noch einmal versuchen.')  # v1.14
             else:

@@ -1,12 +1,13 @@
-# Datei-Version: 1.37 (2026-12-29) - M07_COM_Port.py
+# Datei-Version: 1.38 (2027-01-01) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.37
-# Last Update:    2026-12-29
+# Version:        1.38
+# Last Update:    2027-01-01
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.38  2027-01-01  DetectArduino merkt sich den Fehler beim Öffnen (Get_Last_Open_Error), damit M08 den Grund nennen kann. Zeilen mit '# v1.38'
 #   1.37  2026-12-29  Get_Arduino_Baudrate meldet die Schritte der Bootloader-Prüfung (report), M08 zeigt sie im Log-Fenster. Zeilen mit '# v1.37'
 #   1.36  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.35  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): bei einem Fake (Nano, Uno) kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.35'
@@ -37,8 +38,6 @@
 #   1.12  2026-11-19  Bootloader-Pruefung merkt sich Firmware-Version (STK_GET_PARAMETER) und Signatur (Get_Last_Detect_Info): Nano mit neuem Bootloader wird als neu bzw. Full erkannt (Issue 14)
 #   1.10  2026-11-14  EnumComPorts: CP210x/CP2102 nur noch fuer den ESP32 (der ESP32 erschien in Nano- und Pico-Liste); Classify_Port, Other_Type_Ports fuer die Zeile 'Andere Typen'
 #   1.05  2026-11-11  getdeviceinformation gab immer False zurueck (Erfolg der Pruefung nur noch an der Antwort des Bootloaders erkannt). DetectArduino: Verbindung wird in jedem Fall geschlossen, nur noch mit der lokalen Verbindung gearbeitet (kein 'NoneType' ... 'dtr'), gegen gleichzeitige Zugriffe gesichert (Sperre), bei -1/-2/-3 mehrere Versuche mit Pause; Bootloader-Pruefung (STK500) ueber die Einstellung DetectBootloader (Kurzweg: aendert die Wahl des Benutzers nie); Liste der Anschluesse erkennt CH340, FTDI und Arduino an der Hersteller-Kennung (Beschreibung 'USB Serial'); die Pruefung akzeptiert einen gewaehlten Anschluss auch mit unbekannter Beschreibung (nicht bei ESP32 und Pico)
-#   1.07  2026-11-12  Bootloader-Pruefung: nach dem DTR-Puls 150 ms warten und den Empfangspuffer leeren; GET_SYNC bis zu 10-mal im Abstand von etwa 0,3 s neu senden statt dreimal 2 s zu warten (der alte Bootloader des Nano ist nur kurz erreichbar; Ergebnis von bootloader_test.py auf dem Raspberry Pi: der erste Sync direkt nach dem Loslassen von DTR geht verloren)
-#   1.08  2026-11-12  Die Bootloader-Pruefung ist jetzt STANDARD (Einstellung NanoBootloaderDetection, ohne Eintrag oder leer: an); wer sie nicht moechte, schaltet sie in den Programm Einstellungen aus. Neuer Name der Einstellung, damit die in 3.10 bis 3.12 beim Speichern der Seite mitgeschriebene Vorgabe 'aus' (DetectBootloader) nicht gilt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -564,12 +563,18 @@ def Check_If_Port_is_Available_And_Get_Name(PortNr, BoardType=None):  # v1.09: B
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignatur - ByRef 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: FirmwareVer - ByRef 
 BOOTLOADER_CACHE = {}  # v1.16: Anschluss (gross) -> (Zeit, Baudrate, Firmware, Signatur); gefuellt von der Geraeteauswahl (Query_Nano_Bootloader), einmal gelesen von Get_Arduino_Baudrate (gilt 90 s)
-_LAST_INFO = {"signature": 0, "firmware": ""}  # v1.12: Ergebnis der letzten Bootloader-Pruefung (die VBA-ByRef-Parameter gibt es in Python nicht)
+# _LAST_INFO = {"signature": 0, "firmware": ""}  # v1.12: Ergebnis der letzten Bootloader-Pruefung (die VBA-ByRef-Parameter gibt es in Python nicht)  # v1.38 (entfallen)
+_LAST_INFO = {"signature": 0, "firmware": "", "error": None}  # v1.12: Ergebnis der letzten Bootloader-Pruefung (die VBA-ByRef-Parameter gibt es in Python nicht)  # v1.38: error = Fehler des letzten gescheiterten Versuchs
 
 
 def Get_Last_Detect_Info():  # v1.12
     """(Firmware-Version als Text wie '108.1', Signatur als Zahl) der letzten erfolgreichen Bootloader-Pruefung, sonst ('', 0)."""  # v1.12
     return _LAST_INFO["firmware"], _LAST_INFO["signature"]  # v1.12
+
+
+def Get_Last_Open_Error():  # v1.38
+    """Fehler, an dem die letzte Bootloader-Prüfung am Anschluss gescheitert ist (Ergebnis -1, -2 oder -3), sonst None"""
+    return _LAST_INFO["error"]
 
 
 _FALLBACK_PORT_LOCK = threading.RLock()  # v1.17: nur wenn web_serial nicht importierbar ist (Tk-Programm)
@@ -595,6 +600,7 @@ def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, D
 def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False, report=None):  # v1.17 (vorher Get_Arduino_Baudrate)  # v1.37
     report = report or (lambda _text, **_values: None)  # v1.37
     _LAST_INFO["signature"], _LAST_INFO["firmware"] = 0, ""  # v1.12
+    _LAST_INFO["error"] = None  # v1.38
     import time as _time  # v1.16
     _cached = BOOTLOADER_CACHE.pop(str(ComPort).upper(), None)  # v1.16: die Geraeteauswahl hat den Bootloader dieses Anschlusses eben ermittelt: nicht noch einmal zuruecksetzen und abfragen
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
@@ -808,6 +814,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
             logging.info("M07.detect_arduino %s: nach open() (DTR aus, RTS nach pyserial-Standard): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug("M07.detect_arduino: Error opening  port " + str(port_str))  # v1.05
+            _LAST_INFO["error"] = e  # v1.38
             logging.debug(e, exc_info=True)  # v1.05
             return -1, None  # v1.05
         try:  # v1.05
@@ -817,6 +824,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05
+            _LAST_INFO["error"] = e  # v1.38
             return -3, None  # v1.05
         if baudrate not in SYNC_BAUDRATES:  # v1.05: Kurzweg: der Anschluss laesst sich oeffnen (die Wahl des Benutzers bleibt)
             return 1, None  # v1.05
@@ -850,6 +858,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             logging.debug("M07.detect_arduino: Fehler beim Ansprechen des Bootloaders")  # v1.05
+            _LAST_INFO["error"] = e  # v1.38
             return -3, None  # v1.05
         logging.debug("Give up after %s trials", SYNC_ATTEMPTS)  # v1.07 (vorher No_of_trials)
         return 0, None  # v1.05

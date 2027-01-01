@@ -1,12 +1,13 @@
-# Datei-Version: 1.84 (2026-12-31) - select_com_port.py
+# Datei-Version: 1.85 (2027-01-01) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.84
-# Last Update:    2026-12-31
+# Version:        1.85
+# Last Update:    2027-01-01
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.85  2027-01-01  Die Meldung zu „Gerätefehler“ nennt bei einem CH340 den Windows-Treiber, die USB-Kennung kommt aus der Liste. Zeilen mit '# v1.85'
 #   1.84  2026-12-31  type PICOSOUNDPRO wird als 'Sound Pro', PICO2X3PRO als '2x3 Pro' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.84'
 #   1.83  2026-12-29  Issue 500: Meldet das Gerät unter Windows einen Fehler, zeigt die Liste „Gerätefehler“ statt „blockiert“, mit eigener Meldung und höchstens drei Abfragen. Zeilen mit '# v1.83'
 #   1.82  2026-12-29  Issue 330: Fehlt unter Linux das Recht auf den Anschluss, zeigt die Liste „keine Rechte“ und die Meldung nennt den Befehl für die Gruppe. Zeilen mit '# v1.82'
@@ -39,9 +40,6 @@
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
 #                     Blattes verweist (devices.detect; zum Beispiel beim Uno nur das Set Uno, bei Classic AM328). Der gespeicherte Anschluss bleibt immer in der Liste.
 #                     Neu: _port_sets, _detect_sets. Zeilen mit '# v1.56'
-#   1.55  2026-11-28  Geraeteauswahl der Lichtmaschine: Bild der Lichtmaschine des Blattes (devices.image, web_form_options.sheet_device_key/device_image; bei Uno vorher das
-#                     Bild der Classic); anderes MobaLedLib Geraet gewaehlt: Bild seiner Plattform. Ohne Bild leere Flaeche, kein Rueckfall auf das Bild des Aufrufers.
-#                     Bildflaeche immer gleich gross (w-48 x 9rem), Bild eingepasst. Pico mit WLAN wie bisher. Zeilen mit '# v1.55'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -1467,7 +1465,9 @@ class CSelect_COM_Port_UserForm:
         if self._sel_dev in _M07B.NO_RIGHTS_PORTS:  # v1.82
             return HP.rights_text(self._sel_dev)  # v1.82
         if self._sel_dev in _M07B.DEVICE_ERROR_PORTS:  # v1.83
-            return HP.device_error_text(self._sel_dev, _M07B.DEVICE_ERROR_PORTS[self._sel_dev])  # v1.83
+            # return HP.device_error_text(self._sel_dev, _M07B.DEVICE_ERROR_PORTS[self._sel_dev])  # v1.83  # v1.85 (entfallen)
+            usb = next((r.get("usb", "") for r in self._rows if r["dev"] == self._sel_dev), "")  # v1.85: nicht bei jeder Anzeige die Anschlussliste lesen
+            return HP.device_error_text(self._sel_dev, _M07B.DEVICE_ERROR_PORTS[self._sel_dev], usb)  # v1.85
 
         def t(x):
             return M09.Get_Language_Str(x, False, M09.xlWhole)
