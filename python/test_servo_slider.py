@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-28) - test_servo_slider.py
+# Datei-Version: 1.10 (2027-01-01) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.09
-# Last Update:    2026-12-28
+# Version:        1.10
+# Last Update:    2027-01-01
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2027-01-01  Issue 600: vor der Servo-Auswahl geht Wert 0 mit Pause hinaus (web_servotest 2.23); Tests fuer die Reihenfolge, Zaehlungen angepasst. Zeilen mit '# v1.10'
 #   1.09  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.09'
 #   1.08  2026-12-15  Byte für Byte oder ganze Zeile folgt dem Plattform-Parameter ServoBytewise (serial_transport 1.01, web_serial 1.42): die Tests setzen dazu die Sendepolicy (_send_policy). Zeilen mit '# v1.08'
 #   1.00  2026-11-28  Neu: Regler der Seite Servo Einstellungen sendet nur die neueste Position, mit der normalen Pause, ohne Stau (web_servotest 2.12)
@@ -123,8 +124,25 @@ class SliderTests(unittest.TestCase):
     def test_select_and_config_keep_servo_pause(self):
         self.m.send_select_current_module()
         self.m.send_value_to_current(S1.SRV_MIN_MAX)
-        self.assertEqual(len(self.ctrl.servo), 2)
+        self.assertEqual(len(self.ctrl.servo), 3)                  # v1.10: 0, Auswahl, 240
         self.assertEqual(self.ctrl.normal, [])
+
+    def test_select_is_a_jump_from_0(self):  # v1.10
+        """Issue 600: die Firmware nimmt die Auswahl nur als Sprung an; vorher 0 mit Pause, auch wenn der Regler am Ende steht"""  # v1.10
+        for module, value in S1.SRV_SEL_LED.items():  # v1.10
+            self.ctrl.servo.clear()  # v1.10
+            self.ctrl.servo_pauses.clear()  # v1.10
+            self.m.module = module  # v1.10
+            self.m.position = S1.SERVO_SCALE_MAX  # v1.10
+            self.m.send_select_current_module()  # v1.10
+            zero = [0, 0, 0]  # v1.10
+            select = [0, 0, 0]  # v1.10
+            select[module] = value  # v1.10
+            led = "#L{:X} ".format(self.m.get_current_address())  # v1.10
+            expected = [led + " ".join("{:X}".format(v) for v in zero) + " 1\n",  # v1.10
+                        led + " ".join("{:X}".format(v) for v in select) + " 1\n"]  # v1.10
+            self.assertEqual(self.ctrl.servo, expected)  # v1.10
+            self.assertEqual(self.ctrl.servo_pauses, [S1.SRV_WAIT_TIME_CMD, 0.0])  # v1.10: Pause nach der 0, damit sie bei der LED ankommt
 
     def test_leave_drops_pending(self):
         self.ctrl.busy = True
@@ -309,7 +327,8 @@ class ExcelDialogTests(unittest.TestCase):  # 1.05
 
     def test_address_change_sets_previous_servo_to_zero_with_pause(self):
         self.m.address_changed(3)                                 # erster Aufruf: keine vorige LED Nummer
-        self.assertEqual(self.ctrl.servo_pauses[:1], [0.0])
+        self.assertEqual(self.ctrl.servo[:2], ["#L3 0 0 0 1\n", "#L3 E1 0 0 1\n"])   # v1.10: nur 0 und Auswahl an die neue LED
+        self.assertEqual(self.ctrl.servo_pauses[:2], [S1.SRV_WAIT_TIME_CMD, 0.0])   # v1.10: Pause nach der 0 vor der Auswahl
         self.ctrl.servo.clear()
         self.ctrl.servo_pauses.clear()
         self.m.address_changed(5)
