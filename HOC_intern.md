@@ -1,4 +1,4 @@
-Datei-Version: 1.347 (2027-01-01) - HOC_intern.md
+Datei-Version: 1.348 (2027-01-01) - HOC_intern.md
 Stand: Version 7.36
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -33,6 +33,16 @@ Pfade beziehen sich auf den Ordner `python`.
 | `test_simulator_avr_werkzeuge.py` | 1.00 | neu |
 | `install/BETATEST_Checkliste.md` | 5.25 | Punkte 876 bis 878 |
 | `webmobaledlib.py` | 7.36 | VERSION, REQUIRED_FILES |
+
+**Test-Release V4.1.0-7.36 (2027-01-01, „Die beiden neuen PRs 592 und 593 noch übernehmen und dann testrelease“ von Harold).** Achtes Test-Release, enthält 7.28 bis 7.36 und ersetzt das gebaute, aber nicht veröffentlichte Test-Release 7.34 (Lücke, siehe 7.35). Kein neuer Programmcode. Prüfungen von Harold und Testern: siehe 7.34.
+
+**Prüfung des Pakets.** Gesamtlauf: alle 240 Testdateien bestanden. Firmware-Build-Test im Container: 17 von 17 Varianten übersetzt (Nano, Pico, ESP32, ESP32-S3). Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.27 geprüft. Eingespielt auf 7.27, 7.19 und V4.0.1, dazu beide Änderungs-ZIPs, jeweils danach die Prüfliste ohne Abweichung. Im aktualisierten Programm liefern die Adressen der App-Symbole auch mit `?path=` nur das Symbol.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `install/BETATEST_Checkliste.md` | 5.26 | Punkt 874 auf 7.36 |
+| `install/ANLEITUNG_Installation.md` | 7.36 | nur Stand |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.65 | Stand 7.36, Test-Release |
 
 ## 7.35 (2027-01-01): Sicherheitslücke an der Adresse der App-Symbole
 
@@ -77,7 +87,7 @@ Pfade beziehen sich auf den Ordner `python`.
 | `install/BETATEST_Checkliste.md` | 5.22 | Punkte 871 bis 873 |
 | `webmobaledlib.py` | 7.34 | VERSION |
 
-**Test-Release V4.1.0-7.34 (2026-12-31, „ja,testrelease“ von Harold).** Achtes Test-Release, enthält 7.28 bis 7.34, kein neuer Programmcode. Harold hat geprüft: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico; mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico samt schnellem Update und das Markieren von Zellen; das Baustellenlicht 3-15x mit 7.32; mit 7.34 Pico Zero, Goto-Muster ohne Startmarke und den Simulator mit der neuen DLL unter Windows. Ein Tester hat mit 7.27 den ESP32 nach zwei Minuten Funkpause, Sound am Pico und die Spaltenbreiten am iPad geprüft. Offen: „Als App installieren“ unter Windows, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC Arduino 1.63, Proxy, Safari, Arch und Manjaro.
+**Test-Release V4.1.0-7.34 (2026-12-31, „ja,testrelease“ von Harold, nicht veröffentlicht, ersetzt durch 7.36).** Achtes Test-Release, enthält 7.28 bis 7.34, kein neuer Programmcode. Harold hat geprüft: Update auf 7.27 am Raspberry Pi mit Nano, ESP32 und Pico; mit 7.30 „Setup übertragen“ mit Nano, ESP32 (USB und WLAN) und Pico samt schnellem Update und das Markieren von Zellen; das Baustellenlicht 3-15x mit 7.32; mit 7.34 Pico Zero, Goto-Muster ohne Startmarke und den Simulator mit der neuen DLL unter Windows. Ein Tester hat mit 7.27 den ESP32 nach zwei Minuten Funkpause, Sound am Pico und die Spaltenbreiten am iPad geprüft. Offen: „Als App installieren“ unter Windows, MoLLi, GPIO 16 am Pico, Goto-Muster mit Enable, Soundmodul Pro, DCC Arduino 1.63, Proxy, Safari, Arch und Manjaro.
 
 **Prüfung des Pakets.** Gesamtlauf: alle 238 Testdateien bestanden. Das ZIP ist unter Linux wie in `zip_erstellen.bat` gebaut und mit `release_tools.py check` gegen das veröffentlichte 7.27 geprüft. Eingespielt mit dem Update-Code der alten Version: auf 7.27 (15 Löschungen, ohne Rückfrage), 7.19 und V4.0.1 (259 Löschungen, mit Rückfrage), jeweils danach die Prüfliste ohne Abweichung. Die Warnung „15 Dateien des vorherigen Releases fehlen“ in `zip_erstellen.bat` ist richtig: Es sind `LEDs_AutoConfig/` und `SoundProcessorPro.h` (7.29).
 
