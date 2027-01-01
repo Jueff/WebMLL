@@ -1,12 +1,13 @@
-# Datei-Version: 7.34 (2026-12-31) - webmobaledlib.py
+# Datei-Version: 7.35 (2027-01-01) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.34
-# Last Update:    2026-12-31
+# Version:        7.35
+# Last Update:    2027-01-01
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.35  2027-01-01  Version 7.35: Sicherheitslücke an der Adresse der App-Symbole (seit 7.28). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.35'
 #   7.34  2026-12-31  Version 7.34: Pull Request 584 (Jueff): Goto-Muster ohne passende Startmarke, PingPong mit mehr als 128 Zuständen (Issue 535). Nur VERSION. Zeilen mit '# v7.34'
 #   7.33  2026-12-31  Version 7.33: Pull Request 586 (Jueff): Pico Zero und MoLLi zeigen sich mit den RGB-LEDs der Platine. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.33'
 #   7.32  2026-12-31  Version 7.32: Frage 'Überlappende Kanäle' nur noch, wenn sie nötig ist. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.32'
@@ -36,7 +37,6 @@
 #   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
 #   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
-#   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -208,7 +208,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_access.py": "1.16",
     "_web/web_active_window.py": "1.00",
     "_web/web_ansi.py": "1.02",  # v7.17
-    "_web/web_app_install.py": "1.00",  # v7.28
+    "_web/web_app_install.py": "1.01",  # v7.35
     "_web/web_app_offline.py": "1.00",  # v7.20
     "_web/web_arbeitsbereich.py": "1.00",
     "_web/web_auth.py": "1.07",
@@ -1016,7 +1016,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.27 (2026-12-30)"  # v7.28 (entfallen)
 # VERSION = "7.28 (2026-12-31)"  # v7.28  # v7.29 (entfallen)
 # VERSION = "7.29 (2026-12-31)"  # v7.29  # v7.30 (entfallen)
-VERSION = "7.34 (2026-12-31)"  # v7.34
+VERSION = "7.35 (2027-01-01)"  # v7.35
+# VERSION = "7.34 (2026-12-31)"  # v7.34
 # VERSION = "7.33 (2026-12-31)"  # v7.33
 # VERSION = "7.32 (2026-12-31)"  # v7.32
 # VERSION = "7.31 (2026-12-31)"  # v7.31

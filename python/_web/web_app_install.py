@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-31) - web_app_install.py
+# Datei-Version: 1.01 (2027-01-01) - web_app_install.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_app_install.py
 # Path:           _web/web_app_install.py
-# Version:        1.00
-# Last Update:    2026-12-31
+# Version:        1.01
+# Last Update:    2027-01-01
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2027-01-01  Sicherheitslücke (Version 7.35): Über ?path= an der Adresse der Symbole ließ sich jede Datei lesen. Zeilen mit '# v1.01'
 #   1.00  2026-12-31  Neu (Version 7.28): Angaben für den Browser (Manifest, Symbole) und Anleitung je Browser für "Als App installieren"
 # ----------------------------------------------------------------------------------------------
 """MobaLedLib Studio als App installieren: was der Browser dafür braucht, und welche Schritte in welchem Browser gelten.
@@ -88,8 +89,19 @@ def steps(info: dict) -> list:
     return [tr("Dieser Browser bietet die Installation nicht an."), other]
 
 
+def _icon_route(path: str):  # v1.01
+    """Funktion für die Adresse genau einer Datei. Der Pfad darf kein Parameter von app_icon sein: FastAPI macht aus jedem Parameter einen Abfrageparameter, auch aus Vorgabewerten."""  # v1.01
+    from fastapi.responses import FileResponse  # v1.01
+
+    def app_icon():  # v1.01
+        return FileResponse(path, media_type="image/png")  # v1.01
+
+    return app_icon  # v1.01
+
+
 def install(app, port: int) -> None:
-    from fastapi.responses import FileResponse, JSONResponse
+    # from fastapi.responses import FileResponse, JSONResponse  # v1.01 (entfallen)
+    from fastapi.responses import JSONResponse  # v1.01
     SERVER["port"] = port
 
     @app.get(MANIFEST_URL)
@@ -97,4 +109,5 @@ def install(app, port: int) -> None:
         return JSONResponse(manifest(port), media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
 
     for size, name in ICONS.items():
-        app.add_api_route(f"/mll-app-icon-{size}.png", lambda path=os.path.join(INSTALL_DIR, name): FileResponse(path, media_type="image/png"), methods=["GET"])
+        # app.add_api_route(f"/mll-app-icon-{size}.png", lambda path=os.path.join(INSTALL_DIR, name): FileResponse(path, media_type="image/png"), methods=["GET"])  # v1.01 (entfallen)
+        app.add_api_route(f"/mll-app-icon-{size}.png", _icon_route(os.path.join(INSTALL_DIR, name)), methods=["GET"])  # v1.01
