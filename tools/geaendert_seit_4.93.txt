@@ -771,3 +771,5 @@ python/test_upload_ergebnis.py
 python/test_baustellenlicht.py
 python/test_molli_identify.py
 python/test_analogpattern_goto.py
+python/test_simulator_avr_werkzeuge.py
+python/test_farbpalette_fastled.py

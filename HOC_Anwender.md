@@ -1,9 +1,15 @@
-Datei-Version: 1.334 (2027-01-01) - HOC_Anwender.md
-Stand: Version 7.35
+Datei-Version: 1.335 (2027-01-01) - HOC_Anwender.md
+Stand: Version 7.36
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.36 (2027-01-01): Farben von Feuer und Kamin, Simulator mit PlatformIO
+
+Korrekturen:
+- Pico und Simulator: Feuer und Kamin zeigen die richtigen Farben (Rot, Orange, Gelb) statt Grün und Blau. Damit das am Pico wirkt, einmal „Setup übertragen“.
+- „Setup simulieren“ verlangt mit PlatformIO nicht mehr nach der Arduino IDE. Fehlende Werkzeuge werden einmalig installiert.
 
 ## Version 7.35 (2027-01-01): Sicherheitslücke geschlossen
 
